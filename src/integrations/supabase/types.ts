@@ -14,7 +14,118 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      analyses: {
+        Row: {
+          confidence: string | null
+          confidence_score: number | null
+          created_at: string
+          id: string
+          image_count: number
+          matched_strategy_id: string | null
+          pair: string | null
+          result_json: Json
+          verdict: string
+        }
+        Insert: {
+          confidence?: string | null
+          confidence_score?: number | null
+          created_at?: string
+          id?: string
+          image_count?: number
+          matched_strategy_id?: string | null
+          pair?: string | null
+          result_json: Json
+          verdict: string
+        }
+        Update: {
+          confidence?: string | null
+          confidence_score?: number | null
+          created_at?: string
+          id?: string
+          image_count?: number
+          matched_strategy_id?: string | null
+          pair?: string | null
+          result_json?: Json
+          verdict?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "analyses_matched_strategy_id_fkey"
+            columns: ["matched_strategy_id"]
+            isOneToOne: false
+            referencedRelation: "strategies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      strategies: {
+        Row: {
+          category: string | null
+          created_at: string
+          description: string | null
+          enabled: boolean
+          id: string
+          name: string
+        }
+        Insert: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          name: string
+        }
+        Update: {
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
+      strategy_documents: {
+        Row: {
+          created_at: string
+          extracted_text: string | null
+          id: string
+          kind: string
+          mime: string | null
+          storage_path: string | null
+          strategy_id: string
+          title: string
+        }
+        Insert: {
+          created_at?: string
+          extracted_text?: string | null
+          id?: string
+          kind: string
+          mime?: string | null
+          storage_path?: string | null
+          strategy_id: string
+          title: string
+        }
+        Update: {
+          created_at?: string
+          extracted_text?: string | null
+          id?: string
+          kind?: string
+          mime?: string | null
+          storage_path?: string | null
+          strategy_id?: string
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "strategy_documents_strategy_id_fkey"
+            columns: ["strategy_id"]
+            isOneToOne: false
+            referencedRelation: "strategies"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
       [_ in never]: never
