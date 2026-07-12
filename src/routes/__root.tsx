@@ -143,13 +143,6 @@ function TopBar() {
           >
             Scanner
           </Link>
-          <Link
-            to="/admin"
-            className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-            activeProps={{ className: "rounded-md px-3 py-1.5 text-foreground bg-accent" }}
-          >
-            Admin
-          </Link>
         </nav>
       </div>
     </header>
