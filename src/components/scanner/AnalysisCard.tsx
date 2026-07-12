@@ -132,6 +132,19 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         </div>
       </div>
 
+      {result.needs_more_timeframes && (
+        <div className="border-b border-warn/30 bg-warn/5 p-4 sm:p-5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">More context needed</div>
+          <p className="mt-1.5 text-sm">
+            Upload another screenshot from your gallery to confirm this setup
+            {result.requested_timeframes?.length
+              ? `. Suggested timeframes: ${result.requested_timeframes.join(", ")}.`
+              : "."}
+          </p>
+        </div>
+      )}
+
+
       {result.why_this_strategy && (
         <div className="border-b bg-surface-elevated/50 p-5 sm:p-6">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
