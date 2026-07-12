@@ -1,0 +1,116 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { generateText } from "ai";
+import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
+import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
+
+interface AnalyzeBody {
+  pair?: string;
+  images: Array<{ dataUrl: string; label?: string; mime?: string }>;
+}
+
+export const Route = createFileRoute("/api/analyze")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        const body = (await request.json()) as AnalyzeBody;
+        if (!body?.images?.length) return new Response("images required", { status: 400 });
+        if (body.images.length > 10) return new Response("max 10 images", { status: 400 });
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        const { data: strategies, error: sErr } = await supabaseAdmin
+          .from("strategies")
+          .select("id, name, category, description, strategy_documents(kind, title, extracted_text)")
+          .eq("enabled", true);
+        if (sErr) return new Response(sErr.message, { status: 500 });
+
+        type Row = {
+          id: string;
+          name: string;
+          category: string | null;
+          description: string | null;
+          strategy_documents: Array<{ kind: string; title: string; extracted_text: string | null }>;
+        };
+        const shaped = (strategies as Row[] | null ?? []).map((s) => ({
+          id: s.id,
+          name: s.name,
+          category: s.category,
+          description: s.description,
+          docs: s.strategy_documents ?? [],
+        }));
+        const corpus = buildStrategyCorpus(shaped);
+
+        const userText = `PAIR: ${body.pair || "Unknown (not provided)"}\nTIMEFRAMES PROVIDED: ${body.images
+          .map((i, idx) => `#${idx + 1} ${i.label || "unlabeled"}`)
+          .join(", ")}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge):\n${corpus}\n\nAnalyze the attached chart image(s) STRICTLY per the documents above. Return the required JSON only.`;
+
+        const userContent: Array<Record<string, unknown>> = [{ type: "text", text: userText }];
+        for (const img of body.images) {
+          userContent.push({ type: "image", image: img.dataUrl });
+        }
+
+        const gateway = createLovableGateway();
+        let raw = "";
+        try {
+          const { text } = await generateText({
+            model: gateway(CHAT_MODEL),
+            // @ts-expect-error AI SDK v5 typing for multimodal content
+            messages: [
+              { role: "system", content: SYSTEM_PROMPT },
+              { role: "user", content: userContent },
+            ],
+          });
+          raw = text;
+        } catch (e) {
+          const err = e as { statusCode?: number; message?: string };
+          if (err.statusCode === 429)
+            return new Response("Rate limit. Please retry shortly.", { status: 429 });
+          if (err.statusCode === 402)
+            return new Response("AI credits exhausted. Add credits to your workspace.", {
+              status: 402,
+            });
+          console.error("analyze error", e);
+          return new Response(err.message || "AI error", { status: 500 });
+        }
+
+        const cleaned = raw
+          .trim()
+          .replace(/^```json\s*/i, "")
+          .replace(/^```\s*/i, "")
+          .replace(/```$/i, "")
+          .trim();
+        let parsed: Record<string, unknown>;
+        try {
+          parsed = JSON.parse(cleaned);
+        } catch {
+          const match = cleaned.match(/\{[\s\S]*\}/);
+          if (!match) {
+            return Response.json({
+              error: "AI returned an unparseable response.",
+              raw,
+            }, { status: 502 });
+          }
+          parsed = JSON.parse(match[0]);
+        }
+
+        const verdict = (parsed.verdict as string) || "no_strategy_match";
+        const confidence = (parsed.confidence as string) || "very_low";
+        const confidenceScore =
+          typeof parsed.confidence_score === "number" ? (parsed.confidence_score as number) : null;
+        const matchedStrategyId = (parsed.matched_strategy_id as string) || null;
+
+        await supabaseAdmin.from("analyses").insert({
+          pair: body.pair || null,
+          image_count: body.images.length,
+          result_json: parsed,
+          verdict,
+          confidence,
+          confidence_score: confidenceScore,
+          matched_strategy_id: matchedStrategyId,
+        });
+
+        return Response.json({ result: parsed });
+      },
+    },
+  },
+});
