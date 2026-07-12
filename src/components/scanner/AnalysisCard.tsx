@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 
 export interface AnalysisResult {
   pair: string | null;
+  detected_timeframe: string | null;
   verdict: string;
   confidence: string;
   confidence_score: number | null;
@@ -28,6 +29,8 @@ export interface AnalysisResult {
   take_profit: string | null;
   risk_rating: string | null;
   timeframe_notes: Array<{ timeframe: string; note: string }> | null;
+  needs_more_timeframes?: boolean | null;
+  requested_timeframes?: string[] | null;
   reasoning: string | null;
   warnings: string[] | null;
 }
