@@ -34,8 +34,8 @@ async function extractTextFromFile(
 
   const { text } = await generateText({
     model: gateway(CHAT_MODEL),
-    // @ts-expect-error AI SDK v5 message content typing
-    messages: [{ role: "user", content: contentParts }],
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    messages: [{ role: "user", content: contentParts as any }],
   });
   return text;
 }
