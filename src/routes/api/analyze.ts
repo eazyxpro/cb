@@ -97,9 +97,10 @@ export const Route = createFileRoute("/api/analyze")({
         const confidenceScore =
           typeof parsed.confidence_score === "number" ? (parsed.confidence_score as number) : null;
         const matchedStrategyId = (parsed.matched_strategy_id as string) || null;
+        const detectedPair = (parsed.pair as string) || null;
 
         await supabaseAdmin.from("analyses").insert({
-          pair: body.pair || null,
+          pair: detectedPair,
           image_count: body.images.length,
           result_json: parsed as unknown as never,
           verdict,
