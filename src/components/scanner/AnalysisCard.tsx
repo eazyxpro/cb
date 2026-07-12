@@ -4,6 +4,7 @@ import ReactMarkdown from "react-markdown";
 
 export interface AnalysisResult {
   pair: string | null;
+  detected_timeframe: string | null;
   verdict: string;
   confidence: string;
   confidence_score: number | null;
@@ -28,6 +29,8 @@ export interface AnalysisResult {
   take_profit: string | null;
   risk_rating: string | null;
   timeframe_notes: Array<{ timeframe: string; note: string }> | null;
+  needs_more_timeframes?: boolean | null;
+  requested_timeframes?: string[] | null;
   reasoning: string | null;
   warnings: string[] | null;
 }
@@ -91,18 +94,26 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
       <div className="border-b p-5 sm:p-6">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <div className="mono text-xs uppercase tracking-wider text-muted-foreground">
-              {result.pair || "Pair not provided"}
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="mono rounded-md bg-accent px-2 py-0.5 text-xs font-semibold uppercase tracking-wider">
+                {result.pair || "Symbol undetected"}
+              </span>
+              {result.detected_timeframe && (
+                <span className="mono rounded-md border px-2 py-0.5 text-xs uppercase tracking-wider text-muted-foreground">
+                  {result.detected_timeframe}
+                </span>
+              )}
             </div>
             <div className={`mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold ${toneClasses(meta.tone)}`}>
               {meta.label}
             </div>
-            {result.matched_strategy_id && (
+            {result.matched_strategy_name && (
               <div className="mt-2 text-xs text-muted-foreground">
-                Matched against a <span className="text-foreground font-medium">proprietary strategy</span> in the knowledge base.
+                Strategy: <span className="text-foreground font-medium">{result.matched_strategy_name}</span>
               </div>
             )}
           </div>
+
           <div className="min-w-[180px]">
             <div className="flex items-baseline justify-between text-xs">
               <span className="text-muted-foreground">Confidence</span>
@@ -120,6 +131,19 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
           </div>
         </div>
       </div>
+
+      {result.needs_more_timeframes && (
+        <div className="border-b border-warn/30 bg-warn/5 p-4 sm:p-5">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">More context needed</div>
+          <p className="mt-1.5 text-sm">
+            Upload another screenshot from your gallery to confirm this setup
+            {result.requested_timeframes?.length
+              ? `. Suggested timeframes: ${result.requested_timeframes.join(", ")}.`
+              : "."}
+          </p>
+        </div>
+      )}
+
 
       {result.why_this_strategy && (
         <div className="border-b bg-surface-elevated/50 p-5 sm:p-6">

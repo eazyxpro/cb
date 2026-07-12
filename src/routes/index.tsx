@@ -1,4 +1,4 @@
-import { useState, useCallback } from "react";
+import { useState, useCallback, useEffect } from "react";
 import { createFileRoute } from "@tanstack/react-router";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
@@ -7,11 +7,11 @@ import { AnalysisCard, type AnalysisResult } from "@/components/scanner/Analysis
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "RFG Chart Scanner — Scan Charts With Your Own Strategy" },
+      { title: "RFG Chart Scanner — Scan Any Chart With Your Own Strategy" },
       {
         name: "description",
         content:
-          "Drop up to 10 chart screenshots (Forex, Gold, Indices, Crypto). Our AI analyzes them ONLY through your uploaded strategy documents.",
+          "Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Auto-detects pair and timeframe, then scans it strictly through your uploaded strategy.",
       },
     ],
   }),
@@ -20,12 +20,11 @@ export const Route = createFileRoute("/")({
 
 interface Slot {
   id: string;
-  file: File;
   dataUrl: string;
-  label: string;
+  mime: string;
 }
 
-const TIMEFRAME_LABELS = ["Daily", "H4", "H1", "M30", "M15", "M5", "M1", "Weekly", "Monthly", "Other"];
+const STORAGE_KEY = "rfg-scanner-state-v2";
 
 function readFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -38,24 +37,51 @@ function readFile(file: File): Promise<string> {
 
 function ScannerPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
-  const [pair, setPair] = useState("");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [hydrated, setHydrated] = useState(false);
 
-  const onDrop = useCallback(async (files: File[]) => {
-    const room = Math.max(0, 10 - slots.length);
-    const accepted = files.slice(0, room);
-    const newSlots: Slot[] = await Promise.all(
-      accepted.map(async (f, i) => ({
-        id: crypto.randomUUID(),
-        file: f,
-        dataUrl: await readFile(f),
-        label: TIMEFRAME_LABELS[slots.length + i] ?? "Other",
-      })),
-    );
-    setSlots((s) => [...s, ...newSlots]);
-  }, [slots.length]);
+  // Restore where the user left off
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        const saved = JSON.parse(raw) as { slots?: Slot[]; result?: AnalysisResult | null };
+        if (saved.slots?.length) setSlots(saved.slots);
+        if (saved.result) setResult(saved.result);
+      }
+    } catch {
+      /* ignore */
+    }
+    setHydrated(true);
+  }, []);
+
+  // Persist so nothing is lost if they leave for gallery/screenshots
+  useEffect(() => {
+    if (!hydrated) return;
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result }));
+    } catch {
+      /* quota — ignore */
+    }
+  }, [slots, result, hydrated]);
+
+  const onDrop = useCallback(
+    async (files: File[]) => {
+      const room = Math.max(0, 10 - slots.length);
+      const accepted = files.slice(0, room);
+      const newSlots: Slot[] = await Promise.all(
+        accepted.map(async (f) => ({
+          id: crypto.randomUUID(),
+          dataUrl: await readFile(f),
+          mime: f.type,
+        })),
+      );
+      setSlots((s) => [...s, ...newSlots]);
+    },
+    [slots.length],
+  );
 
   const { getRootProps, getInputProps, isDragActive } = useDropzone({
     onDrop,
@@ -66,8 +92,6 @@ function ScannerPage() {
   });
 
   const removeSlot = (id: string) => setSlots((s) => s.filter((x) => x.id !== id));
-  const updateLabel = (id: string, label: string) =>
-    setSlots((s) => s.map((x) => (x.id === id ? { ...x, label } : x)));
 
   const analyze = async () => {
     if (slots.length === 0) return;
@@ -79,12 +103,7 @@ function ScannerPage() {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          pair: pair.trim() || undefined,
-          images: slots.map((s) => ({
-            dataUrl: s.dataUrl,
-            label: s.label,
-            mime: s.file.type,
-          })),
+          images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
         }),
       });
       if (!res.ok) {
@@ -104,7 +123,11 @@ function ScannerPage() {
     setSlots([]);
     setResult(null);
     setError(null);
-    setPair("");
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
   };
 
   return (
@@ -116,13 +139,13 @@ function ScannerPage() {
           className="inline-flex items-center gap-2 rounded-full border bg-surface/60 px-3 py-1 text-xs text-muted-foreground"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-          Strategy-locked AI. No random signals.
+          Scalping-tuned · Any pair · Any symbol
         </motion.div>
         <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-          Scan charts through <span className="text-primary">your</span> strategy.
+          Drop a chart. We do the rest.
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Upload up to 10 timeframes of Forex, Gold, Indices, or Crypto. The AI only uses trading strategies uploaded by the administrator — no generic knowledge, no invented setups.
+          The scanner auto-detects the pair and timeframe from your screenshot and analyses it strictly through your uploaded strategy. Works on any tradable symbol.
         </p>
       </section>
 
@@ -140,11 +163,13 @@ function ScannerPage() {
           <p className="mt-3 font-medium">
             {slots.length === 0
               ? isDragActive
-                ? "Drop your chart screenshots"
-                : "Drop chart screenshots or click to browse"
-              : `${slots.length} of 10 timeframes loaded`}
+                ? "Drop your chart screenshot"
+                : "Drop chart screenshot or tap to browse"
+              : `${slots.length} of 10 chart${slots.length === 1 ? "" : "s"} loaded`}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">PNG / JPG. Up to 10 images.</p>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Pair &amp; timeframe are auto-detected from the image.
+          </p>
         </div>
 
         {slots.length > 0 && (
@@ -160,18 +185,7 @@ function ScannerPage() {
                     exit={{ opacity: 0, scale: 0.9 }}
                     className="group relative overflow-hidden rounded-xl border bg-surface"
                   >
-                    <img src={s.dataUrl} alt={s.label} className="aspect-video w-full object-cover" />
-                    <div className="p-2">
-                      <select
-                        value={s.label}
-                        onChange={(e) => updateLabel(s.id, e.target.value)}
-                        className="mono w-full rounded-md border bg-background px-2 py-1 text-xs"
-                      >
-                        {TIMEFRAME_LABELS.map((l) => (
-                          <option key={l}>{l}</option>
-                        ))}
-                      </select>
-                    </div>
+                    <img src={s.dataUrl} alt="chart" className="aspect-video w-full object-cover" />
                     <button
                       onClick={() => removeSlot(s.id)}
                       className="absolute right-2 top-2 rounded-full bg-background/80 p-1 text-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100"
@@ -197,39 +211,26 @@ function ScannerPage() {
                   className="flex aspect-video flex-col items-center justify-center rounded-xl border-2 border-dashed text-muted-foreground hover:text-foreground hover:border-primary transition-colors"
                 >
                   <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                  <span className="mt-1 text-xs">Add Another Timeframe</span>
+                  <span className="mt-1 text-xs">Add another timeframe</span>
                 </button>
               )}
             </div>
 
             <div className="glass rounded-2xl p-4 sm:p-5">
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-                <div className="flex-1">
-                  <label className="mb-1.5 block text-xs font-medium text-muted-foreground">
-                    Trading Pair (optional)
-                  </label>
-                  <input
-                    value={pair}
-                    onChange={(e) => setPair(e.target.value.toUpperCase())}
-                    placeholder="e.g. XAUUSD, EURUSD, BTCUSDT"
-                    className="mono w-full rounded-md border bg-background px-3 py-2 text-sm ring-focus"
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <button
-                    onClick={reset}
-                    className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
-                  >
-                    Reset
-                  </button>
-                  <button
-                    onClick={analyze}
-                    disabled={loading}
-                    className="glow-primary rounded-md bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
-                  >
-                    {loading ? "Analyzing…" : "Analyze Chart"}
-                  </button>
-                </div>
+              <div className="flex flex-wrap justify-end gap-2">
+                <button
+                  onClick={reset}
+                  className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
+                >
+                  Reset
+                </button>
+                <button
+                  onClick={analyze}
+                  disabled={loading}
+                  className="glow-primary rounded-md bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
+                >
+                  {loading ? "Analyzing…" : "Analyze Chart"}
+                </button>
               </div>
             </div>
           </>
@@ -250,7 +251,7 @@ function ScannerPage() {
               />
             </div>
             <p className="text-sm text-muted-foreground">
-              Reading uploaded strategies… matching structure… scoring confirmations…
+              Detecting pair &amp; timeframe… matching your strategy… scoring confirmations…
             </p>
           </motion.div>
         )}
