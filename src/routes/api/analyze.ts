@@ -40,9 +40,8 @@ export const Route = createFileRoute("/api/analyze")({
         }));
         const corpus = buildStrategyCorpus(shaped);
 
-        const userText = `PAIR: ${body.pair || "Unknown (not provided)"}\nTIMEFRAMES PROVIDED: ${body.images
-          .map((i, idx) => `#${idx + 1} ${i.label || "unlabeled"}`)
-          .join(", ")}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge):\n${corpus}\n\nAnalyze the attached chart image(s) STRICTLY per the documents above. Return the required JSON only.`;
+        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image (read the ticker and timeframe labels shown on the chart). The user has NOT told you the pair or timeframe — never ask, always infer from the image.\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge):\n${corpus}\n\nAnalyze the attached chart image(s) STRICTLY per the documents above. Return the required JSON only.`;
+
 
         const userContent: Array<Record<string, unknown>> = [{ type: "text", text: userText }];
         for (const img of body.images) {
