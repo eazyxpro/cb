@@ -104,7 +104,7 @@
 
 @utility ring-focus {
   outline: none;
-}
-@utility ring-focus:focus-visible {
-  box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+  &:focus-visible {
+    box-shadow: 0 0 0 2px var(--background), 0 0 0 4px var(--ring);
+  }
 }
