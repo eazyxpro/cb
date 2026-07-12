@@ -4,9 +4,9 @@ import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
 
 interface AnalyzeBody {
-  pair?: string;
-  images: Array<{ dataUrl: string; label?: string; mime?: string }>;
+  images: Array<{ dataUrl: string; mime?: string }>;
 }
+
 
 export const Route = createFileRoute("/api/analyze")({
   server: {
