@@ -54,10 +54,10 @@ export const Route = createFileRoute("/api/analyze")({
         try {
           const { text } = await generateText({
             model: gateway(CHAT_MODEL),
-            // @ts-expect-error AI SDK v5 typing for multimodal content
             messages: [
               { role: "system", content: SYSTEM_PROMPT },
-              { role: "user", content: userContent },
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              { role: "user", content: userContent as any },
             ],
           });
           raw = text;
@@ -102,7 +102,7 @@ export const Route = createFileRoute("/api/analyze")({
         await supabaseAdmin.from("analyses").insert({
           pair: body.pair || null,
           image_count: body.images.length,
-          result_json: parsed,
+          result_json: parsed as unknown as never,
           verdict,
           confidence,
           confidence_score: confidenceScore,
