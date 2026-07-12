@@ -54,8 +54,8 @@ export const Route = createFileRoute("/api/analyze")({
         try {
           const { text } = await generateText({
             model: gateway(CHAT_MODEL),
+            system: SYSTEM_PROMPT,
             messages: [
-              { role: "system", content: SYSTEM_PROMPT },
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               { role: "user", content: userContent as any },
             ],
