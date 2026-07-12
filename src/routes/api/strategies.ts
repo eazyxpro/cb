@@ -42,7 +42,12 @@ export const Route = createFileRoute("/api/strategies")({
         };
         if (!body.id) return new Response("id required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const patch: Record<string, unknown> = {};
+        const patch: {
+          enabled?: boolean;
+          name?: string;
+          category?: string | null;
+          description?: string | null;
+        } = {};
         if (typeof body.enabled === "boolean") patch.enabled = body.enabled;
         if (body.name !== undefined) patch.name = body.name;
         if (body.category !== undefined) patch.category = body.category;
