@@ -97,9 +97,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             <div className={`mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold ${toneClasses(meta.tone)}`}>
               {meta.label}
             </div>
-            {result.matched_strategy_name && (
+            {result.matched_strategy_id && (
               <div className="mt-2 text-xs text-muted-foreground">
-                Matched strategy: <span className="text-foreground font-medium">{result.matched_strategy_name}</span>
+                Matched against a <span className="text-foreground font-medium">proprietary strategy</span> in the knowledge base.
               </div>
             )}
           </div>
