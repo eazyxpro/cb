@@ -9,12 +9,18 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as AdminRouteImport } from './routes/admin'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
 
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
@@ -43,6 +49,7 @@ const ApiAnalyzeRoute = ApiAnalyzeRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -50,6 +57,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -58,6 +66,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/admin': typeof AdminRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -67,6 +76,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/admin'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -74,6 +84,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/admin'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -81,6 +92,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/admin'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -89,6 +101,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AdminRoute: typeof AdminRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
@@ -97,6 +110,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/': {
       id: '/'
       path: '/'
@@ -137,6 +157,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AdminRoute: AdminRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiHistoryRoute: ApiHistoryRoute,
