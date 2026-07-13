@@ -35,8 +35,17 @@ function readFile(file: File): Promise<string> {
   });
 }
 
+type TradingMode = "scalping" | "intraday" | "day" | "swing";
+const TRADING_MODES: { id: TradingMode; label: string }[] = [
+  { id: "scalping", label: "Scalping" },
+  { id: "intraday", label: "Intraday" },
+  { id: "day", label: "Day Trading" },
+  { id: "swing", label: "Swing" },
+];
+
 function ScannerPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [tradingMode, setTradingMode] = useState<TradingMode>("scalping");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,9 +56,14 @@ function ScannerPage() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as { slots?: Slot[]; result?: AnalysisResult | null };
+        const saved = JSON.parse(raw) as {
+          slots?: Slot[];
+          result?: AnalysisResult | null;
+          tradingMode?: TradingMode;
+        };
         if (saved.slots?.length) setSlots(saved.slots);
         if (saved.result) setResult(saved.result);
+        if (saved.tradingMode) setTradingMode(saved.tradingMode);
       }
     } catch {
       /* ignore */
@@ -61,11 +75,11 @@ function ScannerPage() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, tradingMode }));
     } catch {
       /* quota — ignore */
     }
-  }, [slots, result, hydrated]);
+  }, [slots, result, tradingMode, hydrated]);
 
   const onDrop = useCallback(
     async (files: File[]) => {
@@ -104,6 +118,7 @@ function ScannerPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
+          tradingMode,
         }),
       });
       if (!res.ok) {

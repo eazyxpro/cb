@@ -95,7 +95,7 @@ export const Route = createFileRoute("/api/analyze")({
           parsed = JSON.parse(match[0]);
         }
 
-        const verdict = (parsed.verdict as string) || "no_strategy_match";
+        const verdict = (parsed.verdict as string) || "NO_STRATEGY_MATCH";
         const confidence = (parsed.confidence as string) || "very_low";
         const confidenceScore =
           typeof parsed.confidence_score === "number" ? (parsed.confidence_score as number) : null;
