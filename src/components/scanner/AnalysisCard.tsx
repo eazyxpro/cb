@@ -2,9 +2,28 @@ import { motion } from "framer-motion";
 import { useState } from "react";
 import ReactMarkdown from "react-markdown";
 
+export interface AnalysisEntry {
+  direction: "BUY" | "SELL" | null;
+  entry_timeframe: string | null;
+  entry_price_or_zone: string | null;
+  stop_loss: string | null;
+  take_profit_1: string | null;
+  take_profit_2: string | null;
+  take_profit_3: string | null;
+  risk_area: string | null;
+  entry_reason: string | null;
+}
+
+export interface WaitExplanation {
+  what_is_missing: string;
+  where: string;
+  which_timeframe: string;
+}
+
 export interface AnalysisResult {
   pair: string | null;
   detected_timeframe: string | null;
+  trading_mode?: string | null;
   verdict: string;
   confidence: string;
   confidence_score: number | null;
@@ -23,10 +42,10 @@ export interface AnalysisResult {
   liquidity: string | null;
   confirmations_found: string[] | null;
   confirmations_missing: string[] | null;
+  entry?: AnalysisEntry | null;
+  wait_explanation?: WaitExplanation | null;
   invalidation_area: string | null;
   target_area: string | null;
-  stop_loss: string | null;
-  take_profit: string | null;
   risk_rating: string | null;
   timeframe_notes: Array<{ timeframe: string; note: string }> | null;
   needs_more_timeframes?: boolean | null;
@@ -35,16 +54,31 @@ export interface AnalysisResult {
   warnings: string[] | null;
 }
 
-const VERDICT_META: Record<string, { label: string; tone: "bull" | "bear" | "warn" | "muted" }> = {
-  possible_buy: { label: "Possible Buy Opportunity", tone: "bull" },
-  possible_sell: { label: "Possible Sell Opportunity", tone: "bear" },
-  wait: { label: "Wait", tone: "warn" },
-  no_trade: { label: "No Trade", tone: "muted" },
-  setup_developing: { label: "Setup Developing", tone: "warn" },
-  needs_confirmation: { label: "Needs Confirmation", tone: "warn" },
-  avoid: { label: "Avoid Trading", tone: "bear" },
-  invalid_setup: { label: "Invalid Setup", tone: "muted" },
-  no_strategy_match: { label: "No Strategy Match", tone: "muted" },
+type Tone = "bull" | "bear" | "warn" | "muted";
+
+const VERDICT_META: Record<string, { label: string; tone: Tone }> = {
+  BUY: { label: "BUY", tone: "bull" },
+  SELL: { label: "SELL", tone: "bear" },
+  BUY_AFTER_RETEST: { label: "BUY AFTER RETEST", tone: "bull" },
+  SELL_AFTER_RETEST: { label: "SELL AFTER RETEST", tone: "bear" },
+  BUY_LIMIT: { label: "BUY LIMIT", tone: "bull" },
+  SELL_LIMIT: { label: "SELL LIMIT", tone: "bear" },
+  BUY_STOP: { label: "BUY STOP", tone: "bull" },
+  SELL_STOP: { label: "SELL STOP", tone: "bear" },
+  WAIT: { label: "WAIT FOR ENTRY", tone: "warn" },
+  NO_TRADE: { label: "NO TRADE", tone: "muted" },
+  INVALID_SETUP: { label: "INVALID SETUP", tone: "muted" },
+  NO_STRATEGY_MATCH: { label: "NO STRATEGY MATCH", tone: "muted" },
+  // legacy fallbacks
+  possible_buy: { label: "BUY (Possible)", tone: "bull" },
+  possible_sell: { label: "SELL (Possible)", tone: "bear" },
+  wait: { label: "WAIT FOR ENTRY", tone: "warn" },
+  no_trade: { label: "NO TRADE", tone: "muted" },
+  needs_confirmation: { label: "WAIT FOR ENTRY", tone: "warn" },
+  setup_developing: { label: "SETUP DEVELOPING", tone: "warn" },
+  avoid: { label: "AVOID", tone: "bear" },
+  invalid_setup: { label: "INVALID SETUP", tone: "muted" },
+  no_strategy_match: { label: "NO STRATEGY MATCH", tone: "muted" },
 };
 
 const CONFIDENCE_LABELS: Record<string, string> = {
@@ -55,7 +89,7 @@ const CONFIDENCE_LABELS: Record<string, string> = {
   very_low: "Very Low",
 };
 
-function toneClasses(tone: "bull" | "bear" | "warn" | "muted") {
+function toneClasses(tone: Tone) {
   switch (tone) {
     case "bull":
       return "bg-bull/15 text-bull border-bull/30";
@@ -80,10 +114,16 @@ function Field({ label, value }: { label: string; value: string | null | undefin
   );
 }
 
+function isDirectional(v: string) {
+  return /^(BUY|SELL)(_AFTER_RETEST|_LIMIT|_STOP)?$/.test(v) || v === "possible_buy" || v === "possible_sell";
+}
+
 export function AnalysisCard({ result }: { result: AnalysisResult }) {
   const [expanded, setExpanded] = useState(false);
-  const meta = VERDICT_META[result.verdict] ?? VERDICT_META.no_trade;
+  const meta = VERDICT_META[result.verdict] ?? VERDICT_META.NO_TRADE;
   const score = result.confidence_score ?? 0;
+  const entry = result.entry;
+  const showEntry = entry && isDirectional(result.verdict);
 
   return (
     <motion.div
@@ -91,7 +131,8 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
       animate={{ opacity: 1, y: 0 }}
       className="glass overflow-hidden rounded-2xl"
     >
-      <div className="border-b p-5 sm:p-6">
+      {/* SIGNAL SUMMARY — biggest, first thing */}
+      <div className={`border-b p-5 sm:p-6 ${meta.tone === "bull" ? "bg-bull/5" : meta.tone === "bear" ? "bg-bear/5" : meta.tone === "warn" ? "bg-warn/5" : ""}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -103,13 +144,18 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
                   {result.detected_timeframe}
                 </span>
               )}
+              {result.trading_mode && (
+                <span className="rounded-md border border-primary/30 bg-primary/10 px-2 py-0.5 text-xs uppercase tracking-wider text-primary">
+                  {result.trading_mode}
+                </span>
+              )}
             </div>
-            <div className={`mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-sm font-semibold ${toneClasses(meta.tone)}`}>
+            <div className={`mt-3 inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-lg font-bold tracking-wide ${toneClasses(meta.tone)}`}>
               {meta.label}
             </div>
             {result.matched_strategy_name && (
               <div className="mt-2 text-xs text-muted-foreground">
-                Strategy: <span className="text-foreground font-medium">{result.matched_strategy_name}</span>
+                Strategy: <span className="text-foreground font-semibold">{result.matched_strategy_name}</span>
               </div>
             )}
           </div>
@@ -132,18 +178,51 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         </div>
       </div>
 
+      {/* ENTRY BLOCK — appears right below the signal */}
+      {showEntry && (
+        <div className="border-b p-5 sm:p-6">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">Trade Plan</div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
+            <Field label="Direction" value={entry.direction} />
+            <Field label="Entry Timeframe" value={entry.entry_timeframe} />
+            <Field label="Entry" value={entry.entry_price_or_zone} />
+            <Field label="Stop Loss" value={entry.stop_loss} />
+            <Field label="TP1" value={entry.take_profit_1} />
+            <Field label="TP2" value={entry.take_profit_2} />
+            <Field label="TP3" value={entry.take_profit_3} />
+            <Field label="Risk Area" value={entry.risk_area} />
+          </div>
+          {entry.entry_reason && (
+            <div className="mt-3 rounded-md border bg-surface-elevated/50 p-3 text-sm">
+              <span className="text-muted-foreground">Reason: </span>{entry.entry_reason}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* WAIT EXPLANATION */}
+      {result.wait_explanation && !showEntry && (
+        <div className="border-b border-warn/30 bg-warn/5 p-5 sm:p-6">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-warn mb-2">Wait for entry — here's what's needed</div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Field label="What is missing" value={result.wait_explanation.what_is_missing} />
+            <Field label="Where" value={result.wait_explanation.where} />
+            <Field label="Which timeframe" value={result.wait_explanation.which_timeframe} />
+          </div>
+        </div>
+      )}
+
       {result.needs_more_timeframes && (
         <div className="border-b border-warn/30 bg-warn/5 p-4 sm:p-5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">More context needed</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">More context helps</div>
           <p className="mt-1.5 text-sm">
-            Upload another screenshot from your gallery to confirm this setup
+            Add another screenshot to confirm this setup
             {result.requested_timeframes?.length
-              ? `. Suggested timeframes: ${result.requested_timeframes.join(", ")}.`
+              ? `. Suggested: ${result.requested_timeframes.join(", ")}.`
               : "."}
           </p>
         </div>
       )}
-
 
       {result.why_this_strategy && (
         <div className="border-b bg-surface-elevated/50 p-5 sm:p-6">
@@ -168,8 +247,6 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         <Field label="Liquidity" value={result.liquidity} />
         <Field label="Invalidation Area" value={result.invalidation_area} />
         <Field label="Target Area" value={result.target_area} />
-        <Field label="Stop Loss (per strategy)" value={result.stop_loss} />
-        <Field label="Take Profit (per strategy)" value={result.take_profit} />
       </div>
 
       {(result.confirmations_found?.length || result.confirmations_missing?.length) && (

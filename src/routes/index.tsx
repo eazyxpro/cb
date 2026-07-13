@@ -35,8 +35,17 @@ function readFile(file: File): Promise<string> {
   });
 }
 
+type TradingMode = "scalping" | "intraday" | "day" | "swing";
+const TRADING_MODES: { id: TradingMode; label: string }[] = [
+  { id: "scalping", label: "Scalping" },
+  { id: "intraday", label: "Intraday" },
+  { id: "day", label: "Day Trading" },
+  { id: "swing", label: "Swing" },
+];
+
 function ScannerPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
+  const [tradingMode, setTradingMode] = useState<TradingMode>("scalping");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -47,9 +56,14 @@ function ScannerPage() {
     try {
       const raw = localStorage.getItem(STORAGE_KEY);
       if (raw) {
-        const saved = JSON.parse(raw) as { slots?: Slot[]; result?: AnalysisResult | null };
+        const saved = JSON.parse(raw) as {
+          slots?: Slot[];
+          result?: AnalysisResult | null;
+          tradingMode?: TradingMode;
+        };
         if (saved.slots?.length) setSlots(saved.slots);
         if (saved.result) setResult(saved.result);
+        if (saved.tradingMode) setTradingMode(saved.tradingMode);
       }
     } catch {
       /* ignore */
@@ -61,11 +75,11 @@ function ScannerPage() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, tradingMode }));
     } catch {
       /* quota — ignore */
     }
-  }, [slots, result, hydrated]);
+  }, [slots, result, tradingMode, hydrated]);
 
   const onDrop = useCallback(
     async (files: File[]) => {
@@ -104,6 +118,7 @@ function ScannerPage() {
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
+          tradingMode,
         }),
       });
       if (!res.ok) {
@@ -150,6 +165,30 @@ function ScannerPage() {
       </section>
 
       <div className="mx-auto max-w-5xl space-y-6">
+        <div className="glass rounded-2xl p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Trading Mode</div>
+              <div className="mt-0.5 text-xs text-muted-foreground">The AI tailors timeframe interpretation to this mode.</div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {TRADING_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => setTradingMode(m.id)}
+                  className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
+                    tradingMode === m.id
+                      ? "border-primary bg-primary/15 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground hover:bg-accent"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         <div
           {...getRootProps()}
           className={`glass rounded-2xl border-2 border-dashed p-8 text-center transition-all ${

@@ -5,6 +5,7 @@ import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server
 
 interface AnalyzeBody {
   images: Array<{ dataUrl: string; mime?: string }>;
+  tradingMode?: "scalping" | "intraday" | "day" | "swing";
 }
 
 
@@ -40,7 +41,9 @@ export const Route = createFileRoute("/api/analyze")({
         }));
         const corpus = buildStrategyCorpus(shaped);
 
-        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image (read the ticker and timeframe labels shown on the chart). The user has NOT told you the pair or timeframe — never ask, always infer from the image.\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge):\n${corpus}\n\nAnalyze the attached chart image(s) STRICTLY per the documents above. Return the required JSON only.`;
+        const tradingMode = body.tradingMode ?? "scalping";
+        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image (read the ticker and timeframe labels shown on the chart). The user has NOT told you the pair or timeframe — never ask, always infer from the image.\n\nUSER TRADING MODE: ${tradingMode.toUpperCase()} — bias your analysis to setups suitable for this mode. Trading mode does NOT introduce new rules; the STRATEGY DOCUMENTS below remain the ONLY source of trading knowledge. Make sure the "trading_mode" field in your JSON output equals "${tradingMode}".\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — grouped into RFG CORE and RFG MAFIA systems):\n${corpus}\n\nAnalyze the attached chart image(s) STRICTLY per the documents above. Follow the confluence policy: if enough rules line up to justify a trade, execute — don't stall waiting for perfect confirmation. Return the required JSON only.`;
+
 
 
         const userContent: Array<Record<string, unknown>> = [{ type: "text", text: userText }];
@@ -92,7 +95,7 @@ export const Route = createFileRoute("/api/analyze")({
           parsed = JSON.parse(match[0]);
         }
 
-        const verdict = (parsed.verdict as string) || "no_strategy_match";
+        const verdict = (parsed.verdict as string) || "NO_STRATEGY_MATCH";
         const confidence = (parsed.confidence as string) || "very_low";
         const confidenceScore =
           typeof parsed.confidence_score === "number" ? (parsed.confidence_score as number) : null;
