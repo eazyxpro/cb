@@ -165,6 +165,30 @@ function ScannerPage() {
       </section>
 
       <div className="mx-auto max-w-5xl space-y-6">
+        <div className="glass rounded-2xl p-4 sm:p-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Trading Mode</div>
+              <div className="mt-0.5 text-xs text-muted-foreground">The AI tailors timeframe interpretation to this mode.</div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {TRADING_MODES.map((m) => (
+                <button
+                  key={m.id}
+                  onClick={() => setTradingMode(m.id)}
+                  className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
+                    tradingMode === m.id
+                      ? "border-primary bg-primary/15 text-primary"
+                      : "border-border text-muted-foreground hover:text-foreground hover:bg-accent"
+                  }`}
+                >
+                  {m.label}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
         <div
           {...getRootProps()}
           className={`glass rounded-2xl border-2 border-dashed p-8 text-center transition-all ${
