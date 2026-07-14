@@ -227,8 +227,23 @@ function RootComponent() {
     <QueryClientProvider client={queryClient}>
       <TopBar />
       <Outlet />
-      <footer className="mt-16 border-t py-6 text-center text-xs text-muted-foreground">
-        RFG Chart Scanner — AI analysis is grounded strictly in uploaded strategy documents. Not financial advice.
+      <footer className="mt-16 border-t">
+        <div className="mx-auto max-w-6xl px-4 py-8 text-center text-xs text-muted-foreground">
+          <div className="mb-4 flex flex-wrap justify-center gap-3">
+            {[
+              { n: "Instagram", u: "https://instagram.com/richforeverglobal" },
+              { n: "Facebook", u: "https://facebook.com/richforeverglobal" },
+              { n: "TikTok", u: "https://tiktok.com/@richforeverglobal" },
+              { n: "YouTube", u: "https://youtube.com/@richforeverglobal" },
+            ].map((s) => (
+              <a key={s.n} href={s.u} target="_blank" rel="noreferrer" className="hover:text-primary">
+                {s.n}
+              </a>
+            ))}
+          </div>
+          <div>RFG AI · Grounded strictly in uploaded strategies. Not financial advice.</div>
+          <div className="mt-1">© {new Date().getFullYear()} Rich Forever Global</div>
+        </div>
       </footer>
     </QueryClientProvider>
   );
