@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { generateText } from "ai";
 import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
+import { authenticate, requireApproved } from "@/lib/server-auth.server";
 
 interface AnalyzeBody {
   images: Array<{ dataUrl: string; mime?: string }>;
@@ -13,11 +14,21 @@ export const Route = createFileRoute("/api/analyze")({
   server: {
     handlers: {
       POST: async ({ request }) => {
+        let userId: string;
+        try {
+          const auth = await authenticate(request);
+          await requireApproved(auth);
+          userId = auth.userId;
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+
         const body = (await request.json()) as AnalyzeBody;
         if (!body?.images?.length) return new Response("images required", { status: 400 });
         if (body.images.length > 10) return new Response("max 10 images", { status: 400 });
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
 
         const { data: strategies, error: sErr } = await supabaseAdmin
           .from("strategies")
@@ -103,6 +114,7 @@ export const Route = createFileRoute("/api/analyze")({
         const detectedPair = (parsed.pair as string) || null;
 
         await supabaseAdmin.from("analyses").insert({
+          user_id: userId,
           pair: detectedPair,
           image_count: body.images.length,
           result_json: parsed as unknown as never,

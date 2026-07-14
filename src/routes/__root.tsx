@@ -7,7 +7,7 @@ import {
   HeadContent,
   Scripts,
 } from "@tanstack/react-router";
-import { useEffect, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 
 import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
@@ -125,6 +125,53 @@ function RootShell({ children }: { children: ReactNode }) {
 }
 
 function TopBar() {
+  const [email, setEmail] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    let cancelled = false;
+    async function refresh() {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data } = await supabase.auth.getUser();
+      if (cancelled) return;
+      const u = data.user;
+      setEmail(u?.email ?? null);
+      if (u) {
+        const { data: roles } = await supabase
+          .from("user_roles")
+          .select("role")
+          .eq("user_id", u.id);
+        if (!cancelled) {
+          setIsAdmin(
+            (roles ?? []).some((r) => r.role === "admin" || r.role === "super_admin"),
+          );
+        }
+      } else {
+        setIsAdmin(false);
+      }
+    }
+    void refresh();
+    let subRef: { unsubscribe: () => void } | null = null;
+    void import("@/integrations/supabase/client").then(({ supabase }) => {
+      const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+          void refresh();
+        }
+      });
+      subRef = sub.subscription;
+    });
+    return () => {
+      cancelled = true;
+      subRef?.unsubscribe();
+    };
+  }, []);
+
+  const signOut = async () => {
+    const { supabase } = await import("@/integrations/supabase/client");
+    await supabase.auth.signOut();
+    window.location.href = "/auth";
+  };
+
   return (
     <header className="sticky top-0 z-40 glass border-b">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
@@ -132,17 +179,35 @@ function TopBar() {
           <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 4 5-6"/></svg>
           </span>
-          <span>RFG <span className="text-primary">SCANNER</span></span>
+          <span>RFG <span className="text-primary">AI</span></span>
         </Link>
-        <nav className="flex items-center gap-1 text-sm">
-          <Link
-            to="/"
-            className="rounded-md px-3 py-1.5 text-muted-foreground hover:text-foreground hover:bg-accent transition-colors"
-            activeProps={{ className: "rounded-md px-3 py-1.5 text-foreground bg-accent" }}
-            activeOptions={{ exact: true }}
-          >
-            Scanner
-          </Link>
+        <nav className="flex items-center gap-2 text-sm">
+          {email ? (
+            <>
+              {isAdmin && (
+                <Link
+                  to="/rfg-control-8k2m4x"
+                  className="hidden sm:inline-flex rounded-md border border-primary/40 px-3 py-1.5 text-xs text-primary hover:bg-primary/10"
+                >
+                  Control
+                </Link>
+              )}
+              <span className="hidden sm:inline text-xs text-muted-foreground">{email}</span>
+              <button
+                onClick={signOut}
+                className="rounded-md border px-3 py-1.5 text-xs hover:bg-accent"
+              >
+                Sign out
+              </button>
+            </>
+          ) : (
+            <Link
+              to="/auth"
+              className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
+            >
+              Sign in
+            </Link>
+          )}
         </nav>
       </div>
     </header>

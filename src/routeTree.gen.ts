@@ -9,16 +9,22 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
+import { Route as AuthenticatedRfgControl8k2m4xRouteImport } from './routes/_authenticated/rfg-control-8k2m4x'
 
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const IndexRoute = IndexRouteImport.update({
@@ -46,10 +52,17 @@ const ApiAnalyzeRoute = ApiAnalyzeRouteImport.update({
   path: '/api/analyze',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthenticatedRfgControl8k2m4xRoute =
+  AuthenticatedRfgControl8k2m4xRouteImport.update({
+    id: '/rfg-control-8k2m4x',
+    path: '/rfg-control-8k2m4x',
+    getParentRoute: () => AuthenticatedRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
+  '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -57,7 +70,8 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/auth': typeof AuthRoute
+  '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -66,7 +80,9 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/admin': typeof AdminRoute
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/auth': typeof AuthRoute
+  '/_authenticated/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -76,7 +92,8 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/admin'
+    | '/auth'
+    | '/rfg-control-8k2m4x'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -84,7 +101,8 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
-    | '/admin'
+    | '/auth'
+    | '/rfg-control-8k2m4x'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -92,7 +110,9 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/admin'
+    | '/_authenticated'
+    | '/auth'
+    | '/_authenticated/rfg-control-8k2m4x'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -101,7 +121,8 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  AdminRoute: typeof AdminRoute
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AuthRoute: typeof AuthRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
@@ -110,11 +131,18 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated': {
+      id: '/_authenticated'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/': {
@@ -152,12 +180,31 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnalyzeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/_authenticated/rfg-control-8k2m4x': {
+      id: '/_authenticated/rfg-control-8k2m4x'
+      path: '/rfg-control-8k2m4x'
+      fullPath: '/rfg-control-8k2m4x'
+      preLoaderRoute: typeof AuthenticatedRfgControl8k2m4xRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedRfgControl8k2m4xRoute: typeof AuthenticatedRfgControl8k2m4xRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedRfgControl8k2m4xRoute: AuthenticatedRfgControl8k2m4xRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  AdminRoute: AdminRoute,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AuthRoute: AuthRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiHistoryRoute: ApiHistoryRoute,

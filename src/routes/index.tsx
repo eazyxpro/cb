@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { AnalysisCard, type AnalysisResult } from "@/components/scanner/AnalysisCard";
+import { AuthGate, authHeaders } from "@/components/AuthGate";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -15,7 +16,11 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  component: ScannerPage,
+  component: () => (
+    <AuthGate>
+      <ScannerPage />
+    </AuthGate>
+  ),
 });
 
 interface Slot {
@@ -113,9 +118,10 @@ function ScannerPage() {
     setError(null);
     setResult(null);
     try {
+      const auth = await authHeaders();
       const res = await fetch("/api/analyze", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...auth },
         body: JSON.stringify({
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
           tradingMode,

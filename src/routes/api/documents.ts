@@ -1,5 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { generateText } from "ai";
+import { authenticate, requireAdmin } from "@/lib/server-auth.server";
+
+async function guardAdmin(request: Request) {
+  const auth = await authenticate(request);
+  await requireAdmin(auth);
+}
+
 import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 
 async function extractTextFromFile(
@@ -44,6 +51,7 @@ export const Route = createFileRoute("/api/documents")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const url = new URL(request.url);
         const strategyId = url.searchParams.get("strategyId");
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -57,6 +65,7 @@ export const Route = createFileRoute("/api/documents")({
         return Response.json({ documents: data });
       },
       POST: async ({ request }) => {
+        try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const form = await request.formData();
         const strategyId = form.get("strategyId") as string;
         const kind = (form.get("kind") as string) || "pdf";
@@ -109,6 +118,7 @@ export const Route = createFileRoute("/api/documents")({
         return Response.json({ document: data });
       },
       DELETE: async ({ request }) => {
+        try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const { id } = (await request.json()) as { id: string };
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: doc } = await supabaseAdmin
