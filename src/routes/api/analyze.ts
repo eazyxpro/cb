@@ -57,7 +57,28 @@ export const Route = createFileRoute("/api/analyze")({
         const modeInstruction = tradingMode === "auto"
           ? `AUTO-DETECT the trading mode from the timeframe you read off the chart (M1/M5 => scalping, M15/M30/H1 => day, H4/D1/W1/MN => swing). Never use "intraday".`
           : `The user has locked trading mode to "${tradingMode.toUpperCase()}" — bias analysis to setups suitable for it. Never use "intraday". The "trading_mode" field must equal "${tradingMode}".`;
-        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — grouped into RFG CORE and RFG MAFIA):\n${corpus}\n\nRemember the CONFLUENCE POLICY: 3+ confluences = tradable directional signal. Missing confluences never invalidate. Confidence scores must vary — never anchor at 75. Return the required JSON only.`;
+
+        // Optional prior-analysis context (for re-entries / progress tracking)
+        let priorBlock = "";
+        if (body.priorAnalysisId) {
+          const { data: prior } = await supabaseAdmin
+            .from("analyses")
+            .select("id, pair, verdict, confidence, result_json, created_at")
+            .eq("id", body.priorAnalysisId)
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (prior) {
+            priorBlock = `\n\nPRIOR ANALYSIS (do NOT stack a new entry on top of this if the setup is still valid — track its progress instead):\n${JSON.stringify({
+              at: prior.created_at,
+              pair: prior.pair,
+              verdict: prior.verdict,
+              confidence: prior.confidence,
+              result: prior.result_json,
+            }).slice(0, 12000)}`;
+          }
+        }
+
+        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 3+ confluences = tradable directional signal. Missing confluences never invalidate. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
 
 
 
