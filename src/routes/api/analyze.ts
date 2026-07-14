@@ -116,6 +116,7 @@ export const Route = createFileRoute("/api/analyze")({
         const matchedStrategyId = (parsed.matched_strategy_id as string) || null;
         const detectedPair = (parsed.pair as string) || null;
 
+        const finalMode = (parsed.trading_mode as string) || (tradingMode === "auto" ? "day" : tradingMode);
         await supabaseAdmin.from("analyses").insert({
           user_id: userId,
           pair: detectedPair,
@@ -125,7 +126,7 @@ export const Route = createFileRoute("/api/analyze")({
           confidence,
           confidence_score: confidenceScore,
           matched_strategy_id: matchedStrategyId,
-          mode: tradingMode,
+          mode: finalMode,
         });
 
         return Response.json({ result: parsed });
