@@ -177,7 +177,16 @@ function TopBar() {
     <header className="sticky top-0 z-40 glass border-b">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link to="/" className="flex items-center gap-2 font-display font-bold text-lg">
-          <img src={logoAsset.url} alt="RFG AI Chart Scanner" className="h-9 w-9 rounded-md object-contain" />
+          <span className="relative grid h-10 w-10 place-items-center">
+            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-xl animate-pulse" />
+            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/20 blur-md" />
+            <img
+              src={logoAsset.url}
+              alt="RFG AI Chart Scanner"
+              className="relative h-10 w-10 object-contain drop-shadow-[0_0_12px_oklch(0.78_0.16_155/0.9)]"
+              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8)) drop-shadow(0 0 16px oklch(0.78 0.16 155 / 0.5))" }}
+            />
+          </span>
           <span className="hidden sm:inline"><span className="text-primary">RFG AI</span> Chart Scanner</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
