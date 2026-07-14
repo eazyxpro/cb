@@ -219,6 +219,18 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             <div className={`mt-3 inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xl font-bold tracking-wide shadow-lg ${toneClasses(meta.tone)}`}>
               {meta.label}
             </div>
+            {result.trade_grade && GRADE_META[result.trade_grade] && (
+              <div className={`mt-2 inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-xs font-semibold ${GRADE_META[result.trade_grade].tone}`}>
+                <span className="tracking-widest">{GRADE_META[result.trade_grade].stars}</span>
+                <span>{GRADE_META[result.trade_grade].label}</span>
+              </div>
+            )}
+            {result.overall_bias && (
+              <div className="mt-2 text-[11px]">
+                <span className="text-muted-foreground">Overall Bias: </span>
+                <span className={`font-semibold ${biasTone(result.overall_bias)}`}>{result.overall_bias}</span>
+              </div>
+            )}
           </div>
 
           <div className="min-w-[180px]">
