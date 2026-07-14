@@ -129,6 +129,11 @@ function HistoryPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-12">
+      <div className="mb-4">
+        <Link to="/" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary">
+          <span aria-hidden>←</span> Back
+        </Link>
+      </div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold">Trading Journal</h1>
@@ -136,7 +141,14 @@ function HistoryPage() {
             Every scan you've saved. Mark outcomes to track your real edge.
           </p>
         </div>
-        <Link to="/" className="rounded-md border px-3 py-1.5 text-xs hover:bg-accent">New scan</Link>
+        <div className="flex items-center gap-2">
+          <Link to="/" className="rounded-md border px-3 py-1.5 text-xs hover:bg-accent">New scan</Link>
+          {items.length > 0 && (
+            <button onClick={clearAll} className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs text-destructive hover:bg-destructive/20">
+              Clear journal
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Stats */}
