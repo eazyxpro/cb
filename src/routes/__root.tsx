@@ -347,6 +347,20 @@ function SiteFooter() {
     </footer>
   );
 }
+
+function RootComponent() {
+  const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isHome = pathname === "/";
+
+  return (
+    <QueryClientProvider client={queryClient}>
+      <TopBar />
+      <div className={isHome ? "pb-24 sm:pb-0" : ""}>
+        <Outlet />
+      </div>
+      {isHome && <MobileBottomNav />}
+      {isHome && <SiteFooter />}
     </QueryClientProvider>
   );
 }
