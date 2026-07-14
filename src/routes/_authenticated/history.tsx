@@ -42,6 +42,8 @@ function verdictClass(v: string) {
 }
 
 function formatVerdict(v: string) {
+  if (v === "BUY") return "BUY NOW";
+  if (v === "SELL") return "SELL NOW";
   return v.replace(/_/g, " ");
 }
 
