@@ -20,6 +20,19 @@ export interface WaitExplanation {
   which_timeframe: string;
 }
 
+export interface PatternValidation {
+  name?: string;
+  valid?: boolean;
+  complete?: boolean;
+  price_inside?: boolean;
+  breakout?: boolean;
+  breakout_confirmed?: boolean;
+  retested?: boolean;
+  agrees_with_strategies?: boolean;
+  tradable?: boolean;
+  notes?: string;
+}
+
 export interface AnalysisResult {
   pair: string | null;
   detected_timeframe: string | null;
@@ -27,12 +40,18 @@ export interface AnalysisResult {
   verdict: string;
   confidence: string;
   confidence_score: number | null;
+  trade_grade?: "A_PLUS" | "A" | "B" | "C" | "D" | null;
   matched_strategy_name: string | null;
   matched_strategy_id: string | null;
+  matched_strategy_ids?: string[] | null;
   why_this_strategy: string | null;
   detected_pattern: string | null;
+  pattern_validation?: PatternValidation | null;
+  candlestick_patterns?: string[] | null;
   higher_timeframe_bias: string | null;
   lower_timeframe_confirmation: string | null;
+  htf_ladder?: Array<{ timeframe: string; bias: string; note?: string }> | null;
+  overall_bias?: string | null;
   trend: string | null;
   market_structure: string | null;
   support: string | null;
@@ -52,6 +71,22 @@ export interface AnalysisResult {
   requested_timeframes?: string[] | null;
   reasoning: string | null;
   warnings: string[] | null;
+}
+
+const GRADE_META: Record<string, { stars: string; label: string; tone: string }> = {
+  A_PLUS: { stars: "★★★★★", label: "A+ Elite Setup", tone: "text-bull border-bull/40 bg-bull/10" },
+  A: { stars: "★★★★", label: "A Setup", tone: "text-bull border-bull/30 bg-bull/5" },
+  B: { stars: "★★★", label: "B Setup", tone: "text-primary border-primary/30 bg-primary/10" },
+  C: { stars: "★★", label: "C Setup", tone: "text-warn border-warn/30 bg-warn/10" },
+  D: { stars: "★", label: "D Setup", tone: "text-muted-foreground border-border bg-muted" },
+};
+
+function biasTone(bias: string | undefined) {
+  const b = (bias || "").toLowerCase();
+  if (b.includes("bull")) return "text-bull";
+  if (b.includes("bear")) return "text-bear";
+  if (b.includes("mixed") || b.includes("range")) return "text-warn";
+  return "text-muted-foreground";
 }
 
 type Tone = "bull" | "bear" | "warn" | "muted";
