@@ -163,7 +163,7 @@ function HistoryPage() {
         <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} className="rounded-md border bg-background px-2 py-1.5 text-sm">
           <option value="all">All modes</option>
           <option value="scalping">Scalping</option>
-          <option value="intraday">Intraday</option>
+          
           <option value="day">Day</option>
           <option value="swing">Swing</option>
         </select>
