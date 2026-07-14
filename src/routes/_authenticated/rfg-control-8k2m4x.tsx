@@ -173,13 +173,21 @@ function AdminPage() {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-3 p-4">
                     <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        {s.short_code && (
+                          <span className="rounded-md border border-primary/40 bg-primary/10 px-1.5 py-0.5 mono text-[10px] font-bold text-primary">
+                            {s.short_code}
+                          </span>
+                        )}
                         <h3 className="truncate font-semibold">{s.name}</h3>
                         {s.category && (
                           <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] uppercase tracking-wider">
                             {s.category}
                           </span>
                         )}
+                        <span className="text-[10px] text-muted-foreground">
+                          Weight {s.weight ?? 1}
+                        </span>
                       </div>
                       {s.description && (
                         <p className="mt-0.5 line-clamp-2 text-xs text-muted-foreground">{s.description}</p>
