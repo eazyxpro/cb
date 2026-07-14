@@ -6,7 +6,7 @@ import { authenticate, requireApproved } from "@/lib/server-auth.server";
 
 interface AnalyzeBody {
   images: Array<{ dataUrl: string; mime?: string }>;
-  tradingMode?: "scalping" | "intraday" | "day" | "swing";
+  tradingMode?: "auto" | "scalping" | "day" | "swing";
 }
 
 
