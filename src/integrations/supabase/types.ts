@@ -16,55 +16,67 @@ export type Database = {
     Tables: {
       analyses: {
         Row: {
+          analysis_kind: string
           confidence: string | null
           confidence_score: number | null
           created_at: string
           id: string
           image_count: number
+          image_fingerprints: string[] | null
           journal_notes: string | null
           matched_strategy_id: string | null
           mode: string | null
           outcome: string | null
           pair: string | null
+          parent_analysis_id: string | null
           per_strategy_scores: Json | null
           pnl_amount: number | null
           pnl_currency: string | null
+          request_hash: string | null
           result_json: Json
           user_id: string | null
           verdict: string
         }
         Insert: {
+          analysis_kind?: string
           confidence?: string | null
           confidence_score?: number | null
           created_at?: string
           id?: string
           image_count?: number
+          image_fingerprints?: string[] | null
           journal_notes?: string | null
           matched_strategy_id?: string | null
           mode?: string | null
           outcome?: string | null
           pair?: string | null
+          parent_analysis_id?: string | null
           per_strategy_scores?: Json | null
           pnl_amount?: number | null
           pnl_currency?: string | null
+          request_hash?: string | null
           result_json: Json
           user_id?: string | null
           verdict: string
         }
         Update: {
+          analysis_kind?: string
           confidence?: string | null
           confidence_score?: number | null
           created_at?: string
           id?: string
           image_count?: number
+          image_fingerprints?: string[] | null
           journal_notes?: string | null
           matched_strategy_id?: string | null
           mode?: string | null
           outcome?: string | null
           pair?: string | null
+          parent_analysis_id?: string | null
           per_strategy_scores?: Json | null
           pnl_amount?: number | null
           pnl_currency?: string | null
+          request_hash?: string | null
           result_json?: Json
           user_id?: string | null
           verdict?: string
@@ -75,6 +87,13 @@ export type Database = {
             columns: ["matched_strategy_id"]
             isOneToOne: false
             referencedRelation: "strategies"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "analyses_parent_analysis_id_fkey"
+            columns: ["parent_analysis_id"]
+            isOneToOne: false
+            referencedRelation: "analyses"
             referencedColumns: ["id"]
           },
         ]
