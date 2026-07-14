@@ -39,6 +39,10 @@ function verdictClass(v: string) {
   return "text-muted-foreground border-border bg-surface-elevated";
 }
 
+function formatVerdict(v: string) {
+  return v.replace(/_/g, " ");
+}
+
 function HistoryPage() {
   const navigate = useNavigate();
   const [items, setItems] = useState<Analysis[]>([]);
@@ -226,7 +230,7 @@ function HistoryPage() {
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="flex flex-wrap items-center gap-2 min-w-0">
                     <span className={`rounded-md border px-2 py-0.5 text-xs font-semibold ${verdictClass(a.verdict)}`}>
-                      {a.verdict}
+                      {formatVerdict(a.verdict)}
                     </span>
                     <span className="mono text-xs text-muted-foreground truncate">{a.pair ?? "—"}</span>
                     {a.mode && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] uppercase tracking-wider">{a.mode}</span>}
