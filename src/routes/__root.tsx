@@ -292,59 +292,63 @@ function MobileBottomNav() {
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isHome = pathname === "/";
 
   return (
     <QueryClientProvider client={queryClient}>
       <TopBar />
-      <div className="pb-24 sm:pb-0">
+      <div className={isHome ? "pb-24 sm:pb-0" : ""}>
         <Outlet />
       </div>
-      <MobileBottomNav />
-      <footer className="mt-16 border-t bg-surface/30">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
-          <div className="sm:col-span-2">
-            <div className="flex items-center gap-2">
-              <span className="relative grid h-9 w-9 place-items-center">
-                <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
-                <img
-                  src={logoAsset.url}
-                  alt="RFG AI Chart Scanner"
-                  className="relative h-9 w-9 object-contain"
-                  style={{ filter: "drop-shadow(0 0 6px oklch(0.78 0.16 155 / 0.8)) drop-shadow(0 0 14px oklch(0.78 0.16 155 / 0.5))" }}
-                />
-              </span>
-              <div className="font-display text-base font-black">
-                <span className="text-primary">RFG AI</span> Chart Scanner
+      {isHome && <MobileBottomNav />}
+      {isHome && (
+        <footer className="mt-16 border-t bg-surface/30">
+          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
+            <div className="sm:col-span-2">
+              <div className="flex items-center gap-2">
+                <span className="relative grid h-9 w-9 place-items-center">
+                  <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
+                  <img
+                    src={logoAsset.url}
+                    alt="RFG AI Chart Scanner"
+                    className="relative h-9 w-9 object-contain"
+                    style={{ filter: "drop-shadow(0 0 6px oklch(0.78 0.16 155 / 0.8)) drop-shadow(0 0 14px oklch(0.78 0.16 155 / 0.5))" }}
+                  />
+                </span>
+                <div className="font-display text-base font-black">
+                  <span className="text-primary">RFG AI</span> Chart Scanner
+                </div>
               </div>
+              <p className="mt-3 max-w-sm text-xs text-muted-foreground leading-relaxed">
+                Grounded strictly in uploaded strategies. Educational analysis, not financial advice.
+              </p>
             </div>
-            <p className="mt-3 max-w-sm text-xs text-muted-foreground leading-relaxed">
-              Grounded strictly in uploaded strategies. Educational analysis, not financial advice.
-            </p>
+            <div>
+              <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Product</div>
+              <ul className="space-y-2 text-xs">
+                <li><Link to="/" className="hover:text-primary">Scanner</Link></li>
+                <li><Link to="/history" className="hover:text-primary">Journal</Link></li>
+                <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
+              </ul>
+            </div>
+            <div>
+              <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
+              <ul className="space-y-2 text-xs">
+                <li><Link to="/" hash="terms" className="hover:text-primary">Terms</Link></li>
+                <li><Link to="/" hash="terms" className="hover:text-primary">Risk warning</Link></li>
+                <li><Link to="/" hash="terms" className="hover:text-primary">Privacy</Link></li>
+              </ul>
+            </div>
           </div>
-          <div>
-            <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Product</div>
-            <ul className="space-y-2 text-xs">
-              <li><Link to="/" className="hover:text-primary">Scanner</Link></li>
-              <li><Link to="/history" className="hover:text-primary">Journal</Link></li>
-              <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
-            </ul>
+          <div className="border-t">
+            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-muted-foreground">
+              <span>© {new Date().getFullYear()} Rich Forever Global · RFG AI Chart Scanner</span>
+              <span>@richforeverglobal</span>
+            </div>
           </div>
-          <div>
-            <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
-            <ul className="space-y-2 text-xs">
-              <li><Link to="/" hash="terms" className="hover:text-primary">Terms</Link></li>
-              <li><Link to="/" hash="terms" className="hover:text-primary">Risk warning</Link></li>
-              <li><Link to="/" hash="terms" className="hover:text-primary">Privacy</Link></li>
-            </ul>
-          </div>
-        </div>
-        <div className="border-t">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-muted-foreground">
-            <span>© {new Date().getFullYear()} Rich Forever Global · RFG AI Chart Scanner</span>
-            <span>@richforeverglobal</span>
-          </div>
-        </div>
-      </footer>
+        </footer>
+      )}
     </QueryClientProvider>
   );
 }
