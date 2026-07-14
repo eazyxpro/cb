@@ -238,6 +238,12 @@ function HistoryPage() {
                     >
                       {expanded ? "Close" : "Log outcome"}
                     </button>
+                    <button
+                      onClick={() => void remove(a.id)}
+                      className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive hover:bg-destructive/20"
+                      aria-label="Delete entry"
+                    >
+                      Delete
                   </div>
                 </div>
                 <div className="mt-2 text-xs text-muted-foreground">
