@@ -244,6 +244,7 @@ function HistoryPage() {
                       aria-label="Delete entry"
                     >
                       Delete
+                    </button>
                   </div>
                 </div>
                 <div className="mt-2 text-xs text-muted-foreground">
