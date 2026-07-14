@@ -290,8 +290,10 @@ function AdminPage() {
 
 function NewStrategyForm({ onCreated }: { onCreated: () => void }) {
   const [name, setName] = useState("");
+  const [shortCode, setShortCode] = useState("");
   const [category, setCategory] = useState("");
   const [description, setDescription] = useState("");
+  const [weight, setWeight] = useState(1);
   const [busy, setBusy] = useState(false);
 
   return (
@@ -303,26 +305,45 @@ function NewStrategyForm({ onCreated }: { onCreated: () => void }) {
         await apiFetch("/api/strategies", {
           method: "POST",
           headers: { "content-type": "application/json" },
-          body: JSON.stringify({ name, category, description }),
+          body: JSON.stringify({
+            name,
+            category,
+            description,
+            short_code: shortCode,
+            weight,
+          }),
         });
         setName("");
+        setShortCode("");
         setCategory("");
         setDescription("");
+        setWeight(1);
         setBusy(false);
         onCreated();
       }}
       className="glass sticky top-24 h-fit space-y-3 rounded-xl p-5"
     >
       <h2 className="font-semibold">New Strategy</h2>
-      <div>
-        <label className="mb-1 block text-xs text-muted-foreground">Name</label>
-        <input
-          required
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          placeholder="e.g. Liquidity Sweep + FVG"
-          className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-        />
+      <div className="grid grid-cols-[1fr_90px] gap-2">
+        <div>
+          <label className="mb-1 block text-xs text-muted-foreground">Name</label>
+          <input
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            placeholder="e.g. Eagle Way"
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          />
+        </div>
+        <div>
+          <label className="mb-1 block text-xs text-muted-foreground">Code</label>
+          <input
+            value={shortCode}
+            onChange={(e) => setShortCode(e.target.value.toUpperCase().slice(0, 6))}
+            placeholder="EW"
+            className="w-full rounded-md border bg-background px-2 py-2 mono text-sm uppercase"
+          />
+        </div>
       </div>
       <div>
         <label className="mb-1 block text-xs text-muted-foreground">Category</label>
@@ -331,6 +352,19 @@ function NewStrategyForm({ onCreated }: { onCreated: () => void }) {
           onChange={(e) => setCategory(e.target.value)}
           placeholder="e.g. Reversal, Scalping"
           className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+        />
+      </div>
+      <div>
+        <label className="mb-1 block text-xs text-muted-foreground">
+          Weight ({weight}) — how much this strategy counts toward the final signal
+        </label>
+        <input
+          type="range"
+          min={1}
+          max={10}
+          value={weight}
+          onChange={(e) => setWeight(Number(e.target.value))}
+          className="w-full"
         />
       </div>
       <div>
