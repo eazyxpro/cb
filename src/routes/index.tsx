@@ -9,7 +9,7 @@ import { AuthGate, authHeaders } from "@/components/AuthGate";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "RFG Chart Scanner — Scan Any Chart With Your Own Strategy" },
+      { title: "RFG AI Chart Scanner — Scan Any Chart With Your Own Strategy" },
       {
         name: "description",
         content:
