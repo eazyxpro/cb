@@ -256,7 +256,7 @@ function MobileBottomNav() {
     });
     return () => { cancelled = true; sub?.unsubscribe(); };
   }, []);
-  if (!isAuthed) return null;
+  if (isAuthed) return null;
   return (
     <nav className="sm:hidden fixed bottom-3 left-3 right-3 z-40 glass rounded-2xl border shadow-lg">
       <div className="grid grid-cols-4 items-center px-2 py-2 text-[10px]">
