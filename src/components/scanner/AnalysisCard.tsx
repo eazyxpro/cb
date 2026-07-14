@@ -57,8 +57,10 @@ export interface AnalysisResult {
 type Tone = "bull" | "bear" | "warn" | "muted";
 
 const VERDICT_META: Record<string, { label: string; tone: Tone }> = {
-  BUY: { label: "BUY", tone: "bull" },
-  SELL: { label: "SELL", tone: "bear" },
+  BUY: { label: "BUY NOW", tone: "bull" },
+  SELL: { label: "SELL NOW", tone: "bear" },
+  BUY_NOW: { label: "BUY NOW", tone: "bull" },
+  SELL_NOW: { label: "SELL NOW", tone: "bear" },
   BUY_AFTER_RETEST: { label: "BUY AFTER RETEST", tone: "bull" },
   SELL_AFTER_RETEST: { label: "SELL AFTER RETEST", tone: "bear" },
   BUY_LIMIT: { label: "BUY LIMIT", tone: "bull" },
@@ -120,24 +122,29 @@ function Field({ label, value, copyable }: { label: string; value: string | null
   );
 }
 
-function isDirectional(v: string) {
-  return /^(BUY|SELL)(_AFTER_RETEST|_LIMIT|_STOP)?$/.test(v);
+function splitEntryLevels(value: string | null | undefined) {
+  if (!value) return [];
+  const numericLevels = value.match(/\d+(?:\.\d+)?/g) ?? [];
+  const looksLikeRange = /(?:\s[-–—]\s|[-–—]|\bto\b|\band\b|\/)/i.test(value);
+  if (looksLikeRange && numericLevels.length >= 2) return numericLevels.slice(0, 2);
+  return [value];
 }
 
-function CopyBtn({ text }: { text: string }) {
-  const [copied, setCopied] = useState(false);
+function EntryLevelsField({ value }: { value: string | null | undefined }) {
+  const levels = splitEntryLevels(value);
+  if (levels.length === 0) return null;
+  if (levels.length === 1) return <Field label="Entry" value={levels[0]} copyable />;
   return (
-    <button
-      onClick={() => {
-        navigator.clipboard.writeText(text);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      }}
-      className="rounded-md border bg-background/80 px-3 py-1.5 text-xs font-medium hover:bg-accent"
-    >
-      {copied ? "Copied ✓" : "Copy full trade"}
-    </button>
+    <>
+      {levels.map((level, index) => (
+        <Field key={`${level}-${index}`} label={`Entry ${index + 1}`} value={level} copyable />
+      ))}
+    </>
   );
+}
+
+function isDirectional(v: string) {
+  return /^(BUY|SELL)(_NOW|_AFTER_RETEST|_LIMIT|_STOP)?$/.test(v);
 }
 
 export function AnalysisCard({ result }: { result: AnalysisResult }) {
@@ -148,10 +155,6 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
   const entry = result.entry;
   const showEntry = entry && isDirectional(result.verdict);
   const foundCount = result.confirmations_found?.length ?? 0;
-
-  const copyText = showEntry && entry
-    ? `${entry.direction} ${result.pair ?? ""}\nEntry: ${entry.entry_price_or_zone ?? "market"}\nSL: ${entry.stop_loss ?? "-"}\nTP1: ${entry.take_profit_1 ?? "-"}\nTP2: ${entry.take_profit_2 ?? "-"}\nTP3: ${entry.take_profit_3 ?? "-"}`
-    : "";
 
   return (
     <motion.div
@@ -208,7 +211,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Trade Plan · tap Copy on each level</div>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Field label="Entry" value={entry.entry_price_or_zone} copyable />
+            <EntryLevelsField value={entry.entry_price_or_zone} />
             <Field label="Stop Loss" value={entry.stop_loss} copyable />
             <Field label="TP1" value={entry.take_profit_1} copyable />
             <Field label="TP2" value={entry.take_profit_2} copyable />
