@@ -197,6 +197,29 @@ function ScannerPage() {
           <p className="relative mt-1 text-xs text-muted-foreground">
             Pair, timeframe & trading style are detected automatically.
           </p>
+          <div className="relative mt-5 flex flex-wrap justify-center gap-2" onClick={(e) => e.stopPropagation()}>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border bg-background/70 px-4 py-2 text-xs font-semibold hover:border-primary hover:text-primary transition">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              Camera
+              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { if (e.target.files?.length) void onDrop(Array.from(e.target.files)); e.target.value = ""; }} />
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border bg-background/70 px-4 py-2 text-xs font-semibold hover:border-primary hover:text-primary transition">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              Gallery
+              <input type="file" accept="image/*" className="hidden" onChange={(e) => { if (e.target.files?.length) void onDrop(Array.from(e.target.files)); e.target.value = ""; }} />
+            </label>
+            <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border bg-background/70 px-4 py-2 text-xs font-semibold hover:border-primary hover:text-primary transition">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              Multiple charts
+              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files?.length) void onDrop(Array.from(e.target.files)); e.target.value = ""; }} />
+            </label>
+          </div>
+          {priorAnalysisId && (
+            <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] text-primary">
+              Continuing a prior analysis · new screenshots track that setup
+              <button onClick={(e) => { e.stopPropagation(); setPriorAnalysisId(null); }} className="opacity-70 hover:opacity-100">✕</button>
+            </div>
+          )}
         </div>
 
         {slots.length > 0 && (
