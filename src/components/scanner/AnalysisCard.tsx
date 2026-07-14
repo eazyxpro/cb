@@ -209,11 +209,11 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             {copyText && <CopyBtn text={copyText} />}
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Field label="Entry" value={entry.entry_price_or_zone} />
-            <Field label="Stop Loss" value={entry.stop_loss} />
-            <Field label="TP1" value={entry.take_profit_1} />
-            <Field label="TP2" value={entry.take_profit_2} />
-            <Field label="TP3" value={entry.take_profit_3} />
+            <Field label="Entry" value={entry.entry_price_or_zone} copyable />
+            <Field label="Stop Loss" value={entry.stop_loss} copyable />
+            <Field label="TP1" value={entry.take_profit_1} copyable />
+            <Field label="TP2" value={entry.take_profit_2} copyable />
+            <Field label="TP3" value={entry.take_profit_3} copyable />
             <Field label="Entry Timeframe" value={entry.entry_timeframe} />
           </div>
           {entry.entry_reason && (
