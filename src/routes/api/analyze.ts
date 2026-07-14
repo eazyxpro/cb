@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { generateText } from "ai";
 import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
+import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 import { authenticate, requireApproved } from "@/lib/server-auth.server";
 
 interface AnalyzeBody {
