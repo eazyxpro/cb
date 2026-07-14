@@ -205,6 +205,22 @@ function LandingPage() {
         </div>
       </Section>
 
+      {/* Reviews */}
+      <ReviewsSection />
+
+      {/* Terms & Conditions */}
+      <Section title="Terms & Conditions" subtitle="The short version.">
+        <div className="mx-auto max-w-3xl space-y-3 text-sm text-muted-foreground leading-relaxed">
+          <p><strong className="text-foreground">1. Educational use only.</strong> RFG AI provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice, investment guidance, or a solicitation to trade.</p>
+          <p><strong className="text-foreground">2. Your risk, your decision.</strong> All trades and outcomes are your responsibility. Trading involves substantial risk of loss and is not suitable for every person.</p>
+          <p><strong className="text-foreground">3. Account approval.</strong> RFG AI is a private, invite-approved platform. The administrator may approve, reject, suspend, or remove accounts at any time.</p>
+          <p><strong className="text-foreground">4. No guarantees.</strong> Past setups, backtests, or example wins do not guarantee future results. Confidence scores are AI estimates, not certainties.</p>
+          <p><strong className="text-foreground">5. Strategy privacy.</strong> Internal strategy names and admin-uploaded material must not be shared, republished, or reverse-engineered.</p>
+          <p><strong className="text-foreground">6. Data.</strong> We store your scans and journal entries so you can review them later. You may request deletion at any time via the admin.</p>
+          <p className="text-xs">By creating an account you accept these terms in full.</p>
+        </div>
+      </Section>
+
       {/* Contact / Social */}
       <Section title="Follow &amp; Contact" subtitle="Stay updated on platform releases, giveaways, and trading education.">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 max-w-3xl mx-auto">
