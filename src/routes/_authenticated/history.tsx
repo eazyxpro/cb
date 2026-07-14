@@ -44,7 +44,7 @@ function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "buy" | "sell" | "wait">("all");
-  const [mode, setMode] = useState<"all" | "scalping" | "intraday" | "day" | "swing">("all");
+  const [mode, setMode] = useState<"all" | "scalping" | "day" | "swing">("all");
   const [outcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss" | "open" | "unmarked">("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
