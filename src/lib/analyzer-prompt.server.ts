@@ -74,7 +74,7 @@ Output STRICT JSON only, matching this schema:
 {
   "pair": string | null,
   "detected_timeframe": string | null,
-  "trading_mode": "scalping" | "intraday" | "day" | "swing",
+  "trading_mode": "scalping" | "day" | "swing",
   "verdict": "<one of the allowed verdicts>",
   "confidence": "very_high" | "high" | "medium" | "low" | "very_low",
   "confidence_score": integer 0-100,
