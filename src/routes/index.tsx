@@ -211,7 +211,13 @@ function ScannerPage() {
                   New scan
                 </button>
                 <button
-                  onClick={() => { setScanMode("re_entry"); if (!priorAnalysisId && analysisId) setPriorAnalysisId(analysisId); }}
+                  onClick={() => {
+                    setScanMode("re_entry");
+                    if (!priorAnalysisId && analysisId) setPriorAnalysisId(analysisId);
+                    setSlots([]);
+                    setResult(null);
+                    setReused(false);
+                  }}
                   disabled={!analysisId && !priorAnalysisId}
                   className={`rounded-md px-3 py-1.5 font-medium transition disabled:opacity-40 ${scanMode === "re_entry" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   type="button"
