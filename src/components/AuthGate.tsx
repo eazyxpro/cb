@@ -269,50 +269,23 @@ POST /api/analyze
         </div>
       </Section>
 
-      {/* Footer */}
-      <footer className="border-t bg-surface/30">
-        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4">
-          <div className="sm:col-span-2">
-            <div className="text-lg font-black">RFG <span className="text-primary">AI</span> Chart Scanner</div>
-            <p className="mt-3 max-w-sm text-sm text-muted-foreground">
-              Premium AI chart analysis for serious traders. Powered by your own strategy vault.
-            </p>
-            <div className="mt-4 flex gap-2">
-              {SOCIALS.map((s) => {
-                const Icon = s.icon;
-                return (
-                  <a key={s.name} href={s.url} target="_blank" rel="noreferrer" aria-label={s.name}
-                    className="grid h-10 w-10 place-items-center rounded-lg border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition">
-                    <Icon className="h-4 w-4" />
-                  </a>
-                );
-              })}
-            </div>
-          </div>
-          <div>
-            <div className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Product</div>
-            <ul className="space-y-2 text-sm">
-              <li><a href="#how" className="hover:text-primary">How it works</a></li>
-              <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
-              <li><Link to="/auth" className="hover:text-primary">Create account</Link></li>
-            </ul>
-          </div>
-          <div>
-            <div className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
-            <ul className="space-y-2 text-sm">
-              <li><a href="#terms" className="hover:text-primary">Terms</a></li>
-              <li><a href="#terms" className="hover:text-primary">Risk warning</a></li>
-              <li><a href="#terms" className="hover:text-primary">Privacy</a></li>
-            </ul>
+      {/* Socials strip — actual footer lives in root layout */}
+      <section className="border-t bg-surface/20">
+        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-8 sm:flex-row sm:justify-between">
+          <div className="text-xs text-muted-foreground">Follow Rich Forever Global</div>
+          <div className="flex gap-2">
+            {SOCIALS.map((s) => {
+              const Icon = s.icon;
+              return (
+                <a key={s.name} href={s.url} target="_blank" rel="noreferrer" aria-label={s.name}
+                  className="grid h-10 w-10 place-items-center rounded-lg border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition">
+                  <Icon className="h-4 w-4" />
+                </a>
+              );
+            })}
           </div>
         </div>
-        <div className="border-t">
-          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground">
-            <span>© 2026 RFG AI Chart Scanner. All rights reserved.</span>
-            <span>@richforeverglobal</span>
-          </div>
-        </div>
-      </footer>
+      </section>
     </div>
   );
 }
