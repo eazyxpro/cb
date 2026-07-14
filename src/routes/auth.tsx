@@ -177,8 +177,26 @@ function AuthPage() {
             </div>
           )}
 
-          <p className="mt-4 text-center text-xs text-muted-foreground">
-            New accounts are held for administrator approval before access is granted.
+          <div className="mt-5 border-t pt-4 text-center text-xs text-muted-foreground">
+            {mode === "signin" ? (
+              <>
+                Don't have an account?{" "}
+                <button type="button" onClick={() => setMode("signup")} className="font-semibold text-primary hover:underline">
+                  Sign Up
+                </button>
+              </>
+            ) : (
+              <>
+                Already have an account?{" "}
+                <button type="button" onClick={() => setMode("signin")} className="font-semibold text-primary hover:underline">
+                  Log In
+                </button>
+              </>
+            )}
+          </div>
+
+          <p className="mt-3 text-center text-[11px] text-muted-foreground">
+            New accounts are reviewed manually by the admin before access is granted.
           </p>
         </div>
       </div>
