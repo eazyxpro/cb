@@ -169,6 +169,14 @@ function AuthPage() {
             </button>
           </form>
 
+          {mode === "signin" && (
+            <div className="mt-3 text-center text-xs">
+              <Link to="/forgot-password" className="text-muted-foreground hover:text-foreground">
+                Forgot your password?
+              </Link>
+            </div>
+          )}
+
           <p className="mt-4 text-center text-xs text-muted-foreground">
             New accounts are held for administrator approval before access is granted.
           </p>
