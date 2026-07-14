@@ -15,6 +15,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
+import { Route as ApiReviewsRouteImport } from './routes/api/reviews'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
@@ -49,6 +50,11 @@ const IndexRoute = IndexRouteImport.update({
 const ApiStrategiesRoute = ApiStrategiesRouteImport.update({
   id: '/api/strategies',
   path: '/api/strategies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReviewsRoute = ApiReviewsRouteImport.update({
+  id: '/api/reviews',
+  path: '/api/reviews',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHistoryRoute = ApiHistoryRouteImport.update({
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/reviews': typeof ApiReviewsRoute
   '/api/strategies': typeof ApiStrategiesRoute
 }
 export interface FileRoutesByTo {
@@ -107,6 +114,7 @@ export interface FileRoutesByTo {
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/reviews': typeof ApiReviewsRoute
   '/api/strategies': typeof ApiStrategiesRoute
 }
 export interface FileRoutesById {
@@ -122,6 +130,7 @@ export interface FileRoutesById {
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/reviews': typeof ApiReviewsRoute
   '/api/strategies': typeof ApiStrategiesRoute
 }
 export interface FileRouteTypes {
@@ -137,6 +146,7 @@ export interface FileRouteTypes {
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
+    | '/api/reviews'
     | '/api/strategies'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -150,6 +160,7 @@ export interface FileRouteTypes {
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
+    | '/api/reviews'
     | '/api/strategies'
   id:
     | '__root__'
@@ -164,6 +175,7 @@ export interface FileRouteTypes {
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
+    | '/api/reviews'
     | '/api/strategies'
   fileRoutesById: FileRoutesById
 }
@@ -177,6 +189,7 @@ export interface RootRouteChildren {
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
+  ApiReviewsRoute: typeof ApiReviewsRoute
   ApiStrategiesRoute: typeof ApiStrategiesRoute
 }
 
@@ -222,6 +235,13 @@ declare module '@tanstack/react-router' {
       path: '/api/strategies'
       fullPath: '/api/strategies'
       preLoaderRoute: typeof ApiStrategiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/reviews': {
+      id: '/api/reviews'
+      path: '/api/reviews'
+      fullPath: '/api/reviews'
+      preLoaderRoute: typeof ApiReviewsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/history': {
@@ -292,6 +312,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAnalyzeRoute: ApiAnalyzeRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiHistoryRoute: ApiHistoryRoute,
+  ApiReviewsRoute: ApiReviewsRoute,
   ApiStrategiesRoute: ApiStrategiesRoute,
 }
 export const routeTree = rootRouteImport
