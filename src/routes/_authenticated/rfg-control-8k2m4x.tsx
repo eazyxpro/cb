@@ -60,11 +60,32 @@ const DOC_KINDS: Array<{ value: string; label: string }> = [
 ];
 
 function AdminPage() {
+  const navigate = useNavigate();
+  const [checked, setChecked] = useState(false);
+  const [allowed, setAllowed] = useState(false);
   const [tab, setTab] = useState<"strategies" | "history">("strategies");
   const [strategies, setStrategies] = useState<Strategy[]>([]);
   const [docsByStrategy, setDocsByStrategy] = useState<Record<string, Doc[]>>({});
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  useEffect(() => {
+    (async () => {
+      const { data: userData } = await supabase.auth.getUser();
+      if (!userData.user) {
+        navigate({ to: "/auth" });
+        return;
+      }
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", userData.user.id);
+      const isAdmin = (roles ?? []).some((r) => r.role === "admin" || r.role === "super_admin");
+      setAllowed(isAdmin);
+      setChecked(true);
+      if (!isAdmin) navigate({ to: "/" });
+    })();
+  }, [navigate]);
 
   const loadStrategies = useCallback(async () => {
     const res = await apiFetch("/api/strategies");
@@ -91,23 +112,28 @@ function AdminPage() {
   }, []);
 
   useEffect(() => {
+    if (!allowed) return;
     loadStrategies();
     loadHistory();
-  }, [loadStrategies, loadHistory]);
+  }, [allowed, loadStrategies, loadHistory]);
+
+  if (!checked) return <div className="p-20 text-center text-sm text-muted-foreground">Verifying access…</div>;
+  if (!allowed) return null;
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-10">
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h1 className="text-3xl font-bold">Admin</h1>
+          <h1 className="text-3xl font-bold">RFG Control</h1>
           <p className="text-sm text-muted-foreground">
             Knowledge base for the AI. Every upload is indexed and stored as searchable strategy text.
           </p>
         </div>
-        <div className="rounded-md border border-warn/40 bg-warn/10 px-3 py-1.5 text-xs text-warn">
-          v1: no sign-in. Anyone with this URL can edit strategies.
+        <div className="rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs text-primary">
+          Super Admin
         </div>
       </div>
+
 
       <div className="mb-6 inline-flex rounded-lg border bg-surface p-1">
         <button
