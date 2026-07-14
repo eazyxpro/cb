@@ -256,17 +256,13 @@ function MobileBottomNav() {
     });
     return () => { cancelled = true; sub?.unsubscribe(); };
   }, []);
-  if (!isAuthed) return null;
+  if (isAuthed) return null;
   return (
     <nav className="sm:hidden fixed bottom-3 left-3 right-3 z-40 glass rounded-2xl border shadow-lg">
-      <div className="grid grid-cols-4 items-center px-2 py-2 text-[10px]">
+      <div className="grid grid-cols-3 items-center px-2 py-2 text-[10px]">
         <Link to="/" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
           <span>Home</span>
-        </Link>
-        <Link to="/history" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/><path d="M12 7v5l4 2"/></svg>
-          <span>Journal</span>
         </Link>
         <Link to="/" className="flex flex-col items-center gap-0.5 py-1 -mt-4">
           <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground glow-primary shadow-lg">
@@ -274,19 +270,81 @@ function MobileBottomNav() {
           </span>
           <span className="text-primary font-semibold">Scan</span>
         </Link>
-        {isAdmin ? (
-          <Link to="/rfg-control-8k2m4x" className="flex flex-col items-center gap-0.5 py-1 text-primary hover:text-primary/80">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-            <span>Control</span>
-          </Link>
-        ) : (
-          <Link to="/history" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" x2="12" y1="8" y2="12"/><line x1="12" x2="12.01" y1="16" y2="16"/></svg>
-            <span>Info</span>
-          </Link>
-        )}
+        <Link to="/auth" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+          <span>Sign in</span>
+        </Link>
       </div>
     </nav>
+  );
+}
+
+function SiteFooter() {
+  const [isAuthed, setIsAuthed] = useState(false);
+  useEffect(() => {
+    let cancelled = false;
+    async function refresh() {
+      const { supabase } = await import("@/integrations/supabase/client");
+      const { data } = await supabase.auth.getUser();
+      if (!cancelled) setIsAuthed(!!data.user);
+    }
+    void refresh();
+    let sub: { unsubscribe: () => void } | null = null;
+    void import("@/integrations/supabase/client").then(({ supabase }) => {
+      const { data } = supabase.auth.onAuthStateChange((e) => {
+        if (e === "SIGNED_IN" || e === "SIGNED_OUT" || e === "USER_UPDATED") void refresh();
+      });
+      sub = data.subscription;
+    });
+    return () => { cancelled = true; sub?.unsubscribe(); };
+  }, []);
+  if (isAuthed) return null;
+  return (
+    <footer className="mt-16 border-t bg-surface/30">
+      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
+        <div className="sm:col-span-2">
+          <div className="flex items-center gap-2">
+            <span className="relative grid h-9 w-9 place-items-center">
+              <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
+              <img
+                src={logoAsset.url}
+                alt="RFG AI Chart Scanner"
+                className="relative h-9 w-9 object-contain"
+                style={{ filter: "drop-shadow(0 0 6px oklch(0.78 0.16 155 / 0.8)) drop-shadow(0 0 14px oklch(0.78 0.16 155 / 0.5))" }}
+              />
+            </span>
+            <div className="font-display text-base font-black">
+              <span className="text-primary">RFG AI</span> Chart Scanner
+            </div>
+          </div>
+          <p className="mt-3 max-w-sm text-xs text-muted-foreground leading-relaxed">
+            Grounded strictly in uploaded strategies. Educational analysis, not financial advice.
+          </p>
+        </div>
+        <div>
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Product</div>
+          <ul className="space-y-2 text-xs">
+            <li><Link to="/" className="hover:text-primary">Scanner</Link></li>
+            <li><Link to="/history" className="hover:text-primary">Journal</Link></li>
+            <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
+          </ul>
+        </div>
+        <div>
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
+          <ul className="space-y-2 text-xs">
+            <li><Link to="/" hash="terms" className="hover:text-primary">Terms</Link></li>
+            <li><Link to="/" hash="terms" className="hover:text-primary">Risk warning</Link></li>
+            <li><Link to="/" hash="terms" className="hover:text-primary">Privacy</Link></li>
+          </ul>
+        </div>
+      </div>
+      <div className="border-t">
+        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-muted-foreground">
+          <span>© {new Date().getFullYear()} Rich Forever Global · RFG AI Chart Scanner</span>
+          <span>@richforeverglobal</span>
+        </div>
+      </div>
+    </footer>
   );
 }
 
@@ -302,53 +360,7 @@ function RootComponent() {
         <Outlet />
       </div>
       {isHome && <MobileBottomNav />}
-      {isHome && (
-        <footer className="mt-16 border-t bg-surface/30">
-          <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
-            <div className="sm:col-span-2">
-              <div className="flex items-center gap-2">
-                <span className="relative grid h-9 w-9 place-items-center">
-                  <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
-                  <img
-                    src={logoAsset.url}
-                    alt="RFG AI Chart Scanner"
-                    className="relative h-9 w-9 object-contain"
-                    style={{ filter: "drop-shadow(0 0 6px oklch(0.78 0.16 155 / 0.8)) drop-shadow(0 0 14px oklch(0.78 0.16 155 / 0.5))" }}
-                  />
-                </span>
-                <div className="font-display text-base font-black">
-                  <span className="text-primary">RFG AI</span> Chart Scanner
-                </div>
-              </div>
-              <p className="mt-3 max-w-sm text-xs text-muted-foreground leading-relaxed">
-                Grounded strictly in uploaded strategies. Educational analysis, not financial advice.
-              </p>
-            </div>
-            <div>
-              <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Product</div>
-              <ul className="space-y-2 text-xs">
-                <li><Link to="/" className="hover:text-primary">Scanner</Link></li>
-                <li><Link to="/history" className="hover:text-primary">Journal</Link></li>
-                <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
-              </ul>
-            </div>
-            <div>
-              <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
-              <ul className="space-y-2 text-xs">
-                <li><Link to="/" hash="terms" className="hover:text-primary">Terms</Link></li>
-                <li><Link to="/" hash="terms" className="hover:text-primary">Risk warning</Link></li>
-                <li><Link to="/" hash="terms" className="hover:text-primary">Privacy</Link></li>
-              </ul>
-            </div>
-          </div>
-          <div className="border-t">
-            <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-muted-foreground">
-              <span>© {new Date().getFullYear()} Rich Forever Global · RFG AI Chart Scanner</span>
-              <span>@richforeverglobal</span>
-            </div>
-          </div>
-        </footer>
-      )}
+      {isHome && <SiteFooter />}
     </QueryClientProvider>
   );
 }

@@ -205,8 +205,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
       {showEntry && (
         <div className="border-b p-5 sm:p-6">
           <div className="mb-3 flex items-center justify-between">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Trade Plan</div>
-            {copyText && <CopyBtn text={copyText} />}
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Trade Plan · tap Copy on each level</div>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Field label="Entry" value={entry.entry_price_or_zone} copyable />
