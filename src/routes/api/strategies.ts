@@ -1,9 +1,20 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { authenticate, requireAdmin } from "@/lib/server-auth.server";
+
+async function guard(request: Request) {
+  const auth = await authenticate(request);
+  await requireAdmin(auth);
+}
 
 export const Route = createFileRoute("/api/strategies")({
   server: {
     handlers: {
-      GET: async () => {
+      GET: async ({ request }) => {
+        try {
+          await guard(request);
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data, error } = await supabaseAdmin
           .from("strategies")
@@ -13,6 +24,11 @@ export const Route = createFileRoute("/api/strategies")({
         return Response.json({ strategies: data });
       },
       POST: async ({ request }) => {
+        try {
+          await guard(request);
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
         const body = (await request.json()) as {
           name?: string;
           category?: string;
@@ -33,6 +49,11 @@ export const Route = createFileRoute("/api/strategies")({
         return Response.json({ strategy: data });
       },
       PATCH: async ({ request }) => {
+        try {
+          await guard(request);
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
         const body = (await request.json()) as {
           id: string;
           enabled?: boolean;
@@ -62,6 +83,11 @@ export const Route = createFileRoute("/api/strategies")({
         return Response.json({ strategy: data });
       },
       DELETE: async ({ request }) => {
+        try {
+          await guard(request);
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
         const { id } = (await request.json()) as { id: string };
         if (!id) return new Response("id required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
