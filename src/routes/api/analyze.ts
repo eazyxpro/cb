@@ -63,7 +63,7 @@ export const Route = createFileRoute("/api/analyze")({
           body.images.map((img) => sha256Hex(`${img.mime ?? "image"}:${img.dataUrl}`)),
         );
         const requestHash = await sha256Hex(
-          JSON.stringify({ tradingMode, parentAnalysisId, imageFingerprints }),
+          JSON.stringify({ tradingMode, parentAnalysisId, imageFingerprints: [...imageFingerprints].sort() }),
         );
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
