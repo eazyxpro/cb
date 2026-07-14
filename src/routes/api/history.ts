@@ -58,7 +58,12 @@ export const Route = createFileRoute("/api/history")({
         if (!body || typeof body !== "object" || !body.id) {
           return new Response("id required", { status: 400 });
         }
-        const update: Record<string, unknown> = {};
+        const update: {
+          outcome?: string | null;
+          pnl_amount?: number | null;
+          pnl_currency?: string | null;
+          journal_notes?: string | null;
+        } = {};
         if ("outcome" in body) {
           if (body.outcome === null) update.outcome = null;
           else if (typeof body.outcome === "string" && ALLOWED_OUTCOMES.has(body.outcome)) {
