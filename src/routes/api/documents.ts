@@ -118,6 +118,7 @@ export const Route = createFileRoute("/api/documents")({
         return Response.json({ document: data });
       },
       DELETE: async ({ request }) => {
+        try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const { id } = (await request.json()) as { id: string };
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: doc } = await supabaseAdmin
