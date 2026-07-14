@@ -53,9 +53,7 @@ SIGNAL SUMMARY (the "verdict" field) — pick ONE:
 - Use WAIT when a specific event is missing (candle close, retest, zone touch). Explain WHAT is missing, WHERE it must happen, and WHICH timeframe.
 - Use NO_TRADE only when there is nothing worth trading (chop, mid-range with no edge).
 
-CONFIDENCE BANDS (map from score):
-  0-20 => very_low, 21-40 => low, 41-60 => medium, 61-80 => high, 81-100 => very_high
-Confidence must actually vary based on rules matched, timeframe agreement, confirmations found vs missing.
+(Confidence bands are defined above. Do NOT hard-code 75.)
 
 TIMEFRAME SYSTEM:
 - HTF (Daily, H4, H1) → direction, structure, major zones.
