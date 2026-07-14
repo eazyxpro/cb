@@ -118,9 +118,10 @@ function ScannerPage() {
     setError(null);
     setResult(null);
     try {
+      const auth = await authHeaders();
       const res = await fetch("/api/analyze", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...auth },
         body: JSON.stringify({
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
           tradingMode,
