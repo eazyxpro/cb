@@ -33,15 +33,20 @@ export const Route = createFileRoute("/api/strategies")({
           name?: string;
           category?: string;
           description?: string;
+          short_code?: string;
+          weight?: number;
         };
         if (!body.name?.trim()) return new Response("Name required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const w = Math.max(1, Math.min(10, Number(body.weight ?? 1) || 1));
         const { data, error } = await supabaseAdmin
           .from("strategies")
           .insert({
             name: body.name.trim(),
             category: body.category?.trim() || null,
             description: body.description?.trim() || null,
+            short_code: body.short_code?.trim().toUpperCase() || null,
+            weight: w,
           })
           .select()
           .single();
