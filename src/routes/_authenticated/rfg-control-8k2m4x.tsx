@@ -1,17 +1,25 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
+import { supabase } from "@/integrations/supabase/client";
+import { authHeaders } from "@/components/AuthGate";
 
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
   head: () => ({
     meta: [
-      { title: "Admin — RFG Chart Scanner" },
-      { name: "description", content: "Upload and manage trading strategy documents for RFG Chart Scanner." },
-      { name: "robots", content: "noindex" },
+      { title: "RFG Control — RFG AI" },
+      { name: "robots", content: "noindex, nofollow" },
     ],
   }),
   component: AdminPage,
 });
+
+async function apiFetch(url: string, init: RequestInit = {}) {
+  const auth = await authHeaders();
+  const headers = new Headers(init.headers);
+  Object.entries(auth).forEach(([k, v]) => headers.set(k, v));
+  return fetch(url, { ...init, headers });
+}
 
 interface Strategy {
   id: string;
