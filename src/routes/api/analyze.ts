@@ -78,7 +78,8 @@ export const Route = createFileRoute("/api/analyze")({
           .maybeSingle();
         if (cacheErr) return new Response(cacheErr.message, { status: 500 });
         if (cached?.result_json) {
-          return Response.json({ result: cached.result_json, analysisId: cached.id, reused: true });
+          const cachedResult = normalizeResult(cached.result_json as Record<string, unknown>);
+          return Response.json({ result: cachedResult, analysisId: cached.id, reused: true });
         }
 
 
