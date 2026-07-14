@@ -52,6 +52,16 @@ export const Route = createFileRoute("/api/analyze")({
           description: s.description,
           docs: s.strategy_documents ?? [],
         }));
+        // Merge bundled strategy library (from uploaded PDFs) — these are always available.
+        for (const lib of STRATEGY_LIBRARY) {
+          shaped.push({
+            id: `lib:${lib.source}`,
+            name: lib.name,
+            category: "library",
+            description: `Source: ${lib.source}`,
+            docs: [{ kind: "pdf", title: lib.source, extracted_text: lib.content }],
+          });
+        }
         const corpus = buildStrategyCorpus(shaped);
 
         const tradingMode = body.tradingMode ?? "auto";
