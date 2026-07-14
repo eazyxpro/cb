@@ -122,6 +122,7 @@ function ScannerPage() {
         body: JSON.stringify({
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
           tradingMode: "auto",
+          priorAnalysisId,
         }),
       });
       if (!res.ok) {
