@@ -232,7 +232,12 @@ function ScannerPage() {
                     exit={{ opacity: 0, scale: 0.9 }}
                     className="group relative overflow-hidden rounded-xl border bg-surface"
                   >
-                    <img src={s.dataUrl} alt="chart" className="aspect-video w-full object-cover" />
+                    <img
+                      src={s.dataUrl}
+                      alt="chart"
+                      onClick={() => setZoomSrc(s.dataUrl)}
+                      className="aspect-video w-full cursor-zoom-in object-cover"
+                    />
                     <button
                       onClick={() => removeSlot(s.id)}
                       className="absolute right-2 top-2 rounded-full bg-background/80 p-1 text-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100"
