@@ -691,6 +691,7 @@ function StrategiesView({
             </motion.div>
           ))}
         </AnimatePresence>
+        </div>
       </div>
     </div>
   );
