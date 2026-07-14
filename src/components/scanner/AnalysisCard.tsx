@@ -153,11 +153,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             <div className={`mt-3 inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-lg font-bold tracking-wide ${toneClasses(meta.tone)}`}>
               {meta.label}
             </div>
-            {result.matched_strategy_name && (
-              <div className="mt-2 text-xs text-muted-foreground">
-                Strategy: <span className="text-foreground font-semibold">{result.matched_strategy_name}</span>
-              </div>
-            )}
+            {/* Internal strategy name intentionally hidden from users — privacy of admin library. */}
           </div>
 
           <div className="min-w-[180px]">
