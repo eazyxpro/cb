@@ -1,5 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { generateText } from "ai";
+import { authenticate, requireAdmin } from "@/lib/server-auth.server";
+
+async function guardAdmin(request: Request) {
+  const auth = await authenticate(request);
+  await requireAdmin(auth);
+}
+
 import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 
 async function extractTextFromFile(
