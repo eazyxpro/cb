@@ -51,6 +51,7 @@ export const Route = createFileRoute("/api/documents")({
   server: {
     handlers: {
       GET: async ({ request }) => {
+        try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const url = new URL(request.url);
         const strategyId = url.searchParams.get("strategyId");
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
