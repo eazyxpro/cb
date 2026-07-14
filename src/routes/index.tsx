@@ -30,6 +30,8 @@ interface Slot {
   mime: string;
 }
 
+type ScanMode = "new" | "re_entry";
+
 const STORAGE_KEY = "rfg-scanner-state-v3";
 
 function readFile(file: File): Promise<string> {
@@ -49,6 +51,9 @@ function ScannerPage() {
   const [hydrated, setHydrated] = useState(false);
   const [zoomSrc, setZoomSrc] = useState<string | null>(null);
   const [priorAnalysisId, setPriorAnalysisId] = useState<string | null>(null);
+  const [analysisId, setAnalysisId] = useState<string | null>(null);
+  const [scanMode, setScanMode] = useState<ScanMode>("new");
+  const [reused, setReused] = useState(false);
 
   // Restore where the user left off
   useEffect(() => {
@@ -58,13 +63,18 @@ function ScannerPage() {
         const saved = JSON.parse(raw) as {
           slots?: Slot[];
           result?: AnalysisResult | null;
+          analysisId?: string | null;
+          scanMode?: ScanMode;
         };
         if (saved.slots?.length) setSlots(saved.slots);
         if (saved.result) setResult(saved.result);
+        if (saved.analysisId) setAnalysisId(saved.analysisId);
+        if (saved.scanMode === "re_entry" || saved.scanMode === "new") setScanMode(saved.scanMode);
       }
       const prior = localStorage.getItem("rfg-continue-analysis-id");
       if (prior) {
         setPriorAnalysisId(prior);
+        setScanMode("re_entry");
         localStorage.removeItem("rfg-continue-analysis-id");
       }
     } catch {
@@ -77,11 +87,11 @@ function ScannerPage() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, analysisId, scanMode }));
     } catch {
       /* quota — ignore */
     }
-  }, [slots, result, hydrated]);
+  }, [slots, result, analysisId, scanMode, hydrated]);
 
   const onDrop = useCallback(
     async (files: File[]) => {
@@ -131,6 +141,8 @@ function ScannerPage() {
       }
       const data = await res.json();
       setResult(data.result as AnalysisResult);
+      setAnalysisId(data.analysisId ?? null);
+      setReused(!!data.reused);
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -142,6 +154,8 @@ function ScannerPage() {
     setSlots([]);
     setResult(null);
     setError(null);
+    setAnalysisId(null);
+    setReused(false);
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -154,6 +168,12 @@ function ScannerPage() {
       {/* Premium hero — 3D depth via layered gradients + glow */}
       <section className="relative mb-10 text-center">
         <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-[50%] bg-primary/20 blur-3xl" />
+        <motion.div
+          aria-hidden
+          className="pointer-events-none absolute left-1/2 top-5 -z-10 h-28 w-28 -translate-x-1/2 rounded-full border border-primary/20"
+          animate={{ rotate: 360, scale: [1, 1.06, 1] }}
+          transition={{ rotate: { duration: 18, repeat: Infinity, ease: "linear" }, scale: { duration: 3, repeat: Infinity, ease: "easeInOut" } }}
+        />
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
@@ -172,6 +192,34 @@ function ScannerPage() {
       </section>
 
       <div className="mx-auto max-w-5xl space-y-6">
+        {(analysisId || priorAnalysisId) && (
+          <div className="glass rounded-2xl p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">Setup tracking</div>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Keep New scan for fresh charts. Use Re-entry when the market moved your way and you want the next entry from the same setup.
+                </p>
+              </div>
+              <div className="inline-flex rounded-lg border bg-background/60 p-1 text-xs">
+                <button
+                  onClick={() => { setScanMode("new"); setPriorAnalysisId(null); }}
+                  className={`rounded-md px-3 py-1.5 font-medium transition ${scanMode === "new" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  New scan
+                </button>
+                <button
+                  onClick={() => { setScanMode("re_entry"); if (!priorAnalysisId && analysisId) setPriorAnalysisId(analysisId); }}
+                  disabled={!analysisId && !priorAnalysisId}
+                  className={`rounded-md px-3 py-1.5 font-medium transition disabled:opacity-40 ${scanMode === "re_entry" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  Re-entry upload
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
+
         {/* 3D dropzone */}
         <div
           {...getRootProps()}
@@ -216,8 +264,8 @@ function ScannerPage() {
           </div>
           {priorAnalysisId && (
             <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] text-primary">
-              Continuing a prior analysis · new screenshots track that setup
-              <button onClick={(e) => { e.stopPropagation(); setPriorAnalysisId(null); }} className="opacity-70 hover:opacity-100">✕</button>
+              Re-entry mode · latest screenshots track the original setup
+              <button onClick={(e) => { e.stopPropagation(); setPriorAnalysisId(null); setScanMode("new"); }} className="opacity-70 hover:opacity-100">✕</button>
             </div>
           )}
         </div>
@@ -347,6 +395,11 @@ function ScannerPage() {
         )}
 
         {result && <AnalysisCard result={result} />}
+        {result && reused && (
+          <div className="rounded-xl border border-primary/30 bg-primary/10 p-3 text-center text-xs text-primary">
+            Same screenshots detected — showing the saved analysis so the signal stays consistent.
+          </div>
+        )}
       </div>
       <ImageLightbox src={zoomSrc} onClose={() => setZoomSrc(null)} />
     </main>
