@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { AnalysisCard, type AnalysisResult } from "@/components/scanner/AnalysisCard";
+import { AuthGate, authHeaders } from "@/components/AuthGate";
 
 export const Route = createFileRoute("/")({
   head: () => ({
