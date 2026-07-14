@@ -16,7 +16,11 @@ export const Route = createFileRoute("/")({
       },
     ],
   }),
-  component: ScannerPage,
+  component: () => (
+    <AuthGate>
+      <ScannerPage />
+    </AuthGate>
+  ),
 });
 
 interface Slot {
