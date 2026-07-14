@@ -76,6 +76,20 @@ function HistoryPage() {
     }
   };
 
+  const remove = async (id: string) => {
+    if (!confirm("Delete this entry? This cannot be undone.")) return;
+    const auth = await authHeaders();
+    const res = await fetch(`/api/history?id=${encodeURIComponent(id)}`, { method: "DELETE", headers: auth });
+    if (res.ok) setItems((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  const clearAll = async () => {
+    if (!confirm("Clear ALL journal entries? This cannot be undone.")) return;
+    const auth = await authHeaders();
+    const res = await fetch(`/api/history?all=1`, { method: "DELETE", headers: auth });
+    if (res.ok) setItems([]);
+  };
+
   const filtered = useMemo(() => {
     return items.filter((a) => {
       if (q.trim()) {
