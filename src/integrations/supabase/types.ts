@@ -21,10 +21,14 @@ export type Database = {
           created_at: string
           id: string
           image_count: number
+          journal_notes: string | null
           matched_strategy_id: string | null
           mode: string | null
+          outcome: string | null
           pair: string | null
           per_strategy_scores: Json | null
+          pnl_amount: number | null
+          pnl_currency: string | null
           result_json: Json
           user_id: string | null
           verdict: string
@@ -35,10 +39,14 @@ export type Database = {
           created_at?: string
           id?: string
           image_count?: number
+          journal_notes?: string | null
           matched_strategy_id?: string | null
           mode?: string | null
+          outcome?: string | null
           pair?: string | null
           per_strategy_scores?: Json | null
+          pnl_amount?: number | null
+          pnl_currency?: string | null
           result_json: Json
           user_id?: string | null
           verdict: string
@@ -49,10 +57,14 @@ export type Database = {
           created_at?: string
           id?: string
           image_count?: number
+          journal_notes?: string | null
           matched_strategy_id?: string | null
           mode?: string | null
+          outcome?: string | null
           pair?: string | null
           per_strategy_scores?: Json | null
+          pnl_amount?: number | null
+          pnl_currency?: string | null
           result_json?: Json
           user_id?: string | null
           verdict?: string

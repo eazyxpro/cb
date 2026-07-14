@@ -153,11 +153,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             <div className={`mt-3 inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-lg font-bold tracking-wide ${toneClasses(meta.tone)}`}>
               {meta.label}
             </div>
-            {result.matched_strategy_name && (
-              <div className="mt-2 text-xs text-muted-foreground">
-                Strategy: <span className="text-foreground font-semibold">{result.matched_strategy_name}</span>
-              </div>
-            )}
+            {/* Internal strategy name intentionally hidden from users — privacy of admin library. */}
           </div>
 
           <div className="min-w-[180px]">
@@ -253,7 +249,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         <div className="grid gap-4 border-t p-5 sm:grid-cols-2 sm:p-6">
           {!!result.confirmations_found?.length && (
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-bull">Confirmations found</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-bull">Confluences found</div>
               <ul className="mt-2 space-y-1.5">
                 {result.confirmations_found.map((c, i) => (
                   <li key={i} className="flex gap-2 text-sm">
@@ -266,7 +262,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
           )}
           {!!result.confirmations_missing?.length && (
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">Confirmations missing</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">Confluences still missing</div>
               <ul className="mt-2 space-y-1.5">
                 {result.confirmations_missing.map((c, i) => (
                   <li key={i} className="flex gap-2 text-sm">
