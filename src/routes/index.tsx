@@ -3,6 +3,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
 import { AnalysisCard, type AnalysisResult } from "@/components/scanner/AnalysisCard";
+import { ImageLightbox } from "@/components/scanner/ImageLightbox";
 import { AuthGate, authHeaders } from "@/components/AuthGate";
 
 export const Route = createFileRoute("/")({
@@ -55,6 +56,7 @@ function ScannerPage() {
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  const [zoomSrc, setZoomSrc] = useState<string | null>(null);
 
   // Restore where the user left off
   useEffect(() => {
@@ -230,7 +232,12 @@ function ScannerPage() {
                     exit={{ opacity: 0, scale: 0.9 }}
                     className="group relative overflow-hidden rounded-xl border bg-surface"
                   >
-                    <img src={s.dataUrl} alt="chart" className="aspect-video w-full object-cover" />
+                    <img
+                      src={s.dataUrl}
+                      alt="chart"
+                      onClick={() => setZoomSrc(s.dataUrl)}
+                      className="aspect-video w-full cursor-zoom-in object-cover"
+                    />
                     <button
                       onClick={() => removeSlot(s.id)}
                       className="absolute right-2 top-2 rounded-full bg-background/80 p-1 text-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100"
@@ -309,6 +316,7 @@ function ScannerPage() {
 
         {result && <AnalysisCard result={result} />}
       </div>
+      <ImageLightbox src={zoomSrc} onClose={() => setZoomSrc(null)} />
     </main>
   );
 }

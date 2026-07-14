@@ -33,15 +33,20 @@ export const Route = createFileRoute("/api/strategies")({
           name?: string;
           category?: string;
           description?: string;
+          short_code?: string;
+          weight?: number;
         };
         if (!body.name?.trim()) return new Response("Name required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const w = Math.max(1, Math.min(10, Number(body.weight ?? 1) || 1));
         const { data, error } = await supabaseAdmin
           .from("strategies")
           .insert({
             name: body.name.trim(),
             category: body.category?.trim() || null,
             description: body.description?.trim() || null,
+            short_code: body.short_code?.trim().toUpperCase() || null,
+            weight: w,
           })
           .select()
           .single();
@@ -60,6 +65,8 @@ export const Route = createFileRoute("/api/strategies")({
           name?: string;
           category?: string;
           description?: string;
+          short_code?: string;
+          weight?: number;
         };
         if (!body.id) return new Response("id required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -68,11 +75,17 @@ export const Route = createFileRoute("/api/strategies")({
           name?: string;
           category?: string | null;
           description?: string | null;
+          short_code?: string | null;
+          weight?: number;
         } = {};
         if (typeof body.enabled === "boolean") patch.enabled = body.enabled;
         if (body.name !== undefined) patch.name = body.name;
         if (body.category !== undefined) patch.category = body.category;
         if (body.description !== undefined) patch.description = body.description;
+        if (body.short_code !== undefined)
+          patch.short_code = body.short_code?.trim().toUpperCase() || null;
+        if (body.weight !== undefined)
+          patch.weight = Math.max(1, Math.min(10, Number(body.weight) || 1));
         const { data, error } = await supabaseAdmin
           .from("strategies")
           .update(patch)

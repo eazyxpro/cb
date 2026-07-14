@@ -122,6 +122,7 @@ export const Route = createFileRoute("/api/analyze")({
           confidence,
           confidence_score: confidenceScore,
           matched_strategy_id: matchedStrategyId,
+          mode: tradingMode,
         });
 
         return Response.json({ result: parsed });

@@ -9,6 +9,8 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
@@ -17,7 +19,18 @@ import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
 import { Route as AuthenticatedRfgControl8k2m4xRouteImport } from './routes/_authenticated/rfg-control-8k2m4x'
+import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -58,10 +71,18 @@ const AuthenticatedRfgControl8k2m4xRoute =
     path: '/rfg-control-8k2m4x',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
+const AuthenticatedHistoryRoute = AuthenticatedHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/history': typeof AuthenticatedHistoryRoute
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -71,6 +92,9 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/history': typeof AuthenticatedHistoryRoute
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -82,6 +106,9 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/forgot-password': typeof ForgotPasswordRoute
+  '/reset-password': typeof ResetPasswordRoute
+  '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -93,6 +120,9 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/history'
     | '/rfg-control-8k2m4x'
     | '/api/analyze'
     | '/api/documents'
@@ -102,6 +132,9 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/history'
     | '/rfg-control-8k2m4x'
     | '/api/analyze'
     | '/api/documents'
@@ -112,6 +145,9 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/forgot-password'
+    | '/reset-password'
+    | '/_authenticated/history'
     | '/_authenticated/rfg-control-8k2m4x'
     | '/api/analyze'
     | '/api/documents'
@@ -123,6 +159,8 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ForgotPasswordRoute: typeof ForgotPasswordRoute
+  ResetPasswordRoute: typeof ResetPasswordRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
@@ -131,6 +169,20 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -187,14 +239,23 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRfgControl8k2m4xRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/history': {
+      id: '/_authenticated/history'
+      path: '/history'
+      fullPath: '/history'
+      preLoaderRoute: typeof AuthenticatedHistoryRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedRfgControl8k2m4xRoute: typeof AuthenticatedRfgControl8k2m4xRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedRfgControl8k2m4xRoute: AuthenticatedRfgControl8k2m4xRoute,
 }
 
@@ -205,6 +266,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ForgotPasswordRoute: ForgotPasswordRoute,
+  ResetPasswordRoute: ResetPasswordRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiHistoryRoute: ApiHistoryRoute,

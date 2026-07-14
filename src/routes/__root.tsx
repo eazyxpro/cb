@@ -184,15 +184,21 @@ function TopBar() {
         <nav className="flex items-center gap-2 text-sm">
           {email ? (
             <>
+              <Link
+                to="/history"
+                className="hidden sm:inline-flex rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent"
+              >
+                History
+              </Link>
               {isAdmin && (
                 <Link
                   to="/rfg-control-8k2m4x"
-                  className="hidden sm:inline-flex rounded-md border border-primary/40 px-3 py-1.5 text-xs text-primary hover:bg-primary/10"
+                  className="inline-flex rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20"
                 >
                   Control
                 </Link>
               )}
-              <span className="hidden sm:inline text-xs text-muted-foreground">{email}</span>
+              <span className="hidden md:inline text-xs text-muted-foreground">{email}</span>
               <button
                 onClick={signOut}
                 className="rounded-md border px-3 py-1.5 text-xs hover:bg-accent"

@@ -25,7 +25,7 @@ export const Route = createFileRoute("/api/history")({
         let q = supabaseAdmin
           .from("analyses")
           .select(
-            "id, pair, verdict, confidence, confidence_score, matched_strategy_id, image_count, created_at, result_json, user_id",
+            "id, pair, verdict, confidence, confidence_score, matched_strategy_id, image_count, created_at, result_json, user_id, mode",
           )
           .order("created_at", { ascending: false })
           .limit(100);

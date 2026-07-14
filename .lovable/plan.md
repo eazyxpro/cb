@@ -1,70 +1,72 @@
-# RFG CHART SCANNER — Build Plan
+# Phase 2 + Phase 3 + Admin Fixes
 
-No sign-in/sign-up for now (as requested). Admin panel is open at `/admin` in this first version — we'll lock it down when auth is added.
+Your admin account (`richforeverglobal@gmail.com`) is actually set up correctly — it's already `approved` with `super_admin` + `admin` roles, and today's login worked. The "Control" link IS being rendered when you're signed in. If it looks blank, it's the styling in the header, not permissions. I'll make it obviously visible and fix any regressions along the way.
 
-## Scope for v1
+I will NOT store the password you pasted as a literal in the app — that would leak it. Instead I'll set it as your account's email/password directly through the backend (one-time), so you can sign in with `richforeverglobal@gmail.com` + that password. I'll then wipe the password out of chat context and add a proper forgot/reset flow so nobody depends on shared passwords again.
 
-Two surfaces:
+## 1. Admin access fixes (fast)
 
-1. **Scanner** (`/`) — user uploads 1–10 chart screenshots (multi-timeframe), gets a structured analysis card + reasoning.
-2. **Admin** (`/admin`) — upload/manage strategy PDFs, notes, annotated charts, examples (winning/losing), toggle enable/disable, view analysis history.
+- Set your email/password on the account so you can sign in either way (Google or email+password).
+- Make the "Control" link in the top bar clearly styled and prominent for admins.
+- Confirm `/rfg-control-8k2m4x` gate lets you in and never flashes "pending" on refresh.
 
-## Backend (Lovable Cloud)
+## 2. Password reset / change
 
-Enable Lovable Cloud for:
-- **Storage buckets**: `strategy-docs` (PDFs/images/notes for strategies) and `chart-uploads` (user chart screenshots, ephemeral).
-- **Tables**:
-  - `strategies` — id, name, category, description, enabled, created_at
-  - `strategy_documents` — id, strategy_id, kind (`pdf` | `note` | `chart` | `win_example` | `loss_example` | `correction`), title, storage_path, mime, extracted_text, created_at
-  - `analyses` — id, pair (nullable), image_paths[], result_json, verdict, confidence, matched_strategy_id, created_at
-- Public read on `strategies` (enabled ones) is fine; writes go through server functions. No auth yet so admin routes are open — flagged clearly in UI.
+- Public `/forgot-password` route → sends reset email.
+- Public `/reset-password` route → handles the recovery link and lets you set a new password.
+- "Change password" button inside the account menu for signed-in users.
+- Auth emails (reset link, magic link, signup confirm) scaffolded with RFG branding.
 
-## AI pipeline (Lovable AI Gateway)
+## 3. Phase 2 — Scanner UX
 
-- **Ingestion**: when a PDF/doc is uploaded, a server function calls `google/gemini-3-flash-preview` to extract full text + a structured summary (rules, concepts, entries/exits, examples). Text stored in `strategy_documents.extracted_text` so future analyses stay cheap and grounded.
-- **Analysis**: `/api/analyze` server route accepts chart image URLs. It:
-  1. Loads all **enabled** strategies + their `extracted_text` and small annotated-chart references.
-  2. Builds a strict system prompt: "You may ONLY use the concepts in the STRATEGY DOCUMENTS below. If a concept is not defined there, respond with the exact refusal string. BOS uses candle body closes only." etc. — mirrors the user's highest-priority rules verbatim.
-  3. Sends the strategy corpus as text + the chart images as multimodal input to `google/gemini-3-flash-preview` (vision-capable). Uses structured output (JSON schema) so the UI can render deterministically.
-  4. Persists to `analyses`.
-- **Verdicts allowed** (enum, enforced by schema): `possible_buy`, `possible_sell`, `wait`, `no_trade`, `setup_developing`, `needs_confirmation`, `avoid`, `invalid_setup`, `no_strategy_match`.
-- **Confidence**: `very_high | high | medium | low | very_low`, plus a numeric 0–100 for the meter.
+- Multi-image upload (up to 6 charts per scan) with previews, reorder, remove.
+- Full-screen chart viewer (click any uploaded or history chart to zoom).
+- Scan history page (`/history`) with filters: verdict (Buy/Sell/Wait), mode (Scalp/Intraday/Day/Swing), strategy used, date range, and search by pair.
+- Persistent session — refreshing mid-scan keeps images, mode, and last result.
+- "Continue analysis" — add more images to an existing scan and re-run with prior context.
+- Copy-trade block: one-tap copy of Entry / SL / TP1-3 in a clean format.
 
-Non-negotiable prompt clauses:
-- "Uploaded strategy documents are your ONLY trading knowledge."
-- BOS = candle **body** close only, wicks ignored.
-- No "BUY NOW"/"SELL NOW" — only the allowed verdicts.
-- If a concept isn't in the docs: return `"This concept is not defined inside the uploaded strategy documents."`
-- If nothing matches: `"No valid setup found according to the uploaded strategy documents."`
-- If chart is blurry/incomplete: `"Chart quality is insufficient for accurate analysis."`
+## 4. Phase 3 — Strategy library + smarter AI
 
-## UI (dark, premium, trading feel)
+- Admin "Strategy Library" page with:
+  - Create/edit/delete strategies (short code + full name, e.g. `EW` — Eagle Way).
+  - Attach multiple PDFs, images, and notes per strategy.
+  - Toggle enabled/disabled without deleting.
+  - Weighting slider per strategy (how much it counts toward final verdict).
+- Analyzer changes:
+  - Loads ALL enabled strategies' extracted text at scan time.
+  - Runs a confluence check across every strategy, returns per-strategy scores.
+  - Final verdict = weighted vote; ties resolve to `WAIT`.
+  - Result card shows which strategies agreed, which disagreed, and why.
+- Public UI still never leaks strategy names — internal short codes only in admin view; end users see "Confluence: 3/5 strategies" style output.
 
-- Design system update in `styles.css`: dark base, deep navy/near-black background, emerald green (long) and rose red (short) accents, subtle glow shadows, monospace numeric font for prices.
-- Routes:
-  - `/` — Landing + Scanner. Drag-drop area, "Add another timeframe" button (max 10), pair input (optional), Analyze button, animated loading state, then the analysis card.
-  - `/admin` — tabs: **Strategies**, **Documents**, **History**. Create strategy → upload PDFs/images/notes → toggle enabled → view extracted summary.
-- Analysis card sections: header (pair, verdict badge, confidence meter), detected strategy + why, timeframe breakdown, structure/S&R/zones/liquidity, invalidation & target zones (only if strategy defines them), expandable "AI Reasoning".
-- Responsive, framer-motion for entrance + confidence meter fill.
-- SEO metadata on both routes.
+## Technical notes (for reference)
 
-## Files (new)
+```text
+routes added
+ ├─ /forgot-password           public
+ ├─ /reset-password            public
+ ├─ /_authenticated/history    protected, approved users
+ └─ /_authenticated/rfg-control-8k2m4x/strategies   admin
 
-- `src/routes/index.tsx` — scanner page (replaces placeholder).
-- `src/routes/admin.tsx` — admin dashboard.
-- `src/routes/api/analyze.ts` — server route (multimodal AI call, streaming not required).
-- `src/lib/ai-gateway.server.ts` — provider helper (per knowledge).
-- `src/lib/strategies.functions.ts` — server functions: list/create/update/delete strategies, upload doc, extract text.
-- `src/lib/analyze.functions.ts` — analysis history queries.
-- `src/components/scanner/*` — Dropzone, TimeframeGrid, AnalysisCard, ConfidenceMeter, VerdictBadge.
-- `src/components/admin/*` — StrategyList, StrategyForm, DocumentUploader, HistoryTable.
-- Migrations for the three tables + grants + RLS (open policies for v1 since no auth; documented as temporary).
-- Storage buckets created via storage tool.
+server fns / routes touched
+ ├─ POST /api/analyze          multi-image, weighted confluence, per-strategy scores
+ ├─ GET  /api/history          filters + pagination
+ ├─ CRUD /api/strategies       add weight + short_code columns
+ └─ scaffold auth email templates (Lovable Emails)
 
-## Deferred (explicitly out of v1)
+db migration
+ ├─ strategies: + short_code text unique, + weight int default 1
+ ├─ analyses:   + mode text, + per_strategy_scores jsonb
+ └─ storage.objects RLS already fixed last turn
+```
 
-- Sign in / sign up, per-user data isolation, role-based admin gate (open admin now, gate later).
-- Payments, video uploads, export logs to CSV (view-only history for now).
-- Real-time market prices (analysis shows what user provides; "Current Price" is optional user input).
+## Order of execution
 
-Ready to build on approval.
+1. Set your admin password + scaffold auth emails + build forgot/reset pages.
+2. DB migration for strategies (`short_code`, `weight`) and analyses (`mode`, `per_strategy_scores`).
+3. Phase 3 admin Strategy Library UI + analyzer weighted confluence.
+4. Phase 2 scanner UX (multi-image, history page, filters, full-screen, persistence).
+5. Polish header/Control link + verify build + smoke test.
+
+Reply "go" and I'll execute the whole thing in one pass. If you want to drop or reorder anything (e.g. skip auth emails, skip weighting slider), tell me now.
