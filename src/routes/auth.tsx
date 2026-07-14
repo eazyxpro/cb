@@ -195,7 +195,7 @@ function AuthPage() {
           </div>
 
           <p className="mt-3 text-center text-[11px] text-muted-foreground">
-            New accounts are reviewed manually by the admin before access is granted.
+            Sign in with Google or your email to access the AI scanner.
           </p>
         </div>
       </div>
