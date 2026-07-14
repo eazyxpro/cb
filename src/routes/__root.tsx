@@ -177,10 +177,8 @@ function TopBar() {
     <header className="sticky top-0 z-40 glass border-b">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link to="/" className="flex items-center gap-2 font-display font-bold text-lg">
-          <span className="inline-flex h-8 w-8 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 4 5-6"/></svg>
-          </span>
-          <span>RFG <span className="text-primary">AI</span></span>
+          <img src={logoAsset.url} alt="RFG AI" className="h-9 w-9 rounded-md object-contain" />
+          <span className="hidden sm:inline">RFG <span className="text-primary">AI</span></span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {email ? (
