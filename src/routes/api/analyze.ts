@@ -114,6 +114,7 @@ export const Route = createFileRoute("/api/analyze")({
         const detectedPair = (parsed.pair as string) || null;
 
         await supabaseAdmin.from("analyses").insert({
+          user_id: userId,
           pair: detectedPair,
           image_count: body.images.length,
           result_json: parsed as unknown as never,
