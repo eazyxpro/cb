@@ -40,6 +40,7 @@ function verdictClass(v: string) {
 }
 
 function HistoryPage() {
+  const navigate = useNavigate();
   const [items, setItems] = useState<Analysis[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -47,6 +48,12 @@ function HistoryPage() {
   const [mode, setMode] = useState<"all" | "scalping" | "day" | "swing">("all");
   const [outcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss" | "open" | "unmarked">("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const continueAnalysis = (id: string) => {
+    try { localStorage.setItem("rfg-continue-analysis-id", id); } catch { /* ignore */ }
+    void navigate({ to: "/" });
+  };
+
 
   const load = useCallback(async () => {
     setLoading(true);
