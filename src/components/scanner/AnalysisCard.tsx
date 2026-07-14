@@ -249,7 +249,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         <div className="grid gap-4 border-t p-5 sm:grid-cols-2 sm:p-6">
           {!!result.confirmations_found?.length && (
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-bull">Confirmations found</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-bull">Confluences found</div>
               <ul className="mt-2 space-y-1.5">
                 {result.confirmations_found.map((c, i) => (
                   <li key={i} className="flex gap-2 text-sm">
