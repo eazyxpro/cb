@@ -22,7 +22,9 @@ export type Database = {
           id: string
           image_count: number
           matched_strategy_id: string | null
+          mode: string | null
           pair: string | null
+          per_strategy_scores: Json | null
           result_json: Json
           user_id: string | null
           verdict: string
@@ -34,7 +36,9 @@ export type Database = {
           id?: string
           image_count?: number
           matched_strategy_id?: string | null
+          mode?: string | null
           pair?: string | null
+          per_strategy_scores?: Json | null
           result_json: Json
           user_id?: string | null
           verdict: string
@@ -46,7 +50,9 @@ export type Database = {
           id?: string
           image_count?: number
           matched_strategy_id?: string | null
+          mode?: string | null
           pair?: string | null
+          per_strategy_scores?: Json | null
           result_json?: Json
           user_id?: string | null
           verdict?: string
@@ -99,6 +105,9 @@ export type Database = {
           enabled: boolean
           id: string
           name: string
+          short_code: string | null
+          updated_at: string
+          weight: number
         }
         Insert: {
           category?: string | null
@@ -107,6 +116,9 @@ export type Database = {
           enabled?: boolean
           id?: string
           name: string
+          short_code?: string | null
+          updated_at?: string
+          weight?: number
         }
         Update: {
           category?: string | null
@@ -115,6 +127,9 @@ export type Database = {
           enabled?: boolean
           id?: string
           name?: string
+          short_code?: string | null
+          updated_at?: string
+          weight?: number
         }
         Relationships: []
       }
