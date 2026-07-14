@@ -30,6 +30,8 @@ interface Analysis {
   pnl_amount?: number | null;
   pnl_currency?: Currency | null;
   journal_notes?: string | null;
+  parent_analysis_id?: string | null;
+  analysis_kind?: "initial" | "re_entry" | string | null;
 }
 
 function verdictClass(v: string) {
@@ -234,6 +236,7 @@ function HistoryPage() {
                     </span>
                     <span className="mono text-xs text-muted-foreground truncate">{a.pair ?? "—"}</span>
                     {a.mode && <span className="rounded-full bg-accent px-2 py-0.5 text-[10px] uppercase tracking-wider">{a.mode}</span>}
+                    {a.analysis_kind === "re_entry" && <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-primary">Re-entry</span>}
                     {a.outcome && <OutcomeBadge outcome={a.outcome} />}
                     {a.pnl_amount != null && a.pnl_currency && (
                       <span className={`mono text-xs font-semibold ${a.pnl_amount >= 0 ? "text-bull" : "text-bear"}`}>
@@ -252,10 +255,10 @@ function HistoryPage() {
                     <button
                       onClick={() => continueAnalysis(a.id)}
                       className="rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20"
-                      aria-label="Continue this analysis with new screenshots"
-                      title="Continue with new screenshots"
+                      aria-label="Find a re-entry from this analysis"
+                      title="Find a re-entry from this setup"
                     >
-                      Continue
+                      Re-entry
                     </button>
                     <button
                       onClick={() => void remove(a.id)}
