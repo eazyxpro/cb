@@ -317,13 +317,13 @@ POST /api/analyze
   );
 }
 
-function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+function Section({ id, title, subtitle, children }: { id?: string; title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <section className="border-t">
+    <section id={id} className="border-t">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
-        <div className="mb-8 text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl">{title}</h2>
-          {subtitle && <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>}
+        <div className="mb-10 text-center">
+          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
+          {subtitle && <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">{subtitle}</p>}
         </div>
         {children}
       </div>
