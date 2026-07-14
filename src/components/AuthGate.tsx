@@ -3,7 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { Instagram, Facebook, Youtube, Music2, ScanLine, Brain, ShieldCheck, Zap, Clock, LineChart, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
-type Status = "loading" | "anon" | "pending" | "rejected" | "suspended" | "approved";
+type Status = "loading" | "anon" | "approved";
 
 export function useAuthStatus() {
   const [status, setStatus] = useState<Status>("loading");
@@ -23,14 +23,8 @@ export function useAuthStatus() {
       }
       setUserId(userData.user.id);
       setEmail(userData.user.email ?? null);
-      const { data: profile } = await supabase
-        .from("profiles")
-        .select("status")
-        .eq("id", userData.user.id)
-        .maybeSingle();
       if (cancelled) return;
-      const s = (profile?.status as Status | undefined) ?? "pending";
-      setStatus(s === "approved" || s === "pending" || s === "rejected" || s === "suspended" ? s : "pending");
+      setStatus("approved");
     }
     void check();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
@@ -59,29 +53,6 @@ export function AuthGate({ children }: { children: ReactNode }) {
   }
 
   if (status === "anon") return <LandingPage />;
-  if (status === "pending") return <PendingState />;
-
-  if (status === "rejected") {
-    return (
-      <div className="mx-auto max-w-md px-6 py-20 text-center">
-        <h1 className="text-2xl font-bold text-destructive">Access denied</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Your account request was not approved. Contact the administrator if this is a mistake.
-        </p>
-      </div>
-    );
-  }
-
-  if (status === "suspended") {
-    return (
-      <div className="mx-auto max-w-md px-6 py-20 text-center">
-        <h1 className="text-2xl font-bold text-destructive">Account suspended</h1>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Your account has been temporarily suspended. Contact the administrator.
-        </p>
-      </div>
-    );
-  }
 
   return <>{children}</>;
 }
