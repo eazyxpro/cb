@@ -18,6 +18,7 @@ import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
+import { Route as ApiAdminUsersRouteImport } from './routes/api/admin-users'
 import { Route as AuthenticatedRfgControl8k2m4xRouteImport } from './routes/_authenticated/rfg-control-8k2m4x'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 
@@ -65,6 +66,11 @@ const ApiAnalyzeRoute = ApiAnalyzeRouteImport.update({
   path: '/api/analyze',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
+  id: '/api/admin-users',
+  path: '/api/admin-users',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRfgControl8k2m4xRoute =
   AuthenticatedRfgControl8k2m4xRouteImport.update({
     id: '/rfg-control-8k2m4x',
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/reset-password': typeof ResetPasswordRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -96,6 +103,7 @@ export interface FileRoutesByTo {
   '/reset-password': typeof ResetPasswordRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -110,6 +118,7 @@ export interface FileRoutesById {
   '/reset-password': typeof ResetPasswordRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
@@ -124,6 +133,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/history'
     | '/rfg-control-8k2m4x'
+    | '/api/admin-users'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -136,6 +146,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/history'
     | '/rfg-control-8k2m4x'
+    | '/api/admin-users'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -149,6 +160,7 @@ export interface FileRouteTypes {
     | '/reset-password'
     | '/_authenticated/history'
     | '/_authenticated/rfg-control-8k2m4x'
+    | '/api/admin-users'
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
@@ -161,6 +173,7 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
@@ -232,6 +245,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnalyzeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin-users': {
+      id: '/api/admin-users'
+      path: '/api/admin-users'
+      fullPath: '/api/admin-users'
+      preLoaderRoute: typeof ApiAdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/rfg-control-8k2m4x': {
       id: '/_authenticated/rfg-control-8k2m4x'
       path: '/rfg-control-8k2m4x'
@@ -268,6 +288,7 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  ApiAdminUsersRoute: ApiAdminUsersRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiHistoryRoute: ApiHistoryRoute,
@@ -276,13 +297,3 @@ const rootRouteChildren: RootRouteChildren = {
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
