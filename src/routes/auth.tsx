@@ -1,0 +1,179 @@
+import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
+import { useEffect, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+import { lovable } from "@/integrations/lovable";
+
+export const Route = createFileRoute("/auth")({
+  head: () => ({
+    meta: [
+      { title: "Sign in — RFG Chart Scanner" },
+      { name: "robots", content: "noindex" },
+    ],
+  }),
+  component: AuthPage,
+});
+
+function AuthPage() {
+  const navigate = useNavigate();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [fullName, setFullName] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [msg, setMsg] = useState<string | null>(null);
+  const [err, setErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    supabase.auth.getUser().then(({ data }) => {
+      if (data.user) navigate({ to: "/" });
+    });
+  }, [navigate]);
+
+  const google = async () => {
+    setErr(null);
+    setBusy(true);
+    try {
+      const result = await lovable.auth.signInWithOAuth("google", {
+        redirect_uri: window.location.origin,
+      });
+      if (result.error) {
+        setErr(result.error.message ?? "Google sign-in failed");
+        setBusy(false);
+        return;
+      }
+      if (result.redirected) return;
+      navigate({ to: "/" });
+    } catch (e) {
+      setErr((e as Error).message);
+      setBusy(false);
+    }
+  };
+
+  const submit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setErr(null);
+    setMsg(null);
+    setBusy(true);
+    try {
+      if (mode === "signup") {
+        const { error } = await supabase.auth.signUp({
+          email,
+          password,
+          options: {
+            emailRedirectTo: window.location.origin,
+            data: { full_name: fullName },
+          },
+        });
+        if (error) {
+          setErr(error.message);
+        } else {
+          setMsg(
+            "Account created. It's pending administrator approval — you'll get access once approved.",
+          );
+        }
+      } else {
+        const { error } = await supabase.auth.signInWithPassword({ email, password });
+        if (error) setErr(error.message);
+        else navigate({ to: "/" });
+      }
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto flex min-h-[80vh] max-w-md items-center px-6 py-12">
+      <div className="w-full">
+        <Link to="/" className="flex items-center justify-center gap-2 font-display font-bold text-xl mb-8">
+          <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 4 5-6"/></svg>
+          </span>
+          <span>RFG <span className="text-primary">AI</span></span>
+        </Link>
+
+        <div className="glass rounded-2xl p-6">
+          <div className="mb-6 flex rounded-lg border p-1 text-sm">
+            <button
+              onClick={() => setMode("signin")}
+              className={`flex-1 rounded-md py-1.5 font-medium transition-colors ${mode === "signin" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              Sign in
+            </button>
+            <button
+              onClick={() => setMode("signup")}
+              className={`flex-1 rounded-md py-1.5 font-medium transition-colors ${mode === "signup" ? "bg-primary text-primary-foreground" : "text-muted-foreground"}`}
+            >
+              Sign up
+            </button>
+          </div>
+
+          <button
+            onClick={google}
+            disabled={busy}
+            className="mb-4 flex w-full items-center justify-center gap-2 rounded-md border bg-background px-4 py-2.5 text-sm font-medium hover:bg-accent disabled:opacity-50"
+          >
+            <svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.24 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84A11 11 0 0 0 12 23Z"/><path fill="#FBBC05" d="M5.84 14.11a6.6 6.6 0 0 1 0-4.22V7.05H2.18a11 11 0 0 0 0 9.9l3.66-2.84Z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1a11 11 0 0 0-9.82 6.05l3.66 2.84C6.71 7.31 9.14 5.38 12 5.38Z"/></svg>
+            Continue with Google
+          </button>
+
+          <div className="relative my-4 text-center text-xs text-muted-foreground">
+            <span className="bg-surface px-2 relative z-10">or with email</span>
+            <div className="absolute left-0 right-0 top-1/2 border-t" />
+          </div>
+
+          <form onSubmit={submit} className="space-y-3">
+            {mode === "signup" && (
+              <div>
+                <label className="text-xs font-medium text-muted-foreground">Full name</label>
+                <input
+                  value={fullName}
+                  onChange={(e) => setFullName(e.target.value)}
+                  className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  placeholder="Jane Trader"
+                />
+              </div>
+            )}
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Email</label>
+              <input
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                placeholder="you@example.com"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Password</label>
+              <input
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                placeholder="••••••••"
+              />
+            </div>
+
+            {err && <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">{err}</div>}
+            {msg && <div className="rounded-md border border-primary/40 bg-primary/10 p-2 text-xs text-primary">{msg}</div>}
+
+            <button
+              type="submit"
+              disabled={busy}
+              className="glow-primary w-full rounded-md bg-primary py-2.5 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {busy ? "Working…" : mode === "signin" ? "Sign in" : "Create account"}
+            </button>
+          </form>
+
+          <p className="mt-4 text-center text-xs text-muted-foreground">
+            New accounts are held for administrator approval before access is granted.
+          </p>
+        </div>
+      </div>
+    </main>
+  );
+}
