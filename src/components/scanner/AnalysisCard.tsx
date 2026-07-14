@@ -350,7 +350,38 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             <Field label="Liquidity" value={result.liquidity} />
             <Field label="Invalidation" value={result.invalidation_area} />
             <Field label="Target Area" value={result.target_area} />
+            {!!result.candlestick_patterns?.length && (
+              <Field label="Candlestick Patterns" value={result.candlestick_patterns.join(", ")} />
+            )}
           </div>
+
+          {result.pattern_validation && (
+            <div className="border-t p-5 sm:p-6">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Pattern Validation {result.pattern_validation.name ? `· ${result.pattern_validation.name}` : ""}
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                {[
+                  ["Valid", result.pattern_validation.valid],
+                  ["Complete", result.pattern_validation.complete],
+                  ["Price inside", result.pattern_validation.price_inside],
+                  ["Breakout", result.pattern_validation.breakout],
+                  ["Breakout confirmed", result.pattern_validation.breakout_confirmed],
+                  ["Retested", result.pattern_validation.retested],
+                  ["Agrees w/ strategies", result.pattern_validation.agrees_with_strategies],
+                  ["Tradable", result.pattern_validation.tradable],
+                ].map(([label, val]) => (
+                  <div key={label as string} className="flex items-center gap-2">
+                    <span className={val ? "text-bull" : "text-muted-foreground"}>{val ? "✓" : "·"}</span>
+                    <span className="text-muted-foreground">{label as string}</span>
+                  </div>
+                ))}
+              </div>
+              {result.pattern_validation.notes && (
+                <p className="mt-2 text-sm text-muted-foreground">{result.pattern_validation.notes}</p>
+              )}
+            </div>
+          )}
 
           {!!result.confirmations_missing?.length && (
             <div className="border-t p-5 sm:p-6">
