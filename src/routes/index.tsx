@@ -64,11 +64,13 @@ function ScannerPage() {
           slots?: Slot[];
           result?: AnalysisResult | null;
           analysisId?: string | null;
+          priorAnalysisId?: string | null;
           scanMode?: ScanMode;
         };
         if (saved.slots?.length) setSlots(saved.slots);
         if (saved.result) setResult(saved.result);
         if (saved.analysisId) setAnalysisId(saved.analysisId);
+        if (saved.priorAnalysisId) setPriorAnalysisId(saved.priorAnalysisId);
         if (saved.scanMode === "re_entry" || saved.scanMode === "new") setScanMode(saved.scanMode);
       }
       const prior = localStorage.getItem("rfg-continue-analysis-id");
@@ -87,11 +89,11 @@ function ScannerPage() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, analysisId, scanMode }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, analysisId, priorAnalysisId, scanMode }));
     } catch {
       /* quota — ignore */
     }
-  }, [slots, result, analysisId, scanMode, hydrated]);
+  }, [slots, result, analysisId, priorAnalysisId, scanMode, hydrated]);
 
   const onDrop = useCallback(
     async (files: File[]) => {
@@ -132,7 +134,7 @@ function ScannerPage() {
         body: JSON.stringify({
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
           tradingMode: "auto",
-          priorAnalysisId,
+          priorAnalysisId: scanMode === "re_entry" ? priorAnalysisId : null,
         }),
       });
       if (!res.ok) {
@@ -212,6 +214,7 @@ function ScannerPage() {
                   onClick={() => { setScanMode("re_entry"); if (!priorAnalysisId && analysisId) setPriorAnalysisId(analysisId); }}
                   disabled={!analysisId && !priorAnalysisId}
                   className={`rounded-md px-3 py-1.5 font-medium transition disabled:opacity-40 ${scanMode === "re_entry" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  type="button"
                 >
                   Re-entry upload
                 </button>
