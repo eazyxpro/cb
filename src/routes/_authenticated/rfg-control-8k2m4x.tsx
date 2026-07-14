@@ -28,6 +28,8 @@ interface Strategy {
   description: string | null;
   enabled: boolean;
   created_at: string;
+  short_code?: string | null;
+  weight?: number | null;
 }
 
 interface Doc {
