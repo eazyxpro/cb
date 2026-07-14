@@ -62,6 +62,11 @@ function ScannerPage() {
         if (saved.slots?.length) setSlots(saved.slots);
         if (saved.result) setResult(saved.result);
       }
+      const prior = localStorage.getItem("rfg-continue-analysis-id");
+      if (prior) {
+        setPriorAnalysisId(prior);
+        localStorage.removeItem("rfg-continue-analysis-id");
+      }
     } catch {
       /* ignore */
     }
