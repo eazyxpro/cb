@@ -262,7 +262,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
           )}
           {!!result.confirmations_missing?.length && (
             <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">Confirmations missing</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">Confluences still missing</div>
               <ul className="mt-2 space-y-1.5">
                 {result.confirmations_missing.map((c, i) => (
                   <li key={i} className="flex gap-2 text-sm">
