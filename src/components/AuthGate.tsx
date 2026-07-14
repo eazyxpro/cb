@@ -97,93 +97,129 @@ const SOCIALS = [
 
 function LandingPage() {
   return (
-    <div>
+    <div className="bg-background">
       {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 -z-10 bg-[radial-gradient(circle_at_top,rgba(var(--primary-rgb,59_130_246)/0.15),transparent_60%)]" />
-        <div className="mx-auto max-w-6xl px-4 py-16 sm:py-24 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border bg-surface/60 px-3 py-1 text-xs text-muted-foreground">
+      <section className="relative overflow-hidden border-b">
+        <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
+          <div className="absolute -top-40 left-1/2 h-[520px] w-[900px] -translate-x-1/2 rounded-[50%] bg-primary/20 blur-[120px]" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_bottom,transparent,rgba(0,0,0,0.4))]" />
+          <div className="absolute inset-0 opacity-[0.04] [background-image:linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] [background-size:44px_44px]" />
+        </div>
+        <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pt-24">
+          <div className="mx-auto inline-flex items-center gap-2 rounded-full border bg-surface/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            AI trading assistant · Built on your own strategy library
+            AI Chart Scanner · Built on your private strategy library
           </div>
-          <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-6xl">
-            Stop watching charts.<br />
-            <span className="text-primary">Let RFG AI Chart Scanner read them for you.</span>
+          <h1 className="mt-6 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
+            Trade Smarter.<br />
+            <span className="bg-gradient-to-r from-primary via-primary/80 to-primary/50 bg-clip-text text-transparent">
+              On Autopilot.
+            </span>
           </h1>
-          <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Upload chart screenshots. RFG AI Chart Scanner analyses them against the administrator's proprietary strategy library and returns a clear trading plan — entry, stop, targets, and the confluences behind them. Simple enough for beginners, powerful enough for pros.
+          <p className="mx-auto mt-5 max-w-2xl text-sm text-muted-foreground sm:text-base">
+            Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. RFG AI Chart Scanner reads it through your strategy library and returns a full trading plan in seconds.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to="/auth" className="glow-primary rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">
-              Get started — Sign up
+            <Link to="/auth" className="glow-primary rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
+              Get Started Today →
             </Link>
-            <Link to="/auth" className="rounded-md border px-6 py-3 text-sm font-medium hover:bg-accent">
-              Sign in
-            </Link>
+            <a href="#how" className="rounded-md border px-6 py-3 text-sm font-medium hover:bg-accent">
+              See How It Works
+            </a>
+          </div>
+
+          {/* Terminal mock */}
+          <div className="mx-auto mt-14 max-w-3xl rounded-2xl border bg-surface/70 shadow-[0_30px_80px_-30px_rgba(0,0,0,0.7)] backdrop-blur">
+            <div className="flex items-center gap-1.5 border-b px-4 py-2.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-destructive/70" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
+              <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
+              <span className="ml-3 text-[11px] text-muted-foreground">rfg-ai · live-scan</span>
+            </div>
+            <pre className="mono overflow-x-auto p-4 text-left text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
+{`# Chart screenshot  →  RFG strategy match
+POST /api/analyze
+{ "images": [ "chart.png" ], "mode": "auto" }
+
+# → structured trade plan
+{ "pair": "XAUUSD", "tf": "H1", "verdict": "BUY_AFTER_RETEST",
+  "entry": 2387.40, "sl": 2381.20, "tp": [2394, 2402, 2410],
+  `}<span className="text-primary">{`"confidence"`}</span>{`: 87 }`}
+            </pre>
+          </div>
+
+          {/* Stats bar */}
+          <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { v: "17+", l: "Vault strategies" },
+              { v: "99.9%", l: "Platform uptime" },
+              { v: "24/7", l: "AI availability" },
+              { v: "All", l: "Markets covered" },
+            ].map((s) => (
+              <div key={s.l} className="rounded-xl border bg-surface/50 px-4 py-5 text-center backdrop-blur">
+                <div className="text-2xl font-black text-primary sm:text-3xl">{s.v}</div>
+                <div className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{s.l}</div>
+              </div>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* About */}
-      <Section title="About RFG AI Chart Scanner" subtitle="What it is, in one paragraph.">
-        <p className="text-sm text-muted-foreground sm:text-base leading-relaxed max-w-3xl mx-auto text-center">
-          RFG AI Chart Scanner is a premium trading assistant that turns hours of chart-watching into seconds of clear analysis. Instead of guessing, you drop a screenshot and the AI applies the administrator's uploaded strategy rules to produce a structured, confluence-based trading plan. Every signal is grounded strictly in the strategies we've trained the AI on — never generic AI opinions.
-        </p>
-      </Section>
-
-      {/* How it works */}
-      <Section title="How It Works" subtitle="Three steps. Under a minute per chart.">
-        <div className="grid gap-4 md:grid-cols-3 max-w-5xl mx-auto">
+      {/* Why */}
+      <Section title="Everything you need to trade smarter" subtitle="Built for serious traders who need pro-grade tools and rock-solid uptime.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { n: "01", t: "Upload a chart", d: "Drop up to 10 screenshots. Any pair, any timeframe. Pair and timeframe are auto-detected." },
-            { n: "02", t: "AI analyses it", d: "The engine reads the chart strictly through the admin's uploaded strategy library — never merging rules." },
-            { n: "03", t: "Get the plan", d: "Entry zone, stop, targets, and every confluence behind the call — in plain language." },
-          ].map((s) => (
-            <div key={s.n} className="glass rounded-xl p-5">
-              <div className="mono text-xs text-primary">{s.n}</div>
-              <div className="mt-2 font-semibold">{s.t}</div>
-              <p className="mt-1 text-sm text-muted-foreground">{s.d}</p>
-            </div>
-          ))}
-        </div>
-      </Section>
-
-      {/* Features */}
-      <Section title="Platform Features">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 max-w-5xl mx-auto">
-          {[
-            { i: ScanLine, t: "Multi-chart scanner", d: "Analyse up to 10 timeframes together for real confluence." },
-            { i: Brain, t: "Strategy-only AI", d: "Zero generic advice. Only the rules you've uploaded." },
-            { i: LineChart, t: "Analysis history", d: "Every scan saved. Reopen, review, mark win or loss." },
-            { i: Clock, t: "Trading modes", d: "Scalping, intraday, day, and swing bias." },
-            { i: ShieldCheck, t: "Admin approval", d: "Private community. New members are reviewed manually." },
-            { i: Zap, t: "Live news awareness", d: "High-impact events flagged as volatility risk. Coming soon." },
+            { i: ScanLine, t: "Multi-chart Scanner", d: "Upload up to 10 charts at once. Pair, timeframe and mode are auto-detected — no manual toggles." },
+            { i: Brain, t: "Strategy Vault", d: "Every scan runs strictly through your uploaded strategy library. Zero generic AI opinions." },
+            { i: LineChart, t: "Structured Trade Plans", d: "Entry, stop, TP1/TP2/TP3 and every confluence — copy-ready with one tap." },
+            { i: Zap, t: "Progress Tracking", d: "Re-upload the same setup later. The AI tracks your trade instead of stacking new entries." },
+            { i: ShieldCheck, t: "Private Community", d: "Invite-approved access. Admin reviews every new member manually." },
+            { i: Clock, t: "Trading Modes", d: "Scalping (M1–M5), Day (M15–H1), Swing (H4+). Auto-picked from the chart you upload." },
           ].map((f) => {
             const Icon = f.i;
             return (
-              <div key={f.t} className="glass rounded-xl p-5">
-                <div className="grid h-9 w-9 place-items-center rounded-md bg-primary/10 text-primary"><Icon className="h-4 w-4" /></div>
-                <div className="mt-3 font-semibold">{f.t}</div>
-                <p className="mt-1 text-sm text-muted-foreground">{f.d}</p>
+              <div key={f.t} className="group relative overflow-hidden rounded-2xl border bg-surface/40 p-6 transition hover:border-primary/40 hover:bg-surface/60">
+                <div className="grid h-11 w-11 place-items-center rounded-lg bg-primary/15 text-primary ring-1 ring-primary/30">
+                  <Icon className="h-5 w-5" />
+                </div>
+                <div className="mt-5 text-lg font-bold">{f.t}</div>
+                <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{f.d}</p>
               </div>
             );
           })}
         </div>
       </Section>
 
-      {/* Why */}
-      <Section title="Why Choose RFG AI Chart Scanner" subtitle="Built to save traders time — without cutting corners.">
-        <div className="grid gap-3 sm:grid-cols-2 max-w-4xl mx-auto">
+      {/* How it works */}
+      <Section id="how" title="How It Works" subtitle="Three steps. Under a minute per chart.">
+        <div className="grid gap-4 md:grid-cols-3">
           {[
-            "No more staring at charts for hours waiting for a setup.",
+            { n: "01", t: "Upload a chart", d: "Drop up to 10 screenshots. Any pair, any timeframe. Pair and timeframe are auto-detected." },
+            { n: "02", t: "AI reads it", d: "The engine cross-checks the chart against every strategy in your vault — never merging rules." },
+            { n: "03", t: "Get the plan", d: "Entry zone, stop, targets, and every confluence behind the call — in plain language." },
+          ].map((s) => (
+            <div key={s.n} className="relative overflow-hidden rounded-2xl border bg-surface/40 p-6">
+              <div className="mono text-xs font-bold text-primary">STEP {s.n}</div>
+              <div className="mt-3 text-lg font-bold">{s.t}</div>
+              <p className="mt-2 text-sm text-muted-foreground">{s.d}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {/* Why choose */}
+      <Section title="Why traders choose RFG" subtitle="Built to save you hours — without cutting corners.">
+        <div className="grid gap-3 sm:grid-cols-2">
+          {[
+            "No more staring at charts waiting for a setup.",
             "Every signal is explained with the confluences behind it.",
-            "Your strategy library stays private — internal names are never leaked to users.",
+            "Your strategy library stays private — internal names never leak.",
             "Works across Forex, Gold, Indices, Crypto, and Stocks.",
             "Mobile-first — feels like a native app on your phone.",
             "Simple UI for beginners, deep enough for veterans.",
           ].map((r) => (
-            <div key={r} className="flex items-start gap-3 rounded-xl border bg-surface/50 p-4">
-              <div className="mt-0.5 grid h-5 w-5 shrink-0 place-items-center rounded-full bg-primary/20 text-primary">✓</div>
+            <div key={r} className="flex items-start gap-3 rounded-xl border bg-surface/40 p-4">
+              <div className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/15 text-primary ring-1 ring-primary/30 text-xs">✓</div>
               <p className="text-sm">{r}</p>
             </div>
           ))}
@@ -192,13 +228,13 @@ function LandingPage() {
 
       {/* FAQ */}
       <Section title="Frequently Asked Questions">
-        <div className="max-w-3xl mx-auto space-y-2">
+        <div className="mx-auto max-w-3xl space-y-2">
           {[
-            { q: "Do I need trading experience to use RFG AI Chart Scanner?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can use the confluence breakdown for deeper insight." },
+            { q: "Do I need trading experience to use RFG AI Chart Scanner?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can dig into the confluence breakdown for deeper insight." },
             { q: "What markets does it support?", a: "Forex, Gold, Indices, Crypto, and Stocks. Anything with a chart screenshot works." },
-            { q: "Where does the AI's knowledge come from?", a: "Strictly from strategy documents, notes and examples uploaded by the administrator. It never invents rules." },
-            { q: "Why do I need to be approved?", a: "RFG AI Chart Scanner is a private community platform. Every new member is reviewed by the admin to keep the room clean." },
-            { q: "Is this financial advice?", a: "No. RFG AI Chart Scanner provides educational analysis. All trading decisions and risk are yours." },
+            { q: "Where does the AI's knowledge come from?", a: "Strictly from strategy documents uploaded to the vault. It never invents rules." },
+            { q: "Why do I need to be approved?", a: "RFG is a private community platform. Every new member is reviewed by the admin to keep the room clean." },
+            { q: "Is this financial advice?", a: "No. RFG provides educational analysis. All trading decisions and risk are yours." },
           ].map((f, i) => (
             <FaqItem key={i} q={f.q} a={f.a} />
           ))}
@@ -208,53 +244,86 @@ function LandingPage() {
       {/* Reviews */}
       <ReviewsSection />
 
-      {/* Terms & Conditions */}
+      {/* Risk warning */}
+      <section className="border-t">
+        <div className="mx-auto max-w-6xl px-4 py-10">
+          <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5">
+            <div className="flex items-center gap-2 text-sm font-bold text-amber-400">⚠ Risk Warning</div>
+            <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
+              <strong className="text-foreground">Trading involves substantial risk of loss.</strong> RFG AI Chart Scanner is an educational analysis tool and does not guarantee profits. Past performance does not indicate future results. Only trade with capital you can afford to lose. Consult a licensed financial advisor before trading.
+            </p>
+          </div>
+        </div>
+      </section>
+
+      {/* Terms */}
       <Section title="Terms & Conditions" subtitle="The short version.">
         <div className="mx-auto max-w-3xl space-y-3 text-sm text-muted-foreground leading-relaxed">
-          <p><strong className="text-foreground">1. Educational use only.</strong> RFG AI Chart Scanner provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice, investment guidance, or a solicitation to trade.</p>
-          <p><strong className="text-foreground">2. Your risk, your decision.</strong> All trades and outcomes are your responsibility. Trading involves substantial risk of loss and is not suitable for every person.</p>
-          <p><strong className="text-foreground">3. Account approval.</strong> RFG AI Chart Scanner is a private, invite-approved platform. The administrator may approve, reject, suspend, or remove accounts at any time.</p>
-          <p><strong className="text-foreground">4. No guarantees.</strong> Past setups, backtests, or example wins do not guarantee future results. Confidence scores are AI estimates, not certainties.</p>
-          <p><strong className="text-foreground">5. Strategy privacy.</strong> Internal strategy names and admin-uploaded material must not be shared, republished, or reverse-engineered.</p>
-          <p><strong className="text-foreground">6. Data.</strong> We store your scans and journal entries so you can review them later. You may request deletion at any time via the admin.</p>
+          <p><strong className="text-foreground">1. Educational use only.</strong> RFG provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice.</p>
+          <p><strong className="text-foreground">2. Your risk, your decision.</strong> All trades and outcomes are your responsibility.</p>
+          <p><strong className="text-foreground">3. Account approval.</strong> RFG is a private, invite-approved platform. The administrator may approve, reject or suspend accounts at any time.</p>
+          <p><strong className="text-foreground">4. No guarantees.</strong> Confidence scores are AI estimates, not certainties.</p>
+          <p><strong className="text-foreground">5. Strategy privacy.</strong> Vault materials must not be shared, republished, or reverse-engineered.</p>
+          <p><strong className="text-foreground">6. Data.</strong> We store your scans and journal entries so you can review them later.</p>
           <p className="text-xs">By creating an account you accept these terms in full.</p>
         </div>
       </Section>
 
-      {/* Contact / Social */}
-      <Section title="Follow &amp; Contact" subtitle="Stay updated on platform releases, giveaways, and trading education.">
-        <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 max-w-3xl mx-auto">
-          {SOCIALS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="glass flex items-center gap-3 rounded-xl p-4 hover:border-primary/50 transition">
-                <div className="grid h-10 w-10 place-items-center rounded-md bg-primary/10 text-primary"><Icon className="h-5 w-5" /></div>
-                <div className="min-w-0">
-                  <div className="text-xs text-muted-foreground">{s.name}</div>
-                  <div className="text-sm font-semibold">@richforeverglobal</div>
-                </div>
-                <div className="ml-auto text-[10px] uppercase tracking-widest text-primary">{s.label}</div>
-              </a>
-            );
-          })}
+      {/* Footer */}
+      <footer className="border-t bg-surface/30">
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:grid-cols-2 md:grid-cols-4">
+          <div className="sm:col-span-2">
+            <div className="text-lg font-black">RFG <span className="text-primary">AI</span> Chart Scanner</div>
+            <p className="mt-3 max-w-sm text-sm text-muted-foreground">
+              Premium AI chart analysis for serious traders. Powered by your own strategy vault.
+            </p>
+            <div className="mt-4 flex gap-2">
+              {SOCIALS.map((s) => {
+                const Icon = s.icon;
+                return (
+                  <a key={s.name} href={s.url} target="_blank" rel="noreferrer" aria-label={s.name}
+                    className="grid h-10 w-10 place-items-center rounded-lg border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition">
+                    <Icon className="h-4 w-4" />
+                  </a>
+                );
+              })}
+            </div>
+          </div>
+          <div>
+            <div className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Product</div>
+            <ul className="space-y-2 text-sm">
+              <li><a href="#how" className="hover:text-primary">How it works</a></li>
+              <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
+              <li><Link to="/auth" className="hover:text-primary">Create account</Link></li>
+            </ul>
+          </div>
+          <div>
+            <div className="mb-3 text-xs font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
+            <ul className="space-y-2 text-sm">
+              <li><a href="#terms" className="hover:text-primary">Terms</a></li>
+              <li><a href="#terms" className="hover:text-primary">Risk warning</a></li>
+              <li><a href="#terms" className="hover:text-primary">Privacy</a></li>
+            </ul>
+          </div>
         </div>
-        <div className="mt-8 text-center">
-          <Link to="/auth" className="glow-primary inline-flex rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">
-            Create your account
-          </Link>
+        <div className="border-t">
+          <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-5 text-xs text-muted-foreground">
+            <span>© 2026 RFG AI Chart Scanner. All rights reserved.</span>
+            <span>@richforeverglobal</span>
+          </div>
         </div>
-      </Section>
+      </footer>
     </div>
   );
 }
 
-function Section({ title, subtitle, children }: { title: string; subtitle?: string; children: ReactNode }) {
+function Section({ id, title, subtitle, children }: { id?: string; title: string; subtitle?: string; children: ReactNode }) {
   return (
-    <section className="border-t">
+    <section id={id} className="border-t">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
-        <div className="mb-8 text-center">
-          <h2 className="text-2xl font-bold sm:text-3xl">{title}</h2>
-          {subtitle && <p className="mt-2 text-sm text-muted-foreground">{subtitle}</p>}
+        <div className="mb-10 text-center">
+          <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
+          {subtitle && <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">{subtitle}</p>}
         </div>
         {children}
       </div>

@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { generateText } from "ai";
 import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
+import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 import { authenticate, requireApproved } from "@/lib/server-auth.server";
 
 interface AnalyzeBody {
@@ -51,6 +52,16 @@ export const Route = createFileRoute("/api/analyze")({
           description: s.description,
           docs: s.strategy_documents ?? [],
         }));
+        // Merge bundled strategy library (from uploaded PDFs) — these are always available.
+        for (const lib of STRATEGY_LIBRARY) {
+          shaped.push({
+            id: `lib:${lib.source}`,
+            name: lib.name,
+            category: "library",
+            description: `Source: ${lib.source}`,
+            docs: [{ kind: "pdf", title: lib.source, extracted_text: lib.content }],
+          });
+        }
         const corpus = buildStrategyCorpus(shaped);
 
         const tradingMode = body.tradingMode ?? "auto";
