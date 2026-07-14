@@ -14,6 +14,7 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiStrategyLibraryRouteImport } from './routes/api/strategy-library'
 import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
 import { Route as ApiReviewsRouteImport } from './routes/api/reviews'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
@@ -45,6 +46,11 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStrategyLibraryRoute = ApiStrategyLibraryRouteImport.update({
+  id: '/api/strategy-library',
+  path: '/api/strategy-library',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStrategiesRoute = ApiStrategiesRouteImport.update({
@@ -102,6 +108,7 @@ export interface FileRoutesByFullPath {
   '/api/history': typeof ApiHistoryRoute
   '/api/reviews': typeof ApiReviewsRoute
   '/api/strategies': typeof ApiStrategiesRoute
+  '/api/strategy-library': typeof ApiStrategyLibraryRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -116,6 +123,7 @@ export interface FileRoutesByTo {
   '/api/history': typeof ApiHistoryRoute
   '/api/reviews': typeof ApiReviewsRoute
   '/api/strategies': typeof ApiStrategiesRoute
+  '/api/strategy-library': typeof ApiStrategyLibraryRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -132,6 +140,7 @@ export interface FileRoutesById {
   '/api/history': typeof ApiHistoryRoute
   '/api/reviews': typeof ApiReviewsRoute
   '/api/strategies': typeof ApiStrategiesRoute
+  '/api/strategy-library': typeof ApiStrategyLibraryRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -148,6 +157,7 @@ export interface FileRouteTypes {
     | '/api/history'
     | '/api/reviews'
     | '/api/strategies'
+    | '/api/strategy-library'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -162,6 +172,7 @@ export interface FileRouteTypes {
     | '/api/history'
     | '/api/reviews'
     | '/api/strategies'
+    | '/api/strategy-library'
   id:
     | '__root__'
     | '/'
@@ -177,6 +188,7 @@ export interface FileRouteTypes {
     | '/api/history'
     | '/api/reviews'
     | '/api/strategies'
+    | '/api/strategy-library'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -191,6 +203,7 @@ export interface RootRouteChildren {
   ApiHistoryRoute: typeof ApiHistoryRoute
   ApiReviewsRoute: typeof ApiReviewsRoute
   ApiStrategiesRoute: typeof ApiStrategiesRoute
+  ApiStrategyLibraryRoute: typeof ApiStrategyLibraryRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -228,6 +241,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/strategy-library': {
+      id: '/api/strategy-library'
+      path: '/api/strategy-library'
+      fullPath: '/api/strategy-library'
+      preLoaderRoute: typeof ApiStrategyLibraryRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/strategies': {
@@ -314,6 +334,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiHistoryRoute: ApiHistoryRoute,
   ApiReviewsRoute: ApiReviewsRoute,
   ApiStrategiesRoute: ApiStrategiesRoute,
+  ApiStrategyLibraryRoute: ApiStrategyLibraryRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

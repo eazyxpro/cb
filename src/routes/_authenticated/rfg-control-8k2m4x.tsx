@@ -592,15 +592,57 @@ function StrategiesView({
   loadStrategies: () => void;
   loadDocs: (id: string) => void;
 }) {
+  const [builtin, setBuiltin] = useState<Array<{ name: string; source: string; chars: number }>>([]);
+  useEffect(() => {
+    (async () => {
+      const res = await apiFetch("/api/strategy-library");
+      if (res.ok) { const d = await res.json(); setBuiltin(d.builtin ?? []); }
+    })();
+  }, []);
+
   return (
-    <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
-      <NewStrategyForm onCreated={loadStrategies} />
-      <div className="space-y-3">
-        {strategies.length === 0 && (
-          <div className="glass rounded-xl p-8 text-center text-sm text-muted-foreground">
-            No strategies yet. Create one on the left. When you upload PDFs, notes, or examples, the AI keeps them organized under this strategy — never merged with others.
+    <div className="space-y-6">
+      {/* Built-in vault — always available to the AI */}
+      <div className="glass rounded-xl p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="font-semibold">Built-in Strategy Vault</h2>
+            <p className="text-xs text-muted-foreground">
+              {builtin.length} PDF strategies bundled with the AI. Always active, always used on every scan.
+            </p>
           </div>
-        )}
+          <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
+            {builtin.length} ACTIVE
+          </span>
+        </div>
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {builtin.map((b) => (
+            <div key={b.source} className="flex items-center gap-2 rounded-lg border bg-background/50 px-3 py-2">
+              <span className="grid h-7 w-7 shrink-0 place-items-center rounded-md bg-primary/10 text-primary">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </span>
+              <div className="min-w-0 flex-1">
+                <div className="truncate text-xs font-medium">{b.name}</div>
+                <div className="mono text-[10px] text-muted-foreground">{(b.chars / 1000).toFixed(1)}k chars</div>
+              </div>
+              <span className="h-2 w-2 rounded-full bg-bull shadow-[0_0_6px_rgb(0,200,120)]" aria-label="active" />
+            </div>
+          ))}
+          {builtin.length === 0 && (
+            <p className="text-xs text-muted-foreground">Loading bundled strategies…</p>
+          )}
+        </div>
+      </div>
+
+      <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
+        <NewStrategyForm onCreated={loadStrategies} />
+        <div className="space-y-3">
+          <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Custom strategies</div>
+          {strategies.length === 0 && (
+            <div className="glass rounded-xl p-8 text-center text-sm text-muted-foreground">
+              No custom strategies yet. The built-in vault above is already powering every scan. Create a custom one on the left to add your own PDFs, notes, or examples.
+            </div>
+          )}
         <AnimatePresence>
           {strategies.map((s) => (
             <motion.div key={s.id} layout initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} className="glass overflow-hidden rounded-xl">
