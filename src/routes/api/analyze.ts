@@ -11,6 +11,33 @@ interface AnalyzeBody {
   priorAnalysisId?: string | null;
 }
 
+async function sha256Hex(input: string) {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function isUuid(value: string | null) {
+  return !!value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function normalizeVerdict(value: string) {
+  if (value === "BUY") return "BUY_NOW";
+  if (value === "SELL") return "SELL_NOW";
+  return value;
+}
+
+function normalizeResult(parsed: Record<string, unknown>) {
+  const verdict = normalizeVerdict((parsed.verdict as string) || "NO_STRATEGY_MATCH");
+  parsed.verdict = verdict;
+  if (parsed.entry && typeof parsed.entry === "object") {
+    const entry = parsed.entry as Record<string, unknown>;
+    if (verdict.startsWith("BUY")) entry.direction = "BUY";
+    if (verdict.startsWith("SELL")) entry.direction = "SELL";
+  }
+  return parsed;
+}
+
 
 export const Route = createFileRoute("/api/analyze")({
   server: {
@@ -29,7 +56,30 @@ export const Route = createFileRoute("/api/analyze")({
         if (!body?.images?.length) return new Response("images required", { status: 400 });
         if (body.images.length > 10) return new Response("max 10 images", { status: 400 });
 
+        const tradingMode = body.tradingMode ?? "auto";
+        const parentAnalysisId = body.priorAnalysisId ?? null;
+        const analysisKind = parentAnalysisId ? "re_entry" : "initial";
+        const imageFingerprints = await Promise.all(
+          body.images.map((img) => sha256Hex(`${img.mime ?? "image"}:${img.dataUrl}`)),
+        );
+        const requestHash = await sha256Hex(
+          JSON.stringify({ tradingMode, parentAnalysisId, imageFingerprints }),
+        );
+
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        const { data: cached, error: cacheErr } = await supabaseAdmin
+          .from("analyses")
+          .select("id, result_json")
+          .eq("user_id", userId)
+          .eq("request_hash", requestHash)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (cacheErr) return new Response(cacheErr.message, { status: 500 });
+        if (cached?.result_json) {
+          return Response.json({ result: cached.result_json, analysisId: cached.id, reused: true });
+        }
 
 
         const { data: strategies, error: sErr } = await supabaseAdmin
@@ -64,18 +114,17 @@ export const Route = createFileRoute("/api/analyze")({
         }
         const corpus = buildStrategyCorpus(shaped);
 
-        const tradingMode = body.tradingMode ?? "auto";
         const modeInstruction = tradingMode === "auto"
           ? `AUTO-DETECT the trading mode from the timeframe you read off the chart (M1/M5 => scalping, M15/M30/H1 => day, H4/D1/W1/MN => swing). Never use "intraday".`
           : `The user has locked trading mode to "${tradingMode.toUpperCase()}" — bias analysis to setups suitable for it. Never use "intraday". The "trading_mode" field must equal "${tradingMode}".`;
 
         // Optional prior-analysis context (for re-entries / progress tracking)
         let priorBlock = "";
-        if (body.priorAnalysisId) {
+        if (parentAnalysisId) {
           const { data: prior } = await supabaseAdmin
             .from("analyses")
             .select("id, pair, verdict, confidence, result_json, created_at")
-            .eq("id", body.priorAnalysisId)
+            .eq("id", parentAnalysisId)
             .eq("user_id", userId)
             .maybeSingle();
           if (prior) {
@@ -89,7 +138,7 @@ export const Route = createFileRoute("/api/analyze")({
           }
         }
 
-        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 3+ confluences = tradable directional signal. Missing confluences never invalidate. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
+        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 5+ confluences plus multi-strategy directional agreement = straight BUY_NOW/SELL_NOW/BUY_LIMIT/SELL_LIMIT/BUY_STOP/SELL_STOP. Missing minor confirmations never delay a valid scalping/day signal. For market entries, use BUY_NOW or SELL_NOW, never plain BUY or plain SELL. Use WAIT only when direction genuinely cannot be decided from the uploaded structure. Keep the same exact judgment for the same screenshots. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
 
 
 
@@ -104,6 +153,7 @@ export const Route = createFileRoute("/api/analyze")({
           const { text } = await generateText({
             model: gateway(CHAT_MODEL),
             system: SYSTEM_PROMPT,
+            temperature: 0,
             messages: [
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               { role: "user", content: userContent as any },
@@ -141,16 +191,18 @@ export const Route = createFileRoute("/api/analyze")({
           }
           parsed = JSON.parse(match[0]);
         }
+        parsed = normalizeResult(parsed);
 
         const verdict = (parsed.verdict as string) || "NO_STRATEGY_MATCH";
         const confidence = (parsed.confidence as string) || "very_low";
         const confidenceScore =
           typeof parsed.confidence_score === "number" ? (parsed.confidence_score as number) : null;
         const matchedStrategyId = (parsed.matched_strategy_id as string) || null;
+        const dbMatchedStrategyId = isUuid(matchedStrategyId) ? matchedStrategyId : null;
         const detectedPair = (parsed.pair as string) || null;
 
         const finalMode = (parsed.trading_mode as string) || (tradingMode === "auto" ? "day" : tradingMode);
-        await supabaseAdmin.from("analyses").insert({
+        const { data: inserted, error: insertErr } = await supabaseAdmin.from("analyses").insert({
           user_id: userId,
           pair: detectedPair,
           image_count: body.images.length,
@@ -158,11 +210,20 @@ export const Route = createFileRoute("/api/analyze")({
           verdict,
           confidence,
           confidence_score: confidenceScore,
-          matched_strategy_id: matchedStrategyId,
+          matched_strategy_id: dbMatchedStrategyId,
           mode: finalMode,
-        });
+          request_hash: requestHash,
+          image_fingerprints: imageFingerprints,
+          parent_analysis_id: parentAnalysisId,
+          analysis_kind: analysisKind,
+        }).select("id").single();
+        if (insertErr) return new Response(insertErr.message, { status: 500 });
 
-        return Response.json({ result: parsed });
+        return Response.json({
+          result: parsed,
+          analysisId: inserted?.id ?? null,
+          reused: false,
+        });
       },
     },
   },
