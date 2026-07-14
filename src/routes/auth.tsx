@@ -67,9 +67,7 @@ function AuthPage() {
         if (error) {
           setErr(error.message);
         } else {
-          setMsg(
-            "Account created. It's pending administrator approval — you'll get access once approved.",
-          );
+          setMsg("Account created. Sign in now to access the scanner.");
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
