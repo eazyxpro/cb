@@ -144,7 +144,7 @@ POST /api/analyze
             { i: Brain, t: "Strategy Vault", d: "Every scan runs strictly through your uploaded strategy library. Zero generic AI opinions." },
             { i: LineChart, t: "Structured Trade Plans", d: "Entry, stop, TP1/TP2/TP3 and every confluence — copy-ready with one tap." },
             { i: Zap, t: "Progress Tracking", d: "Re-upload the same setup later. The AI tracks your trade instead of stacking new entries." },
-            { i: ShieldCheck, t: "Private Community", d: "Invite-approved access. Admin reviews every new member manually." },
+            { i: ShieldCheck, t: "Secure Accounts", d: "Create an account and access the scanner immediately while your history stays tied to your login." },
             { i: Clock, t: "Trading Modes", d: "Scalping (M1–M5), Day (M15–H1), Swing (H4+). Auto-picked from the chart you upload." },
           ].map((f) => {
             const Icon = f.i;
@@ -204,7 +204,7 @@ POST /api/analyze
             { q: "Do I need trading experience to use RFG AI Chart Scanner?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can dig into the confluence breakdown for deeper insight." },
             { q: "What markets does it support?", a: "Forex, Gold, Indices, Crypto, and Stocks. Anything with a chart screenshot works." },
             { q: "Where does the AI's knowledge come from?", a: "Strictly from strategy documents uploaded to the vault. It never invents rules." },
-            { q: "Why do I need to be approved?", a: "RFG is a private community platform. Every new member is reviewed by the admin to keep the room clean." },
+            { q: "Do I need to wait for approval?", a: "No. Approval is paused for now, so any signed-in user can access the scanner immediately." },
             { q: "Is this financial advice?", a: "No. RFG provides educational analysis. All trading decisions and risk are yours." },
           ].map((f, i) => (
             <FaqItem key={i} q={f.q} a={f.a} />
@@ -232,7 +232,7 @@ POST /api/analyze
         <div className="mx-auto max-w-3xl space-y-3 text-sm text-muted-foreground leading-relaxed">
           <p><strong className="text-foreground">1. Educational use only.</strong> RFG provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice.</p>
           <p><strong className="text-foreground">2. Your risk, your decision.</strong> All trades and outcomes are your responsibility.</p>
-          <p><strong className="text-foreground">3. Account approval.</strong> RFG is a private, invite-approved platform. The administrator may approve, reject or suspend accounts at any time.</p>
+          <p><strong className="text-foreground">3. Account access.</strong> Sign in to use the scanner. Access rules may change if the platform needs extra protection later.</p>
           <p><strong className="text-foreground">4. No guarantees.</strong> Confidence scores are AI estimates, not certainties.</p>
           <p><strong className="text-foreground">5. Strategy privacy.</strong> Vault materials must not be shared, republished, or reverse-engineered.</p>
           <p><strong className="text-foreground">6. Data.</strong> We store your scans and journal entries so you can review them later.</p>
@@ -285,56 +285,6 @@ function FaqItem({ q, a }: { q: string; a: string }) {
       </div>
       {open && <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{a}</p>}
     </button>
-  );
-}
-
-/* ---------------- Pending ---------------- */
-
-function PendingState() {
-  const handleSignOut = async () => {
-    await supabase.auth.signOut();
-    window.location.href = "/auth";
-  };
-  return (
-    <div className="mx-auto max-w-lg px-6 py-16 text-center">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
-        <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-      </div>
-      <h1 className="mt-5 text-2xl font-bold sm:text-3xl">Waiting for approval</h1>
-      <p className="mt-2 text-sm text-muted-foreground sm:text-base">
-        Your account is created and pending admin review. You'll unlock full access as soon as you're approved.
-      </p>
-
-      <div className="mt-8 glass rounded-2xl p-5 text-left">
-        <div className="text-xs font-semibold uppercase tracking-widest text-primary text-center">While you wait</div>
-        <p className="mt-2 text-center text-sm text-muted-foreground">
-          Follow <span className="font-semibold text-foreground">@richforeverglobal</span> for platform updates, trading education, and future giveaways — including extra free scans for followers.
-        </p>
-        <div className="mt-4 flex flex-wrap justify-center gap-3">
-          {SOCIALS.map((s) => {
-            const Icon = s.icon;
-            return (
-              <a
-                key={s.name}
-                href={s.url}
-                target="_blank"
-                rel="noreferrer"
-                aria-label={`${s.label} on ${s.name}`}
-                title={`${s.label} on ${s.name}`}
-                className="grid h-11 w-11 place-items-center rounded-full border bg-background text-primary hover:border-primary/60 hover:bg-primary/10 transition"
-              >
-                <Icon className="h-5 w-5" />
-              </a>
-            );
-          })}
-        </div>
-
-      </div>
-
-      <button onClick={handleSignOut} className="mt-6 rounded-md border px-4 py-2 text-sm hover:bg-accent">
-        Sign out
-      </button>
-    </div>
   );
 }
 
