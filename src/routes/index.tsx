@@ -30,7 +30,7 @@ interface Slot {
   mime: string;
 }
 
-const STORAGE_KEY = "rfg-scanner-state-v2";
+const STORAGE_KEY = "rfg-scanner-state-v3";
 
 function readFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -40,14 +40,6 @@ function readFile(file: File): Promise<string> {
     r.readAsDataURL(file);
   });
 }
-
-type TradingMode = "scalping" | "intraday" | "day" | "swing";
-const TRADING_MODES: { id: TradingMode; label: string }[] = [
-  { id: "scalping", label: "Scalping" },
-  { id: "intraday", label: "Intraday" },
-  { id: "day", label: "Day Trading" },
-  { id: "swing", label: "Swing" },
-];
 
 function ScannerPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
