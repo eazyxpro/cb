@@ -92,14 +92,30 @@ function toneClasses(tone: Tone) {
   }
 }
 
-function Field({ label, value }: { label: string; value: string | null | undefined }) {
+function Field({ label, value, copyable }: { label: string; value: string | null | undefined; copyable?: boolean }) {
+  const [copied, setCopied] = useState(false);
   if (!value) return null;
   return (
-    <div>
+    <div className="group">
       <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
         {label}
       </div>
-      <div className="mt-0.5 text-sm">{value}</div>
+      <div className="mt-0.5 flex items-center gap-1.5">
+        <div className="text-sm">{value}</div>
+        {copyable && (
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(value);
+              setCopied(true);
+              setTimeout(() => setCopied(false), 1200);
+            }}
+            className="opacity-60 hover:opacity-100 transition text-[10px] rounded border px-1.5 py-0.5"
+            aria-label={`Copy ${label}`}
+          >
+            {copied ? "✓" : "Copy"}
+          </button>
+        )}
+      </div>
     </div>
   );
 }
@@ -119,7 +135,7 @@ function CopyBtn({ text }: { text: string }) {
       }}
       className="rounded-md border bg-background/80 px-3 py-1.5 text-xs font-medium hover:bg-accent"
     >
-      {copied ? "Copied ✓" : "Copy trade"}
+      {copied ? "Copied ✓" : "Copy full trade"}
     </button>
   );
 }
@@ -193,11 +209,11 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             {copyText && <CopyBtn text={copyText} />}
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
-            <Field label="Entry" value={entry.entry_price_or_zone} />
-            <Field label="Stop Loss" value={entry.stop_loss} />
-            <Field label="TP1" value={entry.take_profit_1} />
-            <Field label="TP2" value={entry.take_profit_2} />
-            <Field label="TP3" value={entry.take_profit_3} />
+            <Field label="Entry" value={entry.entry_price_or_zone} copyable />
+            <Field label="Stop Loss" value={entry.stop_loss} copyable />
+            <Field label="TP1" value={entry.take_profit_1} copyable />
+            <Field label="TP2" value={entry.take_profit_2} copyable />
+            <Field label="TP3" value={entry.take_profit_3} copyable />
             <Field label="Entry Timeframe" value={entry.entry_timeframe} />
           </div>
           {entry.entry_reason && (

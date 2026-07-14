@@ -292,15 +292,15 @@ function RootComponent() {
       <MobileBottomNav />
       <footer className="mt-16 border-t">
         <div className="mx-auto max-w-6xl px-4 py-8 text-center text-xs text-muted-foreground">
-          <div className="mb-4 flex flex-wrap justify-center gap-3">
+          <div className="mb-4 flex justify-center gap-4">
             {[
-              { n: "Instagram", u: "https://instagram.com/richforeverglobal" },
-              { n: "Facebook", u: "https://facebook.com/richforeverglobal" },
-              { n: "TikTok", u: "https://tiktok.com/@richforeverglobal" },
-              { n: "YouTube", u: "https://youtube.com/@richforeverglobal" },
+              { n: "Instagram", u: "https://instagram.com/richforeverglobal", d: "M17.5 6.5h.01M7 3h10a4 4 0 0 1 4 4v10a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V7a4 4 0 0 1 4-4Zm5 5a4 4 0 1 1 0 8 4 4 0 0 1 0-8Z" },
+              { n: "Facebook", u: "https://facebook.com/richforeverglobal", d: "M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" },
+              { n: "TikTok", u: "https://tiktok.com/@richforeverglobal", d: "M9 12a4 4 0 1 0 4 4V4a5 5 0 0 0 5 5" },
+              { n: "YouTube", u: "https://youtube.com/@richforeverglobal", d: "M22.54 6.42a2.78 2.78 0 0 0-1.94-2C18.88 4 12 4 12 4s-6.88 0-8.6.46a2.78 2.78 0 0 0-1.94 2A29 29 0 0 0 1 11.75a29 29 0 0 0 .46 5.33A2.78 2.78 0 0 0 3.4 19c1.72.46 8.6.46 8.6.46s6.88 0 8.6-.46a2.78 2.78 0 0 0 1.94-2 29 29 0 0 0 .46-5.25 29 29 0 0 0-.46-5.33zM9.75 15.02V8.48l5.75 3.27z" },
             ].map((s) => (
-              <a key={s.n} href={s.u} target="_blank" rel="noreferrer" className="hover:text-primary">
-                {s.n}
+              <a key={s.n} href={s.u} target="_blank" rel="noreferrer" aria-label={s.n} className="grid h-9 w-9 place-items-center rounded-full border hover:border-primary hover:text-primary transition">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d={s.d} /></svg>
               </a>
             ))}
           </div>

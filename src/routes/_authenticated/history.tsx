@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { authHeaders } from "@/components/AuthGate";
 
@@ -40,6 +40,7 @@ function verdictClass(v: string) {
 }
 
 function HistoryPage() {
+  const navigate = useNavigate();
   const [items, setItems] = useState<Analysis[]>([]);
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
@@ -47,6 +48,12 @@ function HistoryPage() {
   const [mode, setMode] = useState<"all" | "scalping" | "day" | "swing">("all");
   const [outcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss" | "open" | "unmarked">("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const continueAnalysis = (id: string) => {
+    try { localStorage.setItem("rfg-continue-analysis-id", id); } catch { /* ignore */ }
+    void navigate({ to: "/" });
+  };
+
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -237,6 +244,14 @@ function HistoryPage() {
                       className="rounded-md border px-2 py-1 text-xs hover:bg-accent"
                     >
                       {expanded ? "Close" : "Log outcome"}
+                    </button>
+                    <button
+                      onClick={() => continueAnalysis(a.id)}
+                      className="rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20"
+                      aria-label="Continue this analysis with new screenshots"
+                      title="Continue with new screenshots"
+                    >
+                      Continue
                     </button>
                     <button
                       onClick={() => void remove(a.id)}
