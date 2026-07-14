@@ -285,20 +285,41 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         </div>
       )}
 
-      {/* Confluences found — compact list */}
+      {/* HTF Bias Ladder */}
+      {!!result.htf_ladder?.length && (
+        <div className="border-b p-5 sm:p-6">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Higher Timeframe Bias</div>
+          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {result.htf_ladder.map((t, i) => (
+              <div key={i} className="flex items-center gap-2 text-sm">
+                <span className="mono w-16 shrink-0 rounded bg-accent px-1.5 py-0.5 text-center text-xs uppercase">{t.timeframe}</span>
+                <span className={`font-semibold ${biasTone(t.bias)}`}>{t.bias}</span>
+                {t.note && <span className="text-xs text-muted-foreground truncate">— {t.note}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Confluences found — top 5 + rest counter */}
       {foundCount > 0 && (
         <div className="border-b p-5 sm:p-6">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-bull">
             Confluences found · {foundCount}
           </div>
           <ul className="mt-2 space-y-1.5">
-            {(result.confirmations_found ?? []).slice(0, 6).map((c, i) => (
+            {(result.confirmations_found ?? []).slice(0, 5).map((c, i) => (
               <li key={i} className="flex gap-2 text-sm">
                 <span className="text-bull mt-0.5">✓</span>
                 <span>{c}</span>
               </li>
             ))}
           </ul>
+          {foundCount > 5 && (
+            <div className="mt-2 text-xs font-medium text-primary">
+              +{foundCount - 5} additional confirmations found
+            </div>
+          )}
         </div>
       )}
 
