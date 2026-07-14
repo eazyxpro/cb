@@ -65,6 +65,7 @@ export const Route = createFileRoute("/api/documents")({
         return Response.json({ documents: data });
       },
       POST: async ({ request }) => {
+        try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const form = await request.formData();
         const strategyId = form.get("strategyId") as string;
         const kind = (form.get("kind") as string) || "pdf";
