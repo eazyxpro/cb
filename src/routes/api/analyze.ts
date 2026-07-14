@@ -6,7 +6,7 @@ import { authenticate, requireApproved } from "@/lib/server-auth.server";
 
 interface AnalyzeBody {
   images: Array<{ dataUrl: string; mime?: string }>;
-  tradingMode?: "scalping" | "intraday" | "day" | "swing";
+  tradingMode?: "auto" | "scalping" | "day" | "swing";
 }
 
 
@@ -52,8 +52,11 @@ export const Route = createFileRoute("/api/analyze")({
         }));
         const corpus = buildStrategyCorpus(shaped);
 
-        const tradingMode = body.tradingMode ?? "scalping";
-        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image (read the ticker and timeframe labels shown on the chart). The user has NOT told you the pair or timeframe — never ask, always infer from the image.\n\nUSER TRADING MODE: ${tradingMode.toUpperCase()} — bias your analysis to setups suitable for this mode. Trading mode does NOT introduce new rules; the STRATEGY DOCUMENTS below remain the ONLY source of trading knowledge. Make sure the "trading_mode" field in your JSON output equals "${tradingMode}".\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — grouped into RFG CORE and RFG MAFIA systems):\n${corpus}\n\nAnalyze the attached chart image(s) STRICTLY per the documents above. Follow the confluence policy: if enough rules line up to justify a trade, execute — don't stall waiting for perfect confirmation. Return the required JSON only.`;
+        const tradingMode = body.tradingMode ?? "auto";
+        const modeInstruction = tradingMode === "auto"
+          ? `AUTO-DETECT the trading mode from the timeframe you read off the chart (M1/M5 => scalping, M15/M30/H1 => day, H4/D1/W1/MN => swing). Never use "intraday".`
+          : `The user has locked trading mode to "${tradingMode.toUpperCase()}" — bias analysis to setups suitable for it. Never use "intraday". The "trading_mode" field must equal "${tradingMode}".`;
+        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — grouped into RFG CORE and RFG MAFIA):\n${corpus}\n\nRemember the CONFLUENCE POLICY: 3+ confluences = tradable directional signal. Missing confluences never invalidate. Confidence scores must vary — never anchor at 75. Return the required JSON only.`;
 
 
 
@@ -113,6 +116,7 @@ export const Route = createFileRoute("/api/analyze")({
         const matchedStrategyId = (parsed.matched_strategy_id as string) || null;
         const detectedPair = (parsed.pair as string) || null;
 
+        const finalMode = (parsed.trading_mode as string) || (tradingMode === "auto" ? "day" : tradingMode);
         await supabaseAdmin.from("analyses").insert({
           user_id: userId,
           pair: detectedPair,
@@ -122,7 +126,7 @@ export const Route = createFileRoute("/api/analyze")({
           confidence,
           confidence_score: confidenceScore,
           matched_strategy_id: matchedStrategyId,
-          mode: tradingMode,
+          mode: finalMode,
         });
 
         return Response.json({ result: parsed });

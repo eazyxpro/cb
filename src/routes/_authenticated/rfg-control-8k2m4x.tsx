@@ -251,6 +251,16 @@ function AdminPage() {
             </div>
           ))}
         </nav>
+        <div className="border-t p-2">
+          <a
+            href="/"
+            title={collapsed ? "Back to app" : undefined}
+            className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-sm text-muted-foreground hover:bg-accent hover:text-foreground"
+          >
+            <ChevronLeft className="h-4 w-4 shrink-0" />
+            {!collapsed && <span>Back to app</span>}
+          </a>
+        </div>
       </aside>
 
       {/* Mobile drawer */}

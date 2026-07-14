@@ -69,16 +69,6 @@ const VERDICT_META: Record<string, { label: string; tone: Tone }> = {
   NO_TRADE: { label: "NO TRADE", tone: "muted" },
   INVALID_SETUP: { label: "INVALID SETUP", tone: "muted" },
   NO_STRATEGY_MATCH: { label: "NO STRATEGY MATCH", tone: "muted" },
-  // legacy fallbacks
-  possible_buy: { label: "BUY (Possible)", tone: "bull" },
-  possible_sell: { label: "SELL (Possible)", tone: "bear" },
-  wait: { label: "WAIT FOR ENTRY", tone: "warn" },
-  no_trade: { label: "NO TRADE", tone: "muted" },
-  needs_confirmation: { label: "WAIT FOR ENTRY", tone: "warn" },
-  setup_developing: { label: "SETUP DEVELOPING", tone: "warn" },
-  avoid: { label: "AVOID", tone: "bear" },
-  invalid_setup: { label: "INVALID SETUP", tone: "muted" },
-  no_strategy_match: { label: "NO STRATEGY MATCH", tone: "muted" },
 };
 
 const CONFIDENCE_LABELS: Record<string, string> = {
@@ -115,24 +105,46 @@ function Field({ label, value }: { label: string; value: string | null | undefin
 }
 
 function isDirectional(v: string) {
-  return /^(BUY|SELL)(_AFTER_RETEST|_LIMIT|_STOP)?$/.test(v) || v === "possible_buy" || v === "possible_sell";
+  return /^(BUY|SELL)(_AFTER_RETEST|_LIMIT|_STOP)?$/.test(v);
+}
+
+function CopyBtn({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <button
+      onClick={() => {
+        navigator.clipboard.writeText(text);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 1500);
+      }}
+      className="rounded-md border bg-background/80 px-3 py-1.5 text-xs font-medium hover:bg-accent"
+    >
+      {copied ? "Copied ✓" : "Copy trade"}
+    </button>
+  );
 }
 
 export function AnalysisCard({ result }: { result: AnalysisResult }) {
-  const [expanded, setExpanded] = useState(false);
+  const [showDetails, setShowDetails] = useState(false);
+  const [showReasoning, setShowReasoning] = useState(false);
   const meta = VERDICT_META[result.verdict] ?? VERDICT_META.NO_TRADE;
-  const score = result.confidence_score ?? 0;
+  const score = Math.max(0, Math.min(100, result.confidence_score ?? 0));
   const entry = result.entry;
   const showEntry = entry && isDirectional(result.verdict);
+  const foundCount = result.confirmations_found?.length ?? 0;
+
+  const copyText = showEntry && entry
+    ? `${entry.direction} ${result.pair ?? ""}\nEntry: ${entry.entry_price_or_zone ?? "market"}\nSL: ${entry.stop_loss ?? "-"}\nTP1: ${entry.take_profit_1 ?? "-"}\nTP2: ${entry.take_profit_2 ?? "-"}\nTP3: ${entry.take_profit_3 ?? "-"}`
+    : "";
 
   return (
     <motion.div
       initial={{ opacity: 0, y: 16 }}
       animate={{ opacity: 1, y: 0 }}
-      className="glass overflow-hidden rounded-2xl"
+      className="overflow-hidden rounded-3xl border bg-gradient-to-b from-surface/90 to-surface/40 shadow-[0_25px_60px_-25px_rgba(0,0,0,0.7)]"
     >
-      {/* SIGNAL SUMMARY — biggest, first thing */}
-      <div className={`border-b p-5 sm:p-6 ${meta.tone === "bull" ? "bg-bull/5" : meta.tone === "bear" ? "bg-bear/5" : meta.tone === "warn" ? "bg-warn/5" : ""}`}>
+      {/* SIGNAL HEADER */}
+      <div className={`relative border-b p-5 sm:p-6 ${meta.tone === "bull" ? "bg-bull/5" : meta.tone === "bear" ? "bg-bear/5" : meta.tone === "warn" ? "bg-warn/5" : ""}`}>
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -150,10 +162,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
                 </span>
               )}
             </div>
-            <div className={`mt-3 inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-lg font-bold tracking-wide ${toneClasses(meta.tone)}`}>
+            <div className={`mt-3 inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xl font-bold tracking-wide shadow-lg ${toneClasses(meta.tone)}`}>
               {meta.label}
             </div>
-            {/* Internal strategy name intentionally hidden from users — privacy of admin library. */}
           </div>
 
           <div className="min-w-[180px]">
@@ -174,155 +185,142 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         </div>
       </div>
 
-      {/* ENTRY BLOCK — appears right below the signal */}
+      {/* TRADE PLAN — the meat */}
       {showEntry && (
         <div className="border-b p-5 sm:p-6">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground mb-3">Trade Plan</div>
-          <div className="grid grid-cols-2 gap-4 sm:grid-cols-3">
-            <Field label="Direction" value={entry.direction} />
-            <Field label="Entry Timeframe" value={entry.entry_timeframe} />
+          <div className="mb-3 flex items-center justify-between">
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Trade Plan</div>
+            {copyText && <CopyBtn text={copyText} />}
+          </div>
+          <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <Field label="Entry" value={entry.entry_price_or_zone} />
             <Field label="Stop Loss" value={entry.stop_loss} />
             <Field label="TP1" value={entry.take_profit_1} />
             <Field label="TP2" value={entry.take_profit_2} />
             <Field label="TP3" value={entry.take_profit_3} />
-            <Field label="Risk Area" value={entry.risk_area} />
+            <Field label="Entry Timeframe" value={entry.entry_timeframe} />
           </div>
           {entry.entry_reason && (
             <div className="mt-3 rounded-md border bg-surface-elevated/50 p-3 text-sm">
-              <span className="text-muted-foreground">Reason: </span>{entry.entry_reason}
+              <span className="text-muted-foreground">Why: </span>{entry.entry_reason}
             </div>
           )}
         </div>
       )}
 
-      {/* WAIT EXPLANATION */}
+      {/* WAIT explanation */}
       {result.wait_explanation && !showEntry && (
         <div className="border-b border-warn/30 bg-warn/5 p-5 sm:p-6">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-warn mb-2">Wait for entry — here's what's needed</div>
+          <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-warn">Wait for entry — what's needed</div>
           <div className="grid gap-3 sm:grid-cols-3">
-            <Field label="What is missing" value={result.wait_explanation.what_is_missing} />
+            <Field label="Missing" value={result.wait_explanation.what_is_missing} />
             <Field label="Where" value={result.wait_explanation.where} />
-            <Field label="Which timeframe" value={result.wait_explanation.which_timeframe} />
+            <Field label="Timeframe" value={result.wait_explanation.which_timeframe} />
           </div>
         </div>
       )}
 
-      {result.needs_more_timeframes && (
-        <div className="border-b border-warn/30 bg-warn/5 p-4 sm:p-5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">More context helps</div>
-          <p className="mt-1.5 text-sm">
-            Add another screenshot to confirm this setup
-            {result.requested_timeframes?.length
-              ? `. Suggested: ${result.requested_timeframes.join(", ")}.`
-              : "."}
-          </p>
-        </div>
-      )}
-
-      {result.why_this_strategy && (
-        <div className="border-b bg-surface-elevated/50 p-5 sm:p-6">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-            Why this strategy
+      {/* Confluences found — compact list */}
+      {foundCount > 0 && (
+        <div className="border-b p-5 sm:p-6">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-bull">
+            Confluences found · {foundCount}
           </div>
-          <p className="mt-1.5 text-sm leading-relaxed">{result.why_this_strategy}</p>
-        </div>
-      )}
-
-      <div className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 sm:p-6">
-        <Field label="Detected Pattern" value={result.detected_pattern} />
-        <Field label="Trend" value={result.trend} />
-        <Field label="Market Structure" value={result.market_structure} />
-        <Field label="HTF Bias" value={result.higher_timeframe_bias} />
-        <Field label="LTF Confirmation" value={result.lower_timeframe_confirmation} />
-        <Field label="Risk Rating" value={result.risk_rating} />
-        <Field label="Support" value={result.support} />
-        <Field label="Resistance" value={result.resistance} />
-        <Field label="Supply Zone" value={result.supply_zone} />
-        <Field label="Demand Zone" value={result.demand_zone} />
-        <Field label="Liquidity" value={result.liquidity} />
-        <Field label="Invalidation Area" value={result.invalidation_area} />
-        <Field label="Target Area" value={result.target_area} />
-      </div>
-
-      {(result.confirmations_found?.length || result.confirmations_missing?.length) && (
-        <div className="grid gap-4 border-t p-5 sm:grid-cols-2 sm:p-6">
-          {!!result.confirmations_found?.length && (
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-bull">Confluences found</div>
-              <ul className="mt-2 space-y-1.5">
-                {result.confirmations_found.map((c, i) => (
-                  <li key={i} className="flex gap-2 text-sm">
-                    <span className="text-bull mt-0.5">✓</span>
-                    <span>{c}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-          {!!result.confirmations_missing?.length && (
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">Confluences still missing</div>
-              <ul className="mt-2 space-y-1.5">
-                {result.confirmations_missing.map((c, i) => (
-                  <li key={i} className="flex gap-2 text-sm">
-                    <span className="text-warn mt-0.5">•</span>
-                    <span>{c}</span>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-        </div>
-      )}
-
-      {!!result.timeframe_notes?.length && (
-        <div className="border-t p-5 sm:p-6">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Timeframe breakdown</div>
-          <div className="mt-2 space-y-2">
-            {result.timeframe_notes.map((t, i) => (
-              <div key={i} className="flex gap-3 text-sm">
-                <span className="mono w-16 shrink-0 rounded bg-accent px-1.5 py-0.5 text-center text-xs">{t.timeframe}</span>
-                <span className="text-muted-foreground">{t.note}</span>
-              </div>
+          <ul className="mt-2 space-y-1.5">
+            {(result.confirmations_found ?? []).slice(0, 6).map((c, i) => (
+              <li key={i} className="flex gap-2 text-sm">
+                <span className="text-bull mt-0.5">✓</span>
+                <span>{c}</span>
+              </li>
             ))}
-          </div>
-        </div>
-      )}
-
-      {!!result.warnings?.length && (
-        <div className="border-t border-warn/30 bg-warn/5 p-4 sm:p-5">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">Warnings</div>
-          <ul className="mt-2 space-y-1 text-sm">
-            {result.warnings.map((w, i) => <li key={i}>⚠ {w}</li>)}
           </ul>
         </div>
       )}
 
-      {result.reasoning && (
+      {/* Details toggle — everything extra */}
+      <button
+        onClick={() => setShowDetails((x) => !x)}
+        className="flex w-full items-center justify-between p-5 text-left text-sm font-medium hover:bg-accent/40 sm:px-6"
+      >
+        <span>{showDetails ? "Hide" : "Show"} full breakdown</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${showDetails ? "rotate-180" : ""}`}>
+          <polyline points="6 9 12 15 18 9" />
+        </svg>
+      </button>
+
+      {showDetails && (
         <div className="border-t">
-          <button
-            onClick={() => setExpanded((x) => !x)}
-            className="flex w-full items-center justify-between p-5 text-left hover:bg-accent/40 sm:p-6"
-          >
-            <span className="font-semibold">AI Reasoning</span>
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              className={`transition-transform ${expanded ? "rotate-180" : ""}`}
-            >
-              <polyline points="6 9 12 15 18 9" />
-            </svg>
-          </button>
-          {expanded && (
-            <div className="prose prose-invert prose-sm max-w-none px-5 pb-6 sm:px-6">
-              <ReactMarkdown>{result.reasoning}</ReactMarkdown>
+          <div className="grid grid-cols-2 gap-4 p-5 sm:grid-cols-3 sm:p-6">
+            <Field label="Detected Pattern" value={result.detected_pattern} />
+            <Field label="Trend" value={result.trend} />
+            <Field label="Market Structure" value={result.market_structure} />
+            <Field label="HTF Bias" value={result.higher_timeframe_bias} />
+            <Field label="LTF Confirmation" value={result.lower_timeframe_confirmation} />
+            <Field label="Risk Rating" value={result.risk_rating} />
+            <Field label="Support" value={result.support} />
+            <Field label="Resistance" value={result.resistance} />
+            <Field label="Supply Zone" value={result.supply_zone} />
+            <Field label="Demand Zone" value={result.demand_zone} />
+            <Field label="Liquidity" value={result.liquidity} />
+            <Field label="Invalidation" value={result.invalidation_area} />
+            <Field label="Target Area" value={result.target_area} />
+          </div>
+
+          {!!result.confirmations_missing?.length && (
+            <div className="border-t p-5 sm:p-6">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Nice-to-have (not required)
+              </div>
+              <ul className="mt-2 space-y-1 text-sm text-muted-foreground">
+                {result.confirmations_missing.slice(0, 6).map((c, i) => (
+                  <li key={i} className="flex gap-2">
+                    <span className="mt-0.5">·</span>
+                    <span>{c}</span>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {!!result.timeframe_notes?.length && (
+            <div className="border-t p-5 sm:p-6">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Timeframe breakdown</div>
+              <div className="mt-2 space-y-2">
+                {result.timeframe_notes.map((t, i) => (
+                  <div key={i} className="flex gap-3 text-sm">
+                    <span className="mono w-16 shrink-0 rounded bg-accent px-1.5 py-0.5 text-center text-xs">{t.timeframe}</span>
+                    <span className="text-muted-foreground">{t.note}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {!!result.warnings?.length && (
+            <div className="border-t border-warn/30 bg-warn/5 p-4 sm:p-5">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">Warnings</div>
+              <ul className="mt-2 space-y-1 text-sm">
+                {result.warnings.map((w, i) => <li key={i}>⚠ {w}</li>)}
+              </ul>
+            </div>
+          )}
+
+          {result.reasoning && (
+            <div className="border-t">
+              <button
+                onClick={() => setShowReasoning((x) => !x)}
+                className="flex w-full items-center justify-between p-5 text-left hover:bg-accent/40 sm:p-6"
+              >
+                <span className="font-semibold">AI Reasoning</span>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${showReasoning ? "rotate-180" : ""}`}>
+                  <polyline points="6 9 12 15 18 9" />
+                </svg>
+              </button>
+              {showReasoning && (
+                <div className="prose prose-invert prose-sm max-w-none px-5 pb-6 sm:px-6">
+                  <ReactMarkdown>{result.reasoning}</ReactMarkdown>
+                </div>
+              )}
             </div>
           )}
         </div>

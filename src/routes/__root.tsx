@@ -78,18 +78,18 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "RFG Chart Scanner — AI Trading Chart Analysis" },
+      { title: "RFG AI — AI Trading Chart Analysis" },
       {
         name: "description",
         content:
-          "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis based only on your uploaded trading strategy documents.",
+          "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis grounded strictly in the RFG strategy library.",
       },
       { name: "author", content: "RFG" },
-      { property: "og:title", content: "RFG Chart Scanner" },
+      { property: "og:title", content: "RFG AI" },
       {
         property: "og:description",
         content:
-          "Professional AI chart scanner. Multi-timeframe analysis grounded strictly in your uploaded strategies.",
+          "Premium AI chart scanner. Multi-timeframe analysis, auto-detected pair, timeframe & trading style.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

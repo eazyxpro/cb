@@ -205,6 +205,22 @@ function LandingPage() {
         </div>
       </Section>
 
+      {/* Reviews */}
+      <ReviewsSection />
+
+      {/* Terms & Conditions */}
+      <Section title="Terms & Conditions" subtitle="The short version.">
+        <div className="mx-auto max-w-3xl space-y-3 text-sm text-muted-foreground leading-relaxed">
+          <p><strong className="text-foreground">1. Educational use only.</strong> RFG AI provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice, investment guidance, or a solicitation to trade.</p>
+          <p><strong className="text-foreground">2. Your risk, your decision.</strong> All trades and outcomes are your responsibility. Trading involves substantial risk of loss and is not suitable for every person.</p>
+          <p><strong className="text-foreground">3. Account approval.</strong> RFG AI is a private, invite-approved platform. The administrator may approve, reject, suspend, or remove accounts at any time.</p>
+          <p><strong className="text-foreground">4. No guarantees.</strong> Past setups, backtests, or example wins do not guarantee future results. Confidence scores are AI estimates, not certainties.</p>
+          <p><strong className="text-foreground">5. Strategy privacy.</strong> Internal strategy names and admin-uploaded material must not be shared, republished, or reverse-engineered.</p>
+          <p><strong className="text-foreground">6. Data.</strong> We store your scans and journal entries so you can review them later. You may request deletion at any time via the admin.</p>
+          <p className="text-xs">By creating an account you accept these terms in full.</p>
+        </div>
+      </Section>
+
       {/* Contact / Social */}
       <Section title="Follow &amp; Contact" subtitle="Stay updated on platform releases, giveaways, and trading education.">
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4 max-w-3xl mx-auto">
@@ -302,6 +318,143 @@ function PendingState() {
         Sign out
       </button>
     </div>
+  );
+}
+
+/* ---------------- Reviews ---------------- */
+
+interface Review {
+  id: string;
+  name: string;
+  avatar_url: string | null;
+  country_code: string | null;
+  comment: string;
+  created_at: string;
+}
+
+function flagEmoji(cc: string | null): string {
+  if (!cc || cc.length !== 2) return "🌍";
+  const A = 0x1f1e6;
+  const chars = cc.toUpperCase().split("").map((c) => A + (c.charCodeAt(0) - 65));
+  try {
+    return String.fromCodePoint(...chars);
+  } catch {
+    return "🌍";
+  }
+}
+
+function ReviewsSection() {
+  const [reviews, setReviews] = useState<Review[]>([]);
+  const [name, setName] = useState("");
+  const [avatarUrl, setAvatarUrl] = useState("");
+  const [comment, setComment] = useState("");
+  const [submitting, setSubmitting] = useState(false);
+  const [status, setStatus] = useState<string | null>(null);
+
+  useEffect(() => {
+    fetch("/api/reviews").then((r) => r.json()).then((d) => {
+      if (Array.isArray(d.reviews)) setReviews(d.reviews);
+    }).catch(() => { /* noop */ });
+  }, []);
+
+  const submit = async () => {
+    if (!name.trim() || !comment.trim()) return;
+    setSubmitting(true);
+    setStatus(null);
+    try {
+      const res = await fetch("/api/reviews", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          name: name.trim(),
+          avatar_url: avatarUrl.trim() || null,
+          comment: comment.trim(),
+        }),
+      });
+      if (!res.ok) {
+        setStatus(await res.text());
+      } else {
+        const d = await res.json();
+        setReviews((r) => [d.review, ...r]);
+        setName(""); setAvatarUrl(""); setComment("");
+        setStatus("Thanks — your review is live!");
+      }
+    } catch (e) {
+      setStatus((e as Error).message);
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <Section title="What Traders Say" subtitle="Real reviews from the community. Country auto-detected on submit.">
+      <div className="mx-auto max-w-4xl">
+        {reviews.length > 0 && (
+          <div className="grid gap-3 sm:grid-cols-2 mb-8">
+            {reviews.slice(0, 6).map((r) => (
+              <div key={r.id} className="glass rounded-xl p-4">
+                <div className="flex items-center gap-3">
+                  {r.avatar_url ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={r.avatar_url} alt={r.name} className="h-10 w-10 rounded-full border object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
+                  ) : (
+                    <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/15 text-primary font-semibold">
+                      {r.name[0]?.toUpperCase() ?? "?"}
+                    </div>
+                  )}
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2">
+                      <div className="truncate font-semibold text-sm">{r.name}</div>
+                      <span className="text-base leading-none" title={r.country_code ?? ""}>{flagEmoji(r.country_code)}</span>
+                    </div>
+                    <div className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</div>
+                  </div>
+                </div>
+                <p className="mt-3 text-sm text-muted-foreground leading-relaxed">"{r.comment}"</p>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="glass rounded-2xl p-5">
+          <div className="mb-3 text-sm font-semibold">Leave a review</div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <input
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              maxLength={40}
+              className="rounded-md border bg-background px-3 py-2 text-sm"
+            />
+            <input
+              value={avatarUrl}
+              onChange={(e) => setAvatarUrl(e.target.value)}
+              placeholder="Profile picture URL (optional)"
+              className="rounded-md border bg-background px-3 py-2 text-sm"
+            />
+          </div>
+          <textarea
+            value={comment}
+            onChange={(e) => setComment(e.target.value)}
+            placeholder="How has RFG AI helped you?"
+            maxLength={400}
+            rows={3}
+            className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
+          />
+          <div className="mt-3 flex items-center justify-between gap-3">
+            <div className="text-[11px] text-muted-foreground">Country is auto-detected. No images are stored on our servers — paste a link (e.g. from your social profile).</div>
+            <button
+              onClick={submit}
+              disabled={submitting || !name.trim() || !comment.trim()}
+              className="glow-primary rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+            >
+              {submitting ? "Posting…" : "Post review"}
+            </button>
+          </div>
+          {status && <div className="mt-2 text-xs text-muted-foreground">{status}</div>}
+        </div>
+      </div>
+    </Section>
   );
 }
 

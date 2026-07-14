@@ -30,7 +30,7 @@ interface Slot {
   mime: string;
 }
 
-const STORAGE_KEY = "rfg-scanner-state-v2";
+const STORAGE_KEY = "rfg-scanner-state-v3";
 
 function readFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -41,17 +41,8 @@ function readFile(file: File): Promise<string> {
   });
 }
 
-type TradingMode = "scalping" | "intraday" | "day" | "swing";
-const TRADING_MODES: { id: TradingMode; label: string }[] = [
-  { id: "scalping", label: "Scalping" },
-  { id: "intraday", label: "Intraday" },
-  { id: "day", label: "Day Trading" },
-  { id: "swing", label: "Swing" },
-];
-
 function ScannerPage() {
   const [slots, setSlots] = useState<Slot[]>([]);
-  const [tradingMode, setTradingMode] = useState<TradingMode>("scalping");
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AnalysisResult | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -66,11 +57,9 @@ function ScannerPage() {
         const saved = JSON.parse(raw) as {
           slots?: Slot[];
           result?: AnalysisResult | null;
-          tradingMode?: TradingMode;
         };
         if (saved.slots?.length) setSlots(saved.slots);
         if (saved.result) setResult(saved.result);
-        if (saved.tradingMode) setTradingMode(saved.tradingMode);
       }
     } catch {
       /* ignore */
@@ -82,11 +71,11 @@ function ScannerPage() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, tradingMode }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result }));
     } catch {
       /* quota — ignore */
     }
-  }, [slots, result, tradingMode, hydrated]);
+  }, [slots, result, hydrated]);
 
   const onDrop = useCallback(
     async (files: File[]) => {
@@ -126,7 +115,7 @@ function ScannerPage() {
         headers: { "content-type": "application/json", ...auth },
         body: JSON.stringify({
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
-          tradingMode,
+          tradingMode: "auto",
         }),
       });
       if (!res.ok) {
@@ -155,67 +144,51 @@ function ScannerPage() {
 
   return (
     <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
-      <section className="mb-10 text-center">
+      {/* Premium hero — 3D depth via layered gradients + glow */}
+      <section className="relative mb-10 text-center">
+        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-[50%] bg-primary/20 blur-3xl" />
         <motion.div
           initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          className="inline-flex items-center gap-2 rounded-full border bg-surface/60 px-3 py-1 text-xs text-muted-foreground"
+          className="inline-flex items-center gap-2 rounded-full border bg-surface/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur"
         >
           <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-          Scalping-tuned · Any pair · Any symbol
+          Auto-detects pair · timeframe · trading mode
         </motion.div>
         <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-          Drop a chart. We do the rest.
+          Drop a chart.<br className="sm:hidden" />
+          <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent"> We do the rest.</span>
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          The scanner auto-detects the pair and timeframe from your screenshot and analyses it strictly through your uploaded strategy. Works on any tradable symbol.
+          Upload any chart screenshot. RFG AI auto-detects the pair, timeframe and best trading style, then returns a clean plan built strictly from your strategy library.
         </p>
       </section>
 
       <div className="mx-auto max-w-5xl space-y-6">
-        <div className="glass rounded-2xl p-4 sm:p-5">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Trading Mode</div>
-              <div className="mt-0.5 text-xs text-muted-foreground">The AI tailors timeframe interpretation to this mode.</div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {TRADING_MODES.map((m) => (
-                <button
-                  key={m.id}
-                  onClick={() => setTradingMode(m.id)}
-                  className={`rounded-md border px-3 py-1.5 text-sm font-medium transition-colors ${
-                    tradingMode === m.id
-                      ? "border-primary bg-primary/15 text-primary"
-                      : "border-border text-muted-foreground hover:text-foreground hover:bg-accent"
-                  }`}
-                >
-                  {m.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-
+        {/* 3D dropzone */}
         <div
           {...getRootProps()}
-          className={`glass rounded-2xl border-2 border-dashed p-8 text-center transition-all ${
-            isDragActive ? "border-primary bg-primary/5" : "border-border"
-          } ${slots.length === 0 ? "cursor-pointer" : ""}`}
+          className={`group relative overflow-hidden rounded-3xl border p-10 text-center transition-all
+            ${isDragActive
+              ? "border-primary/60 bg-primary/5 shadow-[0_20px_60px_-15px_rgba(0,200,120,0.35)] scale-[1.01]"
+              : "border-border bg-gradient-to-b from-surface/80 to-surface/30 shadow-[0_20px_50px_-25px_rgba(0,0,0,0.6)] hover:shadow-[0_30px_70px_-25px_rgba(0,200,120,0.25)] hover:border-primary/40"}
+            ${slots.length === 0 ? "cursor-pointer" : ""}
+          `}
         >
+          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_50%)]" />
           <input {...getInputProps()} />
-          <div className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-primary/10 text-primary">
-            <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+          <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/60 text-primary-foreground shadow-lg shadow-primary/30 ring-1 ring-primary/40 transition-transform group-hover:scale-105">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
           </div>
-          <p className="mt-3 font-medium">
+          <p className="relative mt-4 text-base font-semibold">
             {slots.length === 0
               ? isDragActive
                 ? "Drop your chart screenshot"
-                : "Drop chart screenshot or tap to browse"
+                : "Tap or drop chart screenshot(s)"
               : `${slots.length} of 10 chart${slots.length === 1 ? "" : "s"} loaded`}
           </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            Pair &amp; timeframe are auto-detected from the image.
+          <p className="relative mt-1 text-xs text-muted-foreground">
+            Pair, timeframe & trading style are detected automatically.
           </p>
         </div>
 
