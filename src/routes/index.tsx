@@ -48,6 +48,7 @@ function ScannerPage() {
   const [error, setError] = useState<string | null>(null);
   const [hydrated, setHydrated] = useState(false);
   const [zoomSrc, setZoomSrc] = useState<string | null>(null);
+  const [priorAnalysisId, setPriorAnalysisId] = useState<string | null>(null);
 
   // Restore where the user left off
   useEffect(() => {
