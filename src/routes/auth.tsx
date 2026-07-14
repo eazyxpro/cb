@@ -4,6 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { lovable } from "@/integrations/lovable";
 
 export const Route = createFileRoute("/auth")({
+  ssr: false,
   head: () => ({
     meta: [
       { title: "Sign in — RFG Chart Scanner" },
@@ -194,7 +195,7 @@ function AuthPage() {
           </div>
 
           <p className="mt-3 text-center text-[11px] text-muted-foreground">
-            New accounts are reviewed manually by the admin before access is granted.
+            Sign in with Google or your email to access the AI scanner.
           </p>
         </div>
       </div>
