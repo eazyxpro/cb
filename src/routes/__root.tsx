@@ -78,14 +78,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "RFG AI — AI Trading Chart Analysis" },
+      { title: "RFG AI Chart Scanner — AI Trading Chart Analysis" },
       {
         name: "description",
         content:
           "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis grounded strictly in the RFG strategy library.",
       },
       { name: "author", content: "RFG" },
-      { property: "og:title", content: "RFG AI" },
+      { property: "og:title", content: "RFG AI Chart Scanner" },
       {
         property: "og:description",
         content:
@@ -177,8 +177,8 @@ function TopBar() {
     <header className="sticky top-0 z-40 glass border-b">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link to="/" className="flex items-center gap-2 font-display font-bold text-lg">
-          <img src={logoAsset.url} alt="RFG AI" className="h-9 w-9 rounded-md object-contain" />
-          <span className="hidden sm:inline">RFG <span className="text-primary">AI</span></span>
+          <img src={logoAsset.url} alt="RFG AI Chart Scanner" className="h-9 w-9 rounded-md object-contain" />
+          <span className="hidden sm:inline"><span className="text-primary">RFG AI</span> Chart Scanner</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {email ? (
@@ -304,7 +304,7 @@ function RootComponent() {
               </a>
             ))}
           </div>
-          <div>RFG AI · Grounded strictly in uploaded strategies. Not financial advice.</div>
+          <div>RFG AI Chart Scanner · Grounded strictly in uploaded strategies. Not financial advice.</div>
           <div className="mt-1">© {new Date().getFullYear()} Rich Forever Global</div>
         </div>
       </footer>

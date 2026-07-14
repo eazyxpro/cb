@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Set new password — RFG AI" },
+      { title: "Set new password — RFG AI Chart Scanner" },
       { name: "robots", content: "noindex" },
     ],
   }),

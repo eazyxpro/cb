@@ -99,6 +99,31 @@ export const Route = createFileRoute("/api/history")({
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ ok: true });
       },
+      DELETE: async ({ request }) => {
+        let userId: string;
+        try {
+          ({ userId } = await authenticate(request));
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+        const url = new URL(request.url);
+        const id = url.searchParams.get("id");
+        const all = url.searchParams.get("all");
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        if (all === "1") {
+          const { error } = await supabaseAdmin.from("analyses").delete().eq("user_id", userId);
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ ok: true });
+        }
+        if (!id) return new Response("id required", { status: 400 });
+        const { error } = await supabaseAdmin
+          .from("analyses")
+          .delete()
+          .eq("id", id)
+          .eq("user_id", userId);
+        if (error) return new Response(error.message, { status: 500 });
+        return Response.json({ ok: true });
+      },
     },
   },
 });

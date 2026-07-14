@@ -5,7 +5,7 @@ import { authHeaders } from "@/components/AuthGate";
 export const Route = createFileRoute("/_authenticated/history")({
   head: () => ({
     meta: [
-      { title: "Trading Journal — RFG AI" },
+      { title: "Trading Journal — RFG AI Chart Scanner" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -44,7 +44,7 @@ function HistoryPage() {
   const [loading, setLoading] = useState(true);
   const [q, setQ] = useState("");
   const [filter, setFilter] = useState<"all" | "buy" | "sell" | "wait">("all");
-  const [mode, setMode] = useState<"all" | "scalping" | "intraday" | "day" | "swing">("all");
+  const [mode, setMode] = useState<"all" | "scalping" | "day" | "swing">("all");
   const [outcomeFilter, setOutcomeFilter] = useState<"all" | "win" | "loss" | "open" | "unmarked">("all");
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
@@ -74,6 +74,20 @@ function HistoryPage() {
     if (res.ok) {
       setItems((prev) => prev.map((a) => (a.id === id ? { ...a, ...changes } : a)));
     }
+  };
+
+  const remove = async (id: string) => {
+    if (!confirm("Delete this entry? This cannot be undone.")) return;
+    const auth = await authHeaders();
+    const res = await fetch(`/api/history?id=${encodeURIComponent(id)}`, { method: "DELETE", headers: auth });
+    if (res.ok) setItems((prev) => prev.filter((a) => a.id !== id));
+  };
+
+  const clearAll = async () => {
+    if (!confirm("Clear ALL journal entries? This cannot be undone.")) return;
+    const auth = await authHeaders();
+    const res = await fetch(`/api/history?all=1`, { method: "DELETE", headers: auth });
+    if (res.ok) setItems([]);
   };
 
   const filtered = useMemo(() => {
@@ -115,6 +129,11 @@ function HistoryPage() {
 
   return (
     <main className="mx-auto max-w-6xl px-4 py-6 sm:px-6 sm:py-12">
+      <div className="mb-4">
+        <Link to="/" className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-primary">
+          <span aria-hidden>←</span> Back
+        </Link>
+      </div>
       <div className="mb-6 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold">Trading Journal</h1>
@@ -122,7 +141,14 @@ function HistoryPage() {
             Every scan you've saved. Mark outcomes to track your real edge.
           </p>
         </div>
-        <Link to="/" className="rounded-md border px-3 py-1.5 text-xs hover:bg-accent">New scan</Link>
+        <div className="flex items-center gap-2">
+          <Link to="/" className="rounded-md border px-3 py-1.5 text-xs hover:bg-accent">New scan</Link>
+          {items.length > 0 && (
+            <button onClick={clearAll} className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-1.5 text-xs text-destructive hover:bg-destructive/20">
+              Clear journal
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Stats */}
@@ -163,7 +189,7 @@ function HistoryPage() {
         <select value={mode} onChange={(e) => setMode(e.target.value as typeof mode)} className="rounded-md border bg-background px-2 py-1.5 text-sm">
           <option value="all">All modes</option>
           <option value="scalping">Scalping</option>
-          <option value="intraday">Intraday</option>
+          
           <option value="day">Day</option>
           <option value="swing">Swing</option>
         </select>
@@ -211,6 +237,13 @@ function HistoryPage() {
                       className="rounded-md border px-2 py-1 text-xs hover:bg-accent"
                     >
                       {expanded ? "Close" : "Log outcome"}
+                    </button>
+                    <button
+                      onClick={() => void remove(a.id)}
+                      className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive hover:bg-destructive/20"
+                      aria-label="Delete entry"
+                    >
+                      Delete
                     </button>
                   </div>
                 </div>

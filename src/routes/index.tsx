@@ -160,7 +160,7 @@ function ScannerPage() {
           <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent"> We do the rest.</span>
         </h1>
         <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Upload any chart screenshot. RFG AI auto-detects the pair, timeframe and best trading style, then returns a clean plan built strictly from your strategy library.
+          Upload any chart screenshot. RFG AI Chart Scanner auto-detects the pair, timeframe and best trading style, then returns a clean plan built strictly from your strategy library.
         </p>
       </section>
 

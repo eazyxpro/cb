@@ -28,7 +28,7 @@ import { authHeaders } from "@/components/AuthGate";
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
   head: () => ({
     meta: [
-      { title: "RFG Control — RFG AI" },
+      { title: "RFG Control — RFG AI Chart Scanner" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -316,7 +316,7 @@ function AdminPage() {
             </button>
             <div>
               <h1 className="text-lg font-bold">{NAV.find((n) => n.id === section)?.label ?? "Dashboard"}</h1>
-              <p className="text-xs text-muted-foreground">RFG AI admin console</p>
+              <p className="text-xs text-muted-foreground">RFG AI Chart Scanner admin console</p>
             </div>
           </div>
           <div className="rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] text-primary">Super Admin</div>
@@ -395,9 +395,9 @@ function AdminPage() {
           )}
           {section === "about" && (
             <div className="glass rounded-xl p-6 max-w-3xl">
-              <h2 className="text-xl font-bold mb-2">About RFG AI</h2>
+              <h2 className="text-xl font-bold mb-2">About RFG AI Chart Scanner</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                RFG AI is a premium trading assistant that analyzes uploaded chart screenshots against the administrator's proprietary strategy library. It saves traders hours of screen time by delivering a structured plan — entry, stop, targets, and the confluences behind them — using only the rules you've uploaded.
+                RFG AI Chart Scanner is a premium trading assistant that analyzes uploaded chart screenshots against the administrator's proprietary strategy library. It saves traders hours of screen time by delivering a structured plan — entry, stop, targets, and the confluences behind them — using only the rules you've uploaded.
               </p>
             </div>
           )}
@@ -405,7 +405,7 @@ function AdminPage() {
             <div className="glass rounded-xl p-6 max-w-3xl prose prose-invert prose-sm">
               <h2 className="text-xl font-bold mb-2">Terms & Conditions</h2>
               <p className="text-sm text-muted-foreground">
-                RFG AI provides educational trading analysis. Signals are generated from the administrator's uploaded strategies and are not financial advice. Users trade at their own risk. By using the platform you agree not to redistribute strategy content or reverse-engineer the analysis engine.
+                RFG AI Chart Scanner provides educational trading analysis. Signals are generated from the administrator's uploaded strategies and are not financial advice. Users trade at their own risk. By using the platform you agree not to redistribute strategy content or reverse-engineer the analysis engine.
               </p>
             </div>
           )}
@@ -560,7 +560,7 @@ function ComingSoon({ title, note, action }: { title: string; note: string; acti
       <h2 className="text-lg font-bold">{title}</h2>
       <p className="mt-2 text-sm text-muted-foreground">{note}</p>
       <div className="mt-4 inline-block rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] uppercase tracking-widest text-primary">
-        Coming Soon
+        In Development
       </div>
       {action && (
         <div className="mt-5">
