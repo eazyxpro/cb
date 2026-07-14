@@ -20,6 +20,19 @@ export interface WaitExplanation {
   which_timeframe: string;
 }
 
+export interface PatternValidation {
+  name?: string;
+  valid?: boolean;
+  complete?: boolean;
+  price_inside?: boolean;
+  breakout?: boolean;
+  breakout_confirmed?: boolean;
+  retested?: boolean;
+  agrees_with_strategies?: boolean;
+  tradable?: boolean;
+  notes?: string;
+}
+
 export interface AnalysisResult {
   pair: string | null;
   detected_timeframe: string | null;
@@ -27,12 +40,18 @@ export interface AnalysisResult {
   verdict: string;
   confidence: string;
   confidence_score: number | null;
+  trade_grade?: "A_PLUS" | "A" | "B" | "C" | "D" | null;
   matched_strategy_name: string | null;
   matched_strategy_id: string | null;
+  matched_strategy_ids?: string[] | null;
   why_this_strategy: string | null;
   detected_pattern: string | null;
+  pattern_validation?: PatternValidation | null;
+  candlestick_patterns?: string[] | null;
   higher_timeframe_bias: string | null;
   lower_timeframe_confirmation: string | null;
+  htf_ladder?: Array<{ timeframe: string; bias: string; note?: string }> | null;
+  overall_bias?: string | null;
   trend: string | null;
   market_structure: string | null;
   support: string | null;
@@ -52,6 +71,22 @@ export interface AnalysisResult {
   requested_timeframes?: string[] | null;
   reasoning: string | null;
   warnings: string[] | null;
+}
+
+const GRADE_META: Record<string, { stars: string; label: string; tone: string }> = {
+  A_PLUS: { stars: "★★★★★", label: "A+ Elite Setup", tone: "text-bull border-bull/40 bg-bull/10" },
+  A: { stars: "★★★★", label: "A Setup", tone: "text-bull border-bull/30 bg-bull/5" },
+  B: { stars: "★★★", label: "B Setup", tone: "text-primary border-primary/30 bg-primary/10" },
+  C: { stars: "★★", label: "C Setup", tone: "text-warn border-warn/30 bg-warn/10" },
+  D: { stars: "★", label: "D Setup", tone: "text-muted-foreground border-border bg-muted" },
+};
+
+function biasTone(bias: string | undefined) {
+  const b = (bias || "").toLowerCase();
+  if (b.includes("bull")) return "text-bull";
+  if (b.includes("bear")) return "text-bear";
+  if (b.includes("mixed") || b.includes("range")) return "text-warn";
+  return "text-muted-foreground";
 }
 
 type Tone = "bull" | "bear" | "warn" | "muted";
@@ -184,6 +219,18 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             <div className={`mt-3 inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xl font-bold tracking-wide shadow-lg ${toneClasses(meta.tone)}`}>
               {meta.label}
             </div>
+            {result.trade_grade && GRADE_META[result.trade_grade] && (
+              <div className={`mt-2 inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-xs font-semibold ${GRADE_META[result.trade_grade].tone}`}>
+                <span className="tracking-widest">{GRADE_META[result.trade_grade].stars}</span>
+                <span>{GRADE_META[result.trade_grade].label}</span>
+              </div>
+            )}
+            {result.overall_bias && (
+              <div className="mt-2 text-[11px]">
+                <span className="text-muted-foreground">Overall Bias: </span>
+                <span className={`font-semibold ${biasTone(result.overall_bias)}`}>{result.overall_bias}</span>
+              </div>
+            )}
           </div>
 
           <div className="min-w-[180px]">
@@ -238,20 +285,41 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         </div>
       )}
 
-      {/* Confluences found — compact list */}
+      {/* HTF Bias Ladder */}
+      {!!result.htf_ladder?.length && (
+        <div className="border-b p-5 sm:p-6">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Higher Timeframe Bias</div>
+          <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
+            {result.htf_ladder.map((t, i) => (
+              <div key={i} className="flex items-center gap-2 text-sm">
+                <span className="mono w-16 shrink-0 rounded bg-accent px-1.5 py-0.5 text-center text-xs uppercase">{t.timeframe}</span>
+                <span className={`font-semibold ${biasTone(t.bias)}`}>{t.bias}</span>
+                {t.note && <span className="text-xs text-muted-foreground truncate">— {t.note}</span>}
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Confluences found — top 5 + rest counter */}
       {foundCount > 0 && (
         <div className="border-b p-5 sm:p-6">
           <div className="text-[10px] font-semibold uppercase tracking-wider text-bull">
             Confluences found · {foundCount}
           </div>
           <ul className="mt-2 space-y-1.5">
-            {(result.confirmations_found ?? []).slice(0, 6).map((c, i) => (
+            {(result.confirmations_found ?? []).slice(0, 5).map((c, i) => (
               <li key={i} className="flex gap-2 text-sm">
                 <span className="text-bull mt-0.5">✓</span>
                 <span>{c}</span>
               </li>
             ))}
           </ul>
+          {foundCount > 5 && (
+            <div className="mt-2 text-xs font-medium text-primary">
+              +{foundCount - 5} additional confirmations found
+            </div>
+          )}
         </div>
       )}
 
@@ -282,7 +350,38 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             <Field label="Liquidity" value={result.liquidity} />
             <Field label="Invalidation" value={result.invalidation_area} />
             <Field label="Target Area" value={result.target_area} />
+            {!!result.candlestick_patterns?.length && (
+              <Field label="Candlestick Patterns" value={result.candlestick_patterns.join(", ")} />
+            )}
           </div>
+
+          {result.pattern_validation && (
+            <div className="border-t p-5 sm:p-6">
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Pattern Validation {result.pattern_validation.name ? `· ${result.pattern_validation.name}` : ""}
+              </div>
+              <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
+                {[
+                  ["Valid", result.pattern_validation.valid],
+                  ["Complete", result.pattern_validation.complete],
+                  ["Price inside", result.pattern_validation.price_inside],
+                  ["Breakout", result.pattern_validation.breakout],
+                  ["Breakout confirmed", result.pattern_validation.breakout_confirmed],
+                  ["Retested", result.pattern_validation.retested],
+                  ["Agrees w/ strategies", result.pattern_validation.agrees_with_strategies],
+                  ["Tradable", result.pattern_validation.tradable],
+                ].map(([label, val]) => (
+                  <div key={label as string} className="flex items-center gap-2">
+                    <span className={val ? "text-bull" : "text-muted-foreground"}>{val ? "✓" : "·"}</span>
+                    <span className="text-muted-foreground">{label as string}</span>
+                  </div>
+                ))}
+              </div>
+              {result.pattern_validation.notes && (
+                <p className="mt-2 text-sm text-muted-foreground">{result.pattern_validation.notes}</p>
+              )}
+            </div>
+          )}
 
           {!!result.confirmations_missing?.length && (
             <div className="border-t p-5 sm:p-6">
