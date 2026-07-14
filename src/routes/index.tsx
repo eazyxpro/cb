@@ -224,68 +224,97 @@ function ScannerPage() {
 
         {slots.length > 0 && (
           <>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
-              <AnimatePresence>
-                {slots.map((s) => (
-                  <motion.div
-                    key={s.id}
-                    layout
-                    initial={{ opacity: 0, scale: 0.9 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    exit={{ opacity: 0, scale: 0.9 }}
-                    className="group relative overflow-hidden rounded-xl border bg-surface"
-                  >
-                    <img
-                      src={s.dataUrl}
-                      alt="chart"
-                      onClick={() => setZoomSrc(s.dataUrl)}
-                      className="aspect-video w-full cursor-zoom-in object-cover"
-                    />
-                    <button
-                      onClick={() => removeSlot(s.id)}
-                      className="absolute right-2 top-2 rounded-full bg-background/80 p-1 text-foreground opacity-0 backdrop-blur transition-opacity group-hover:opacity-100"
-                      aria-label="Remove"
-                    >
-                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
-                    </button>
-                  </motion.div>
-                ))}
-              </AnimatePresence>
-              {slots.length < 10 && (
+            {/* Main hero preview — always shows one big picture (the last/entry TF) */}
+            <div className="glass overflow-hidden rounded-3xl">
+              <div className="flex items-center justify-between px-4 pt-3 text-[11px] uppercase tracking-widest text-muted-foreground">
+                <span>Entry chart preview</span>
+                <span>{slots.length} chart{slots.length === 1 ? "" : "s"} uploaded</span>
+              </div>
+              <div className="relative">
+                <img
+                  src={slots[slots.length - 1].dataUrl}
+                  alt="entry chart"
+                  onClick={() => setZoomSrc(slots[slots.length - 1].dataUrl)}
+                  className="w-full max-h-[70vh] cursor-zoom-in bg-black object-contain"
+                />
                 <button
-                  onClick={() => {
-                    const input = document.createElement("input");
-                    input.type = "file";
-                    input.accept = "image/*";
-                    input.multiple = true;
-                    input.onchange = () => {
-                      if (input.files) onDrop(Array.from(input.files));
-                    };
-                    input.click();
-                  }}
-                  className="flex aspect-video flex-col items-center justify-center rounded-xl border-2 border-dashed text-muted-foreground hover:text-foreground hover:border-primary transition-colors"
+                  onClick={() => removeSlot(slots[slots.length - 1].id)}
+                  aria-label="Remove"
+                  className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur hover:bg-black/80"
                 >
-                  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
-                  <span className="mt-1 text-xs">Add another timeframe</span>
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
                 </button>
-              )}
+              </div>
             </div>
 
+            {/* Thumbnail strip for additional timeframes */}
+            {slots.length > 1 && (
+              <div className="flex gap-2 overflow-x-auto pb-1">
+                <AnimatePresence>
+                  {slots.slice(0, -1).map((s) => (
+                    <motion.div
+                      key={s.id}
+                      layout
+                      initial={{ opacity: 0, scale: 0.9 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      exit={{ opacity: 0, scale: 0.9 }}
+                      className="relative shrink-0 overflow-hidden rounded-xl border bg-surface"
+                    >
+                      <img
+                        src={s.dataUrl}
+                        alt="chart"
+                        onClick={() => setZoomSrc(s.dataUrl)}
+                        className="h-20 w-28 cursor-zoom-in object-cover"
+                      />
+                      <button
+                        onClick={() => removeSlot(s.id)}
+                        aria-label="Remove"
+                        className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/70 text-white"
+                      >
+                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                      </button>
+                    </motion.div>
+                  ))}
+                </AnimatePresence>
+                {slots.length < 10 && (
+                  <button
+                    onClick={() => {
+                      const input = document.createElement("input");
+                      input.type = "file";
+                      input.accept = "image/*";
+                      input.multiple = true;
+                      input.onchange = () => { if (input.files) onDrop(Array.from(input.files)); };
+                      input.click();
+                    }}
+                    className="grid h-20 w-28 shrink-0 place-items-center rounded-xl border-2 border-dashed text-muted-foreground hover:text-primary hover:border-primary"
+                    aria-label="Add another timeframe"
+                  >
+                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                  </button>
+                )}
+              </div>
+            )}
+
             <div className="glass rounded-2xl p-4 sm:p-5">
-              <div className="flex flex-wrap justify-end gap-2">
-                <button
-                  onClick={reset}
-                  className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
-                >
-                  Reset
-                </button>
-                <button
-                  onClick={analyze}
-                  disabled={loading}
-                  className="glow-primary rounded-md bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
-                >
-                  {loading ? "Analyzing…" : "Analyze Chart"}
-                </button>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <p className="text-xs text-muted-foreground">
+                  Multiple timeframes improve confluence — the AI displays the entry TF and reads all of them.
+                </p>
+                <div className="flex gap-2">
+                  <button
+                    onClick={reset}
+                    className="rounded-md border px-4 py-2 text-sm font-medium hover:bg-accent"
+                  >
+                    Reset
+                  </button>
+                  <button
+                    onClick={analyze}
+                    disabled={loading}
+                    className="glow-primary rounded-md bg-primary px-6 py-2 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 disabled:opacity-50"
+                  >
+                    {loading ? "Analyzing…" : "Analyze Chart"}
+                  </button>
+                </div>
               </div>
             </div>
           </>
