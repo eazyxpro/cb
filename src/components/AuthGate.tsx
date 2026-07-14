@@ -339,21 +339,25 @@ function PendingState() {
         <p className="mt-2 text-center text-sm text-muted-foreground">
           Follow <span className="font-semibold text-foreground">@richforeverglobal</span> for platform updates, trading education, and future giveaways — including extra free scans for followers.
         </p>
-        <div className="mt-4 grid gap-2 sm:grid-cols-2">
+        <div className="mt-4 flex flex-wrap justify-center gap-3">
           {SOCIALS.map((s) => {
             const Icon = s.icon;
             return (
-              <a key={s.name} href={s.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-lg border bg-background px-3 py-2.5 hover:border-primary/50 transition">
-                <div className="grid h-9 w-9 place-items-center rounded-md bg-primary/10 text-primary"><Icon className="h-4 w-4" /></div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] text-muted-foreground">{s.name}</div>
-                  <div className="truncate text-sm font-semibold">@richforeverglobal</div>
-                </div>
-                <div className="text-[10px] uppercase tracking-widest text-primary">{s.label}</div>
+              <a
+                key={s.name}
+                href={s.url}
+                target="_blank"
+                rel="noreferrer"
+                aria-label={`${s.label} on ${s.name}`}
+                title={`${s.label} on ${s.name}`}
+                className="grid h-11 w-11 place-items-center rounded-full border bg-background text-primary hover:border-primary/60 hover:bg-primary/10 transition"
+              >
+                <Icon className="h-5 w-5" />
               </a>
             );
           })}
         </div>
+
       </div>
 
       <button onClick={handleSignOut} className="mt-6 rounded-md border px-4 py-2 text-sm hover:bg-accent">
