@@ -67,7 +67,7 @@ function AdminPage() {
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const loadStrategies = useCallback(async () => {
-    const res = await fetch("/api/strategies");
+    const res = await apiFetch("/api/strategies");
     if (res.ok) {
       const data = await res.json();
       setStrategies(data.strategies ?? []);
@@ -75,7 +75,7 @@ function AdminPage() {
   }, []);
 
   const loadDocs = useCallback(async (strategyId: string) => {
-    const res = await fetch(`/api/documents?strategyId=${strategyId}`);
+    const res = await apiFetch(`/api/documents?strategyId=${strategyId}`);
     if (res.ok) {
       const data = await res.json();
       setDocsByStrategy((p) => ({ ...p, [strategyId]: data.documents ?? [] }));
@@ -83,7 +83,7 @@ function AdminPage() {
   }, []);
 
   const loadHistory = useCallback(async () => {
-    const res = await fetch("/api/history");
+    const res = await apiFetch("/api/history");
     if (res.ok) {
       const data = await res.json();
       setAnalyses(data.analyses ?? []);
@@ -163,7 +163,7 @@ function AdminPage() {
                           type="checkbox"
                           checked={s.enabled}
                           onChange={async (e) => {
-                            await fetch("/api/strategies", {
+                            await apiFetch("/api/strategies", {
                               method: "PATCH",
                               headers: { "content-type": "application/json" },
                               body: JSON.stringify({ id: s.id, enabled: e.target.checked }),
@@ -187,7 +187,7 @@ function AdminPage() {
                       <button
                         onClick={async () => {
                           if (!confirm(`Delete "${s.name}" and all its documents?`)) return;
-                          await fetch("/api/strategies", {
+                          await apiFetch("/api/strategies", {
                             method: "DELETE",
                             headers: { "content-type": "application/json" },
                             body: JSON.stringify({ id: s.id }),
@@ -264,7 +264,7 @@ function NewStrategyForm({ onCreated }: { onCreated: () => void }) {
         e.preventDefault();
         if (!name.trim()) return;
         setBusy(true);
-        await fetch("/api/strategies", {
+        await apiFetch("/api/strategies", {
           method: "POST",
           headers: { "content-type": "application/json" },
           body: JSON.stringify({ name, category, description }),
@@ -357,7 +357,7 @@ function DocsPanel({
         }
         form.set("file", file);
       }
-      const res = await fetch("/api/documents", { method: "POST", body: form });
+      const res = await apiFetch("/api/documents", { method: "POST", body: form });
       if (!res.ok) {
         setError(await res.text());
       } else {
@@ -437,7 +437,7 @@ function DocsPanel({
             <button
               onClick={async () => {
                 if (!confirm("Delete this document?")) return;
-                await fetch("/api/documents", {
+                await apiFetch("/api/documents", {
                   method: "DELETE",
                   headers: { "content-type": "application/json" },
                   body: JSON.stringify({ id: d.id }),
