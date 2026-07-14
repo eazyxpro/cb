@@ -246,6 +246,14 @@ function HistoryPage() {
                       {expanded ? "Close" : "Log outcome"}
                     </button>
                     <button
+                      onClick={() => continueAnalysis(a.id)}
+                      className="rounded-md border border-primary/40 bg-primary/10 px-2 py-1 text-xs font-medium text-primary hover:bg-primary/20"
+                      aria-label="Continue this analysis with new screenshots"
+                      title="Continue with new screenshots"
+                    >
+                      Continue
+                    </button>
+                    <button
                       onClick={() => void remove(a.id)}
                       className="rounded-md border border-destructive/40 bg-destructive/10 px-2 py-1 text-xs text-destructive hover:bg-destructive/20"
                       aria-label="Delete entry"
