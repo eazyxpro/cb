@@ -316,6 +316,7 @@ function ScannerPage() {
 
         {result && <AnalysisCard result={result} />}
       </div>
+      <ImageLightbox src={zoomSrc} onClose={() => setZoomSrc(null)} />
     </main>
   );
 }
