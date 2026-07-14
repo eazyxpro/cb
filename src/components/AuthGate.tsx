@@ -108,10 +108,10 @@ function LandingPage() {
           </div>
           <h1 className="mt-5 text-4xl font-bold tracking-tight sm:text-6xl">
             Stop watching charts.<br />
-            <span className="text-primary">Let RFG AI read them for you.</span>
+            <span className="text-primary">Let RFG AI Chart Scanner read them for you.</span>
           </h1>
           <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Upload chart screenshots. RFG AI analyses them against the administrator's proprietary strategy library and returns a clear trading plan — entry, stop, targets, and the confluences behind them. Simple enough for beginners, powerful enough for pros.
+            Upload chart screenshots. RFG AI Chart Scanner analyses them against the administrator's proprietary strategy library and returns a clear trading plan — entry, stop, targets, and the confluences behind them. Simple enough for beginners, powerful enough for pros.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/auth" className="glow-primary rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground">
@@ -125,9 +125,9 @@ function LandingPage() {
       </section>
 
       {/* About */}
-      <Section title="About RFG AI" subtitle="What it is, in one paragraph.">
+      <Section title="About RFG AI Chart Scanner" subtitle="What it is, in one paragraph.">
         <p className="text-sm text-muted-foreground sm:text-base leading-relaxed max-w-3xl mx-auto text-center">
-          RFG AI is a premium trading assistant that turns hours of chart-watching into seconds of clear analysis. Instead of guessing, you drop a screenshot and the AI applies the administrator's uploaded strategy rules to produce a structured, confluence-based trading plan. Every signal is grounded strictly in the strategies we've trained the AI on — never generic AI opinions.
+          RFG AI Chart Scanner is a premium trading assistant that turns hours of chart-watching into seconds of clear analysis. Instead of guessing, you drop a screenshot and the AI applies the administrator's uploaded strategy rules to produce a structured, confluence-based trading plan. Every signal is grounded strictly in the strategies we've trained the AI on — never generic AI opinions.
         </p>
       </Section>
 
@@ -172,7 +172,7 @@ function LandingPage() {
       </Section>
 
       {/* Why */}
-      <Section title="Why Choose RFG AI" subtitle="Built to save traders time — without cutting corners.">
+      <Section title="Why Choose RFG AI Chart Scanner" subtitle="Built to save traders time — without cutting corners.">
         <div className="grid gap-3 sm:grid-cols-2 max-w-4xl mx-auto">
           {[
             "No more staring at charts for hours waiting for a setup.",
@@ -194,11 +194,11 @@ function LandingPage() {
       <Section title="Frequently Asked Questions">
         <div className="max-w-3xl mx-auto space-y-2">
           {[
-            { q: "Do I need trading experience to use RFG AI?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can use the confluence breakdown for deeper insight." },
+            { q: "Do I need trading experience to use RFG AI Chart Scanner?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can use the confluence breakdown for deeper insight." },
             { q: "What markets does it support?", a: "Forex, Gold, Indices, Crypto, and Stocks. Anything with a chart screenshot works." },
             { q: "Where does the AI's knowledge come from?", a: "Strictly from strategy documents, notes and examples uploaded by the administrator. It never invents rules." },
-            { q: "Why do I need to be approved?", a: "RFG AI is a private community platform. Every new member is reviewed by the admin to keep the room clean." },
-            { q: "Is this financial advice?", a: "No. RFG AI provides educational analysis. All trading decisions and risk are yours." },
+            { q: "Why do I need to be approved?", a: "RFG AI Chart Scanner is a private community platform. Every new member is reviewed by the admin to keep the room clean." },
+            { q: "Is this financial advice?", a: "No. RFG AI Chart Scanner provides educational analysis. All trading decisions and risk are yours." },
           ].map((f, i) => (
             <FaqItem key={i} q={f.q} a={f.a} />
           ))}
@@ -211,9 +211,9 @@ function LandingPage() {
       {/* Terms & Conditions */}
       <Section title="Terms & Conditions" subtitle="The short version.">
         <div className="mx-auto max-w-3xl space-y-3 text-sm text-muted-foreground leading-relaxed">
-          <p><strong className="text-foreground">1. Educational use only.</strong> RFG AI provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice, investment guidance, or a solicitation to trade.</p>
+          <p><strong className="text-foreground">1. Educational use only.</strong> RFG AI Chart Scanner provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice, investment guidance, or a solicitation to trade.</p>
           <p><strong className="text-foreground">2. Your risk, your decision.</strong> All trades and outcomes are your responsibility. Trading involves substantial risk of loss and is not suitable for every person.</p>
-          <p><strong className="text-foreground">3. Account approval.</strong> RFG AI is a private, invite-approved platform. The administrator may approve, reject, suspend, or remove accounts at any time.</p>
+          <p><strong className="text-foreground">3. Account approval.</strong> RFG AI Chart Scanner is a private, invite-approved platform. The administrator may approve, reject, suspend, or remove accounts at any time.</p>
           <p><strong className="text-foreground">4. No guarantees.</strong> Past setups, backtests, or example wins do not guarantee future results. Confidence scores are AI estimates, not certainties.</p>
           <p><strong className="text-foreground">5. Strategy privacy.</strong> Internal strategy names and admin-uploaded material must not be shared, republished, or reverse-engineered.</p>
           <p><strong className="text-foreground">6. Data.</strong> We store your scans and journal entries so you can review them later. You may request deletion at any time via the admin.</p>
@@ -436,7 +436,7 @@ function ReviewsSection() {
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="How has RFG AI helped you?"
+            placeholder="How has RFG AI Chart Scanner helped you?"
             maxLength={400}
             rows={3}
             className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
