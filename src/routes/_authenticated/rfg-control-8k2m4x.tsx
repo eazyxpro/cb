@@ -780,6 +780,15 @@ function NewStrategyForm({ onCreated }: { onCreated: () => void }) {
   );
 }
 
+const KB_PHASES = [
+  "Uploading file…",
+  "Reading document…",
+  "Extracting trading rules…",
+  "Learning patterns & confluences…",
+  "Updating knowledge base…",
+  "Optimizing scanner…",
+];
+
 function DocsPanel({ strategyId, docs, onChange }: { strategyId: string; docs: Doc[]; onChange: () => void }) {
   const [kind, setKind] = useState("pdf");
   const [title, setTitle] = useState("");
@@ -787,63 +796,175 @@ function DocsPanel({ strategyId, docs, onChange }: { strategyId: string; docs: D
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [phaseIdx, setPhaseIdx] = useState(0);
+  const [done, setDone] = useState(false);
+  const [reprocessId, setReprocessId] = useState<string | null>(null);
 
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setError(null); setBusy(true);
+    e.preventDefault(); setError(null); setBusy(true); setDone(false); setPhaseIdx(0);
+    // Kick off staggered phases so the admin sees real progress feedback while the AI extracts.
+    const phaseTimer = setInterval(() => {
+      setPhaseIdx((p) => (p < KB_PHASES.length - 1 ? p + 1 : p));
+    }, 1200);
     try {
       const form = new FormData();
       form.set("strategyId", strategyId);
       form.set("kind", kind);
       form.set("title", title || (file?.name ?? "Untitled"));
       if (kind === "note") {
-        if (!noteText.trim()) { setError("Note text required"); setBusy(false); return; }
+        if (!noteText.trim()) { setError("Note text required"); setBusy(false); clearInterval(phaseTimer); return; }
         form.set("noteText", noteText);
       } else {
-        if (!file) { setError("File required"); setBusy(false); return; }
+        if (!file) { setError("File required"); setBusy(false); clearInterval(phaseTimer); return; }
         form.set("file", file);
       }
       const res = await apiFetch("/api/documents", { method: "POST", body: form });
-      if (!res.ok) setError(await res.text());
-      else { setTitle(""); setNoteText(""); setFile(null); onChange(); }
+      clearInterval(phaseTimer);
+      if (!res.ok) {
+        setError(await res.text());
+      } else {
+        setPhaseIdx(KB_PHASES.length - 1);
+        setDone(true);
+        setTitle(""); setNoteText(""); setFile(null);
+        onChange();
+        setTimeout(() => { setDone(false); setPhaseIdx(0); }, 2400);
+      }
     } finally { setBusy(false); }
+  };
+
+  const reprocess = async (id: string) => {
+    setReprocessId(id); setError(null);
+    try {
+      const res = await apiFetch("/api/documents", {
+        method: "PATCH",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ id }),
+      });
+      if (!res.ok) setError(await res.text());
+      else onChange();
+    } finally { setReprocessId(null); }
   };
 
   return (
     <div className="border-t bg-surface-elevated/40 p-4">
       <form onSubmit={submit} className="grid gap-3 sm:grid-cols-[160px_1fr_auto]">
-        <select value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-md border bg-background px-2 py-2 text-sm">
+        <select value={kind} onChange={(e) => setKind(e.target.value)} className="rounded-md border bg-background px-2 py-2 text-sm" disabled={busy}>
           {DOC_KINDS.map((k) => (<option key={k.value} value={k.value}>{k.label}</option>))}
         </select>
-        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" className="rounded-md border bg-background px-3 py-2 text-sm" />
-        <button disabled={busy} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Uploading…" : "Add"}</button>
+        <input value={title} onChange={(e) => setTitle(e.target.value)} placeholder="Title (optional)" className="rounded-md border bg-background px-3 py-2 text-sm" disabled={busy} />
+        <button disabled={busy} className="glow-primary rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-60">
+          {busy ? "Processing…" : "Analyze & Add to Knowledge Base"}
+        </button>
         {kind === "note" ? (
-          <textarea rows={3} value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Paste rules, notes, or corrections here…" className="sm:col-span-3 w-full rounded-md border bg-background px-3 py-2 text-sm" />
+          <textarea rows={3} value={noteText} onChange={(e) => setNoteText(e.target.value)} placeholder="Paste rules, notes, or corrections here…" className="sm:col-span-3 w-full rounded-md border bg-background px-3 py-2 text-sm" disabled={busy} />
         ) : (
-          <input type="file" accept={kind === "pdf" ? "application/pdf,.pdf" : "image/*,application/pdf"} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sm:col-span-3 rounded-md border bg-background px-3 py-2 text-sm" />
+          <input type="file" accept={kind === "pdf" ? "application/pdf,.pdf" : "image/*,application/pdf"} onChange={(e) => setFile(e.target.files?.[0] ?? null)} className="sm:col-span-3 rounded-md border bg-background px-3 py-2 text-sm" disabled={busy} />
         )}
       </form>
+
+      <AnimatePresence>
+        {(busy || done) && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: "auto" }}
+            exit={{ opacity: 0, height: 0 }}
+            className="mt-4 overflow-hidden rounded-lg border border-primary/30 bg-primary/5 p-4"
+          >
+            <div className="mb-2 flex items-center justify-between text-xs font-semibold">
+              <span className="text-primary">
+                {done ? "✓ Knowledge Base Updated Successfully" : "Processing Strategy…"}
+              </span>
+              <span className="mono text-[10px] text-muted-foreground">
+                {Math.min(phaseIdx + 1, KB_PHASES.length)}/{KB_PHASES.length}
+              </span>
+            </div>
+            <div className="mb-3 h-1.5 w-full overflow-hidden rounded-full bg-background">
+              <motion.div
+                className="h-full bg-gradient-to-r from-primary to-primary/60"
+                initial={{ width: 0 }}
+                animate={{ width: `${((phaseIdx + (done ? 1 : 0.5)) / KB_PHASES.length) * 100}%` }}
+                transition={{ duration: 0.4 }}
+              />
+            </div>
+            <ul className="space-y-1 text-xs">
+              {KB_PHASES.map((label, i) => {
+                const state = done || i < phaseIdx ? "done" : i === phaseIdx ? "active" : "pending";
+                return (
+                  <li
+                    key={label}
+                    className={`flex items-center gap-2 ${
+                      state === "done" ? "text-bull" : state === "active" ? "text-foreground" : "text-muted-foreground"
+                    }`}
+                  >
+                    <span className="grid h-4 w-4 place-items-center">
+                      {state === "done" ? (
+                        <span className="text-[10px]">✓</span>
+                      ) : state === "active" ? (
+                        <motion.span
+                          className="h-1.5 w-1.5 rounded-full bg-primary"
+                          animate={{ opacity: [0.3, 1, 0.3] }}
+                          transition={{ duration: 1, repeat: Infinity }}
+                        />
+                      ) : (
+                        <span className="h-1 w-1 rounded-full bg-muted-foreground/50" />
+                      )}
+                    </span>
+                    <span>{label}</span>
+                  </li>
+                );
+              })}
+            </ul>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
+
       <div className="mt-4 space-y-2">
         {docs.length === 0 && (<p className="text-xs text-muted-foreground">No documents uploaded yet.</p>)}
-        {docs.map((d) => (
-          <div key={d.id} className="flex items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2 text-sm">
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] uppercase tracking-wider">{d.kind}</span>
-                <span className="truncate font-medium">{d.title}</span>
+        {docs.map((d) => {
+          const canReprocess = d.kind !== "note";
+          const chars = d.extracted_text?.length ?? 0;
+          return (
+            <div key={d.id} className="flex items-center justify-between gap-3 rounded-lg border bg-background px-3 py-2 text-sm">
+              <div className="min-w-0 flex-1">
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="rounded bg-accent px-1.5 py-0.5 text-[10px] uppercase tracking-wider">{d.kind}</span>
+                  <span className="truncate font-medium">{d.title}</span>
+                  {chars > 0 ? (
+                    <span className="rounded-full border border-bull/40 bg-bull/10 px-1.5 py-0.5 mono text-[10px] text-bull">
+                      {(chars / 1000).toFixed(1)}k chars in KB
+                    </span>
+                  ) : (
+                    <span className="rounded-full border border-yellow-500/40 bg-yellow-500/10 px-1.5 py-0.5 mono text-[10px] text-yellow-500">
+                      no text extracted
+                    </span>
+                  )}
+                </div>
+                {d.extracted_text && (<p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{d.extracted_text.slice(0, 200)}</p>)}
               </div>
-              {d.extracted_text && (<p className="mt-0.5 line-clamp-1 text-xs text-muted-foreground">{d.extracted_text.slice(0, 200)}</p>)}
+              <div className="flex items-center gap-2">
+                {canReprocess && (
+                  <button
+                    onClick={() => reprocess(d.id)}
+                    disabled={reprocessId === d.id}
+                    className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10 disabled:opacity-50"
+                  >
+                    {reprocessId === d.id ? "Re-analyzing…" : "Re-analyze"}
+                  </button>
+                )}
+                <button
+                  onClick={async () => {
+                    if (!confirm("Delete this document?")) return;
+                    await apiFetch("/api/documents", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: d.id }) });
+                    onChange();
+                  }}
+                  className="text-xs text-muted-foreground hover:text-destructive"
+                >Remove</button>
+              </div>
             </div>
-            <button
-              onClick={async () => {
-                if (!confirm("Delete this document?")) return;
-                await apiFetch("/api/documents", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: d.id }) });
-                onChange();
-              }}
-              className="text-xs text-muted-foreground hover:text-destructive"
-            >Remove</button>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </div>
   );

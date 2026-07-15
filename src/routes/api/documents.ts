@@ -117,6 +117,38 @@ export const Route = createFileRoute("/api/documents")({
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ document: data });
       },
+      PATCH: async ({ request }) => {
+        // Re-analyze an existing document — re-download from storage and re-extract text.
+        try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
+        const { id } = (await request.json()) as { id: string };
+        if (!id) return new Response("id required", { status: 400 });
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data: doc, error: docErr } = await supabaseAdmin
+          .from("strategy_documents")
+          .select("id, title, kind, mime, storage_path")
+          .eq("id", id)
+          .single();
+        if (docErr || !doc) return new Response(docErr?.message || "Document not found", { status: 404 });
+        if (!doc.storage_path) return new Response("This document has no stored file to re-analyze (text note).", { status: 400 });
+        const dl = await supabaseAdmin.storage.from("strategy-docs").download(doc.storage_path);
+        if (dl.error || !dl.data) return new Response(dl.error?.message || "Download failed", { status: 500 });
+        const buf = await dl.data.arrayBuffer();
+        let extracted = "";
+        try {
+          extracted = await extractTextFromFile(buf, doc.mime ?? "application/octet-stream", doc.title);
+        } catch (e) {
+          console.error("re-extract failed", e);
+          return new Response("AI extraction failed. Try again shortly.", { status: 502 });
+        }
+        const { data: updated, error: upErr } = await supabaseAdmin
+          .from("strategy_documents")
+          .update({ extracted_text: extracted })
+          .eq("id", id)
+          .select()
+          .single();
+        if (upErr) return new Response(upErr.message, { status: 500 });
+        return Response.json({ document: updated });
+      },
       DELETE: async ({ request }) => {
         try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const { id } = (await request.json()) as { id: string };
