@@ -1,0 +1,230 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { generateText } from "ai";
+import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
+import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
+import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
+import { authenticate } from "@/lib/server-auth.server";
+
+interface AnalyzeBody {
+  images: Array<{ dataUrl: string; mime?: string }>;
+  tradingMode?: "auto" | "scalping" | "day" | "swing";
+  priorAnalysisId?: string | null;
+}
+
+async function sha256Hex(input: string) {
+  const bytes = new TextEncoder().encode(input);
+  const digest = await crypto.subtle.digest("SHA-256", bytes);
+  return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+}
+
+function isUuid(value: string | null) {
+  return !!value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+}
+
+function normalizeVerdict(value: string) {
+  if (value === "BUY") return "BUY_NOW";
+  if (value === "SELL") return "SELL_NOW";
+  return value;
+}
+
+function normalizeResult(parsed: Record<string, unknown>) {
+  const verdict = normalizeVerdict((parsed.verdict as string) || "NO_STRATEGY_MATCH");
+  parsed.verdict = verdict;
+  if (parsed.entry && typeof parsed.entry === "object") {
+    const entry = parsed.entry as Record<string, unknown>;
+    if (verdict.startsWith("BUY")) entry.direction = "BUY";
+    if (verdict.startsWith("SELL")) entry.direction = "SELL";
+  }
+  return parsed;
+}
+
+
+export const Route = createFileRoute("/api/analyze")({
+  server: {
+    handlers: {
+      POST: async ({ request }) => {
+        let userId: string;
+        try {
+          const auth = await authenticate(request);
+          userId = auth.userId;
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+
+        const body = (await request.json()) as AnalyzeBody;
+        if (!body?.images?.length) return new Response("images required", { status: 400 });
+        if (body.images.length > 10) return new Response("max 10 images", { status: 400 });
+
+        const tradingMode = body.tradingMode ?? "auto";
+        const parentAnalysisId = body.priorAnalysisId ?? null;
+        const analysisKind = parentAnalysisId ? "re_entry" : "initial";
+        const imageFingerprints = await Promise.all(
+          body.images.map((img) => sha256Hex(`${img.mime ?? "image"}:${img.dataUrl}`)),
+        );
+        const requestHash = await sha256Hex(
+          JSON.stringify({ tradingMode, parentAnalysisId, imageFingerprints: [...imageFingerprints].sort() }),
+        );
+
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        const { data: cached, error: cacheErr } = await supabaseAdmin
+          .from("analyses")
+          .select("id, result_json")
+          .eq("user_id", userId)
+          .eq("request_hash", requestHash)
+          .order("created_at", { ascending: false })
+          .limit(1)
+          .maybeSingle();
+        if (cacheErr) return new Response(cacheErr.message, { status: 500 });
+        if (cached?.result_json) {
+          const cachedResult = normalizeResult(cached.result_json as Record<string, unknown>);
+          return Response.json({ result: cachedResult, analysisId: cached.id, reused: true });
+        }
+
+
+        const { data: strategies, error: sErr } = await supabaseAdmin
+          .from("strategies")
+          .select("id, name, category, description, strategy_documents(kind, title, extracted_text)")
+          .eq("enabled", true);
+        if (sErr) return new Response(sErr.message, { status: 500 });
+
+        type Row = {
+          id: string;
+          name: string;
+          category: string | null;
+          description: string | null;
+          strategy_documents: Array<{ kind: string; title: string; extracted_text: string | null }>;
+        };
+        const shaped = (strategies as Row[] | null ?? []).map((s) => ({
+          id: s.id,
+          name: s.name,
+          category: s.category,
+          description: s.description,
+          docs: s.strategy_documents ?? [],
+        }));
+        // Merge bundled strategy library (from uploaded PDFs) — these are always available.
+        for (const lib of STRATEGY_LIBRARY) {
+          shaped.push({
+            id: `lib:${lib.source}`,
+            name: lib.name,
+            category: "library",
+            description: `Source: ${lib.source}`,
+            docs: [{ kind: "pdf", title: lib.source, extracted_text: lib.content }],
+          });
+        }
+        const corpus = buildStrategyCorpus(shaped);
+
+        const modeInstruction = tradingMode === "auto"
+          ? `AUTO-DETECT the trading mode from the timeframe you read off the chart (M1/M5 => scalping, M15/M30/H1 => day, H4/D1/W1/MN => swing). Never use "intraday".`
+          : `The user has locked trading mode to "${tradingMode.toUpperCase()}" — bias analysis to setups suitable for it. Never use "intraday". The "trading_mode" field must equal "${tradingMode}".`;
+
+        // Optional prior-analysis context (for re-entries / progress tracking)
+        let priorBlock = "";
+        if (parentAnalysisId) {
+          const { data: prior } = await supabaseAdmin
+            .from("analyses")
+            .select("id, pair, verdict, confidence, result_json, created_at")
+            .eq("id", parentAnalysisId)
+            .eq("user_id", userId)
+            .maybeSingle();
+          if (prior) {
+            priorBlock = `\n\nPRIOR ANALYSIS (do NOT stack a new entry on top of this if the setup is still valid — track its progress instead):\n${JSON.stringify({
+              at: prior.created_at,
+              pair: prior.pair,
+              verdict: prior.verdict,
+              confidence: prior.confidence,
+              result: prior.result_json,
+            }).slice(0, 12000)}`;
+          }
+        }
+
+        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 5+ confluences plus multi-strategy directional agreement = straight BUY_NOW/SELL_NOW/BUY_LIMIT/SELL_LIMIT/BUY_STOP/SELL_STOP. Missing minor confirmations never delay a valid scalping/day signal. For market entries, use BUY_NOW or SELL_NOW, never plain BUY or plain SELL. Use WAIT only when direction genuinely cannot be decided from the uploaded structure. Keep the same exact judgment for the same screenshots. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
+
+
+
+        const userContent: Array<Record<string, unknown>> = [{ type: "text", text: userText }];
+        for (const img of body.images) {
+          userContent.push({ type: "image", image: img.dataUrl });
+        }
+
+        const gateway = createLovableGateway();
+        let raw = "";
+        try {
+          const { text } = await generateText({
+            model: gateway(CHAT_MODEL),
+            system: SYSTEM_PROMPT,
+            temperature: 0,
+            messages: [
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any
+              { role: "user", content: userContent as any },
+            ],
+          });
+          raw = text;
+        } catch (e) {
+          const err = e as { statusCode?: number; message?: string };
+          if (err.statusCode === 429)
+            return new Response("Rate limit. Please retry shortly.", { status: 429 });
+          if (err.statusCode === 402)
+            return new Response("AI credits exhausted. Add credits to your workspace.", {
+              status: 402,
+            });
+          console.error("analyze error", e);
+          return new Response(err.message || "AI error", { status: 500 });
+        }
+
+        const cleaned = raw
+          .trim()
+          .replace(/^```json\s*/i, "")
+          .replace(/^```\s*/i, "")
+          .replace(/```$/i, "")
+          .trim();
+        let parsed: Record<string, unknown>;
+        try {
+          parsed = JSON.parse(cleaned);
+        } catch {
+          const match = cleaned.match(/\{[\s\S]*\}/);
+          if (!match) {
+            return Response.json({
+              error: "AI returned an unparseable response.",
+              raw,
+            }, { status: 502 });
+          }
+          parsed = JSON.parse(match[0]);
+        }
+        parsed = normalizeResult(parsed);
+
+        const verdict = (parsed.verdict as string) || "NO_STRATEGY_MATCH";
+        const confidence = (parsed.confidence as string) || "very_low";
+        const confidenceScore =
+          typeof parsed.confidence_score === "number" ? (parsed.confidence_score as number) : null;
+        const matchedStrategyId = (parsed.matched_strategy_id as string) || null;
+        const dbMatchedStrategyId = isUuid(matchedStrategyId) ? matchedStrategyId : null;
+        const detectedPair = (parsed.pair as string) || null;
+
+        const finalMode = (parsed.trading_mode as string) || (tradingMode === "auto" ? "day" : tradingMode);
+        const { data: inserted, error: insertErr } = await supabaseAdmin.from("analyses").insert({
+          user_id: userId,
+          pair: detectedPair,
+          image_count: body.images.length,
+          result_json: parsed as unknown as never,
+          verdict,
+          confidence,
+          confidence_score: confidenceScore,
+          matched_strategy_id: dbMatchedStrategyId,
+          mode: finalMode,
+          request_hash: requestHash,
+          image_fingerprints: imageFingerprints,
+          parent_analysis_id: parentAnalysisId,
+          analysis_kind: analysisKind,
+        }).select("id").single();
+        if (insertErr) return new Response(insertErr.message, { status: 500 });
+
+        return Response.json({
+          result: parsed,
+          analysisId: inserted?.id ?? null,
+          reused: false,
+        });
+      },
+    },
+  },
+});
