@@ -21,6 +21,10 @@ import {
   ScanLine,
   ChevronLeft,
   ChevronRight,
+  MessageSquare,
+  Radio,
+  Send,
+  Trophy,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
@@ -73,6 +77,28 @@ interface Analysis {
   created_at: string;
 }
 
+interface Testimonial {
+  id: string;
+  display_name: string | null;
+  plan_label: string;
+  comment: string | null;
+  image_urls: string[];
+  status: "pending" | "approved" | "rejected";
+  email?: string | null;
+  created_at: string;
+}
+
+interface TelegramSignal {
+  id: string;
+  analysis_id: string | null;
+  pair: string | null;
+  timeframe: string | null;
+  direction: string | null;
+  confidence: number | null;
+  status: string;
+  published_at: string;
+}
+
 interface AdminUser {
   id: string;
   email: string | null;
@@ -82,6 +108,9 @@ interface AdminUser {
   created_at: string;
   roles: string[];
   scan_count: number;
+  has_unlimited_scans?: boolean;
+  plan_code?: string | null;
+  subscription_status?: string | null;
 }
 
 type Section =
@@ -93,6 +122,10 @@ type Section =
   | "pending"
   | "active"
   | "history"
+  | "pendingTestimonials"
+  | "publishedTestimonials"
+  | "signals"
+  | "telegram"
   | "journal"
   | "news"
   | "api"
@@ -111,6 +144,10 @@ const NAV: Array<{ id: Section; label: string; icon: React.ComponentType<{ class
   { id: "pending", label: "Pending Approvals", icon: UserPlus, group: "Users" },
   { id: "active", label: "Active Users", icon: UserCheck, group: "Users" },
   { id: "history", label: "Analysis History", icon: History, group: "Data" },
+  { id: "pendingTestimonials", label: "Pending Testimonials", icon: MessageSquare, group: "Telegram" },
+  { id: "publishedTestimonials", label: "Published Testimonials", icon: Trophy, group: "Telegram" },
+  { id: "signals", label: "Signal History", icon: Radio, group: "Telegram" },
+  { id: "telegram", label: "Telegram Integration", icon: Send, group: "Telegram" },
   { id: "journal", label: "Trading Journal", icon: NotebookPen, group: "Data" },
   { id: "news", label: "News Management", icon: Newspaper, group: "Platform" },
   { id: "api", label: "API Management", icon: KeyRound, group: "Platform" },
@@ -133,6 +170,11 @@ function AdminPage() {
   const [docsByStrategy, setDocsByStrategy] = useState<Record<string, Doc[]>>({});
   const [analyses, setAnalyses] = useState<Analysis[]>([]);
   const [users, setUsers] = useState<AdminUser[]>([]);
+  const [pendingTestimonials, setPendingTestimonials] = useState<Testimonial[]>([]);
+  const [publishedTestimonials, setPublishedTestimonials] = useState<Testimonial[]>([]);
+  const [signals, setSignals] = useState<TelegramSignal[]>([]);
+  const [signalStats, setSignalStats] = useState({ total: 0, winRate: 0, avgConfidence: 0, tp1: 0, tp2: 0, fullTargets: 0, stopLosses: 0 });
+  const [telegramStatus, setTelegramStatus] = useState<{ configured: boolean; missing: string[] } | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [userQuery, setUserQuery] = useState("");
 
@@ -165,22 +207,68 @@ function AdminPage() {
     const res = await apiFetch(`/api/admin-users${q ? `?q=${encodeURIComponent(q)}` : ""}`);
     if (res.ok) { const d = await res.json(); setUsers(d.users ?? []); }
   }, []);
+  const loadTelegramStatus = useCallback(async () => {
+    const res = await apiFetch("/api/telegram");
+    if (res.ok) setTelegramStatus(await res.json());
+  }, []);
+  const loadTestimonials = useCallback(async () => {
+    const [pending, published] = await Promise.all([
+      apiFetch("/api/testimonials?status=pending"),
+      apiFetch("/api/testimonials?status=approved"),
+    ]);
+    if (pending.ok) setPendingTestimonials((await pending.json()).testimonials ?? []);
+    if (published.ok) setPublishedTestimonials((await published.json()).testimonials ?? []);
+  }, []);
+  const loadSignals = useCallback(async () => {
+    const res = await apiFetch("/api/signals");
+    if (res.ok) {
+      const d = await res.json();
+      setSignals(d.signals ?? []);
+      setSignalStats(d.stats ?? { total: 0, winRate: 0, avgConfidence: 0, tp1: 0, tp2: 0, fullTargets: 0, stopLosses: 0 });
+    }
+  }, []);
 
   useEffect(() => {
     if (!allowed) return;
     loadStrategies();
     loadHistory();
     loadUsers();
-  }, [allowed, loadStrategies, loadHistory, loadUsers]);
+    loadTelegramStatus();
+    loadTestimonials();
+    loadSignals();
+  }, [allowed, loadStrategies, loadHistory, loadUsers, loadTelegramStatus, loadTestimonials, loadSignals]);
 
-  const updateUserStatus = useCallback(async (id: string, status: AdminUser["status"]) => {
-    await apiFetch("/api/admin-users", {
+  const decideTestimonial = useCallback(async (id: string, action: "approve" | "reject") => {
+    const res = await apiFetch("/api/testimonials", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, action }) });
+    if (!res.ok) alert(await res.text());
+    await loadTestimonials();
+    await loadTelegramStatus();
+  }, [loadTestimonials, loadTelegramStatus]);
+
+  const sendSignal = useCallback(async (analysisId: string) => {
+    const res = await apiFetch("/api/signals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ analysisId }) });
+    if (!res.ok) alert(await res.text());
+    await loadSignals();
+    await loadTelegramStatus();
+  }, [loadSignals, loadTelegramStatus]);
+
+  const updateSignalStatus = useCallback(async (id: string, status: string) => {
+    const res = await apiFetch("/api/signals", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, status }) });
+    if (!res.ok) alert(await res.text());
+    await loadSignals();
+  }, [loadSignals]);
+
+  const updateUser = useCallback(async (id: string, patch: { status?: AdminUser["status"]; roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean }) => {
+    const res = await apiFetch("/api/admin-users", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ id, ...patch }),
     });
+    if (!res.ok) alert(await res.text());
     loadUsers(userQuery);
   }, [loadUsers, userQuery]);
+
+  const updateUserStatus = useCallback(async (id: string, status: AdminUser["status"]) => updateUser(id, { status }), [updateUser]);
 
   const stats = useMemo(() => ({
     total: users.length,
@@ -331,6 +419,7 @@ function AdminPage() {
               userQuery={userQuery}
               setUserQuery={(q) => { setUserQuery(q); loadUsers(q); }}
               onStatus={updateUserStatus}
+              onUserPatch={updateUser}
               title="All members"
               emptyText="No members match your search."
             />
@@ -341,6 +430,7 @@ function AdminPage() {
               userQuery={userQuery}
               setUserQuery={(q) => { setUserQuery(q); loadUsers(q); }}
               onStatus={updateUserStatus}
+              onUserPatch={updateUser}
               title="Awaiting approval"
               emptyText="No pending signups. All caught up."
             />
@@ -351,6 +441,7 @@ function AdminPage() {
               userQuery={userQuery}
               setUserQuery={(q) => { setUserQuery(q); loadUsers(q); }}
               onStatus={updateUserStatus}
+              onUserPatch={updateUser}
               title="Active users"
               emptyText="No active users yet."
             />
@@ -367,7 +458,11 @@ function AdminPage() {
             />
           )}
 
-          {section === "history" && <HistoryView analyses={analyses} />}
+          {section === "history" && <HistoryView analyses={analyses} onSendSignal={sendSignal} telegramConfigured={telegramStatus?.configured ?? false} />}
+          {section === "pendingTestimonials" && <TestimonialsView title="Pending Testimonials" testimonials={pendingTestimonials} pending onDecide={decideTestimonial} />}
+          {section === "publishedTestimonials" && <TestimonialsView title="Published Testimonials" testimonials={publishedTestimonials} />}
+          {section === "signals" && <SignalsView signals={signals} stats={signalStats} onStatus={updateSignalStatus} />}
+          {section === "telegram" && <TelegramSettings status={telegramStatus} />}
 
           {section === "scanner" && (
             <ComingSoon title="Live Scanner View" note="Open the main scanner from the home page. A read-only admin monitor is coming here soon." action={{ label: "Open Scanner", onClick: () => navigate({ to: "/" }) }} />
@@ -459,6 +554,7 @@ function UsersView({
   userQuery,
   setUserQuery,
   onStatus,
+  onUserPatch,
   title,
   emptyText,
 }: {
@@ -466,6 +562,7 @@ function UsersView({
   userQuery: string;
   setUserQuery: (q: string) => void;
   onStatus: (id: string, status: AdminUser["status"]) => void;
+  onUserPatch: (id: string, patch: { roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean }) => void;
   title: string;
   emptyText: string;
 }) {
@@ -505,6 +602,7 @@ function UsersView({
                     <td className="p-3">
                       <div className="font-medium">{u.full_name || "—"}</div>
                       <div className="text-xs text-muted-foreground">{u.email}</div>
+                      <div className="mt-1 text-[10px] text-muted-foreground">{u.plan_code ?? "free_trial"} · {u.subscription_status ?? "none"}{u.has_unlimited_scans ? " · unlimited scans" : ""}</div>
                     </td>
                     <td className="p-3"><StatusBadge status={u.status} /></td>
                     <td className="p-3 text-xs">
@@ -528,6 +626,12 @@ function UsersView({
                         {u.status === "suspended" && (
                           <button onClick={() => onStatus(u.id, "approved")} className="rounded-md border border-primary/50 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Reactivate</button>
                         )}
+                        {u.roles.includes("admin") ? (
+                          <button onClick={() => onUserPatch(u.id, { roleAction: "revoke_admin" })} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">Remove admin</button>
+                        ) : (
+                          <button onClick={() => onUserPatch(u.id, { roleAction: "grant_admin" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Make admin</button>
+                        )}
+                        <button onClick={() => onUserPatch(u.id, { unlimitedScans: !u.has_unlimited_scans })} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">{u.has_unlimited_scans ? "Limit scans" : "Unlimited scans"}</button>
                       </div>
                     </td>
                   </tr>
@@ -697,7 +801,7 @@ function StrategiesView({
   );
 }
 
-function HistoryView({ analyses }: { analyses: Analysis[] }) {
+function HistoryView({ analyses, onSendSignal, telegramConfigured }: { analyses: Analysis[]; onSendSignal: (id: string) => void; telegramConfigured: boolean }) {
   return (
     <div className="glass overflow-hidden rounded-xl">
       {analyses.length === 0 ? (
@@ -707,7 +811,7 @@ function HistoryView({ analyses }: { analyses: Analysis[] }) {
           <table className="w-full text-sm">
             <thead className="bg-surface-elevated text-left text-[10px] uppercase tracking-wider text-muted-foreground">
               <tr>
-                <th className="p-3">Time</th><th className="p-3">Pair</th><th className="p-3">Verdict</th><th className="p-3">Confidence</th><th className="p-3">Images</th>
+                <th className="p-3">Time</th><th className="p-3">Pair</th><th className="p-3">Verdict</th><th className="p-3">Confidence</th><th className="p-3">Images</th><th className="p-3 text-right">Telegram</th>
               </tr>
             </thead>
             <tbody>
@@ -718,12 +822,86 @@ function HistoryView({ analyses }: { analyses: Analysis[] }) {
                   <td className="p-3">{a.verdict}</td>
                   <td className="p-3">{a.confidence} {a.confidence_score != null ? `(${a.confidence_score})` : ""}</td>
                   <td className="p-3">{a.image_count}</td>
+                  <td className="p-3 text-right"><button disabled={!telegramConfigured} onClick={() => onSendSignal(a.id)} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10 disabled:opacity-40">Send to Telegram</button></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
       )}
+    </div>
+  );
+}
+
+
+function TestimonialsView({ title, testimonials, pending, onDecide }: { title: string; testimonials: Testimonial[]; pending?: boolean; onDecide?: (id: string, action: "approve" | "reject") => void }) {
+  return (
+    <div className="space-y-4">
+      <h2 className="text-base font-semibold">{title} <span className="text-muted-foreground font-normal">· {testimonials.length}</span></h2>
+      <div className="grid gap-3 lg:grid-cols-2">
+        {testimonials.length === 0 && <div className="glass rounded-xl p-8 text-sm text-muted-foreground">Nothing here yet.</div>}
+        {testimonials.map((t) => (
+          <div key={t.id} className="glass rounded-xl p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <div className="font-semibold">{t.display_name || "Anonymous"}</div>
+                <div className="text-xs text-muted-foreground">{t.plan_label} · {new Date(t.created_at).toLocaleString()}</div>
+                {t.email && <div className="text-[11px] text-muted-foreground">{t.email}</div>}
+              </div>
+              <span className="rounded-full border px-2 py-0.5 text-[10px] uppercase text-muted-foreground">{t.status}</span>
+            </div>
+            {t.comment && <p className="mt-3 text-sm text-muted-foreground">{t.comment}</p>}
+            <div className="mt-3 grid grid-cols-4 gap-2">
+              {(t.image_urls ?? []).slice(0, 4).map((src, i) => <img key={i} src={src} alt="testimonial" className="h-20 w-full rounded-md border object-cover" />)}
+            </div>
+            {pending && onDecide && (
+              <div className="mt-4 flex justify-end gap-2">
+                <button onClick={() => onDecide(t.id, "reject")} className="rounded-md border border-destructive/50 px-3 py-1 text-xs text-destructive hover:bg-destructive/10">Reject</button>
+                <button onClick={() => onDecide(t.id, "approve")} className="rounded-md border border-primary/50 bg-primary/10 px-3 py-1 text-xs text-primary hover:bg-primary/20">Approve & Publish</button>
+              </div>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function SignalsView({ signals, stats, onStatus }: { signals: TelegramSignal[]; stats: { total: number; winRate: number; avgConfidence: number; tp1: number; tp2: number; fullTargets: number; stopLosses: number }; onStatus: (id: string, status: string) => void }) {
+  const statuses = [["tp1_hit", "TP1 HIT"], ["tp2_hit", "TP2 HIT"], ["full_target_hit", "FULL TARGET"], ["stop_loss_hit", "STOP LOSS"], ["still_running", "STILL RUNNING"]];
+  return (
+    <div className="space-y-4">
+      <div className="grid gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        {[ ["Total", stats.total], ["Win Rate", `${stats.winRate}%`], ["Avg Confidence", `${stats.avgConfidence}%`], ["TP1", stats.tp1], ["TP2", stats.tp2], ["Stop Losses", stats.stopLosses] ].map(([k,v]) => <div key={k} className="glass rounded-xl p-4"><div className="text-[10px] uppercase text-muted-foreground">{k}</div><div className="text-2xl font-black">{v}</div></div>)}
+      </div>
+      <div className="glass overflow-hidden rounded-xl">
+        <table className="w-full text-sm">
+          <thead className="bg-surface-elevated text-left text-[10px] uppercase tracking-wider text-muted-foreground"><tr><th className="p-3">Signal</th><th className="p-3">Confidence</th><th className="p-3">Status</th><th className="p-3 text-right">Update</th></tr></thead>
+          <tbody>{signals.map((s) => <tr key={s.id} className="border-t"><td className="p-3"><div className="font-medium">{s.pair || "Unknown"} {s.direction || ""}</div><div className="text-xs text-muted-foreground">{s.timeframe || "Auto"} · {new Date(s.published_at).toLocaleString()}</div></td><td className="p-3">{s.confidence ?? "—"}</td><td className="p-3 text-xs uppercase">{s.status.replaceAll("_", " ")}</td><td className="p-3"><div className="flex flex-wrap justify-end gap-1">{statuses.map(([id,label]) => <button key={id} onClick={() => onStatus(s.id, id)} className="rounded-md border px-2 py-1 text-[10px] hover:bg-accent">{label}</button>)}</div></td></tr>)}</tbody>
+        </table>
+        {signals.length === 0 && <div className="p-8 text-center text-sm text-muted-foreground">No Telegram signals published yet.</div>}
+      </div>
+    </div>
+  );
+}
+
+function TelegramSettings({ status }: { status: { configured: boolean; missing: string[] } | null }) {
+  const missing = status?.missing ?? [];
+  return (
+    <div className="glass rounded-xl p-6 max-w-4xl space-y-4">
+      <div>
+        <h2 className="text-xl font-bold">Telegram Integration</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Used for testimonial approvals and official signal broadcasts.</p>
+      </div>
+      <div className={`rounded-lg border p-4 ${status?.configured ? "border-bull/50 bg-bull/10 text-bull" : "border-amber-500/50 bg-amber-500/10 text-amber-300"}`}>
+        {status?.configured ? "Connected. Testimonial and signal publishing is live." : `Telegram not configured. Missing: ${missing.join(", ") || "loading…"}`}
+      </div>
+      <ol className="list-decimal space-y-3 pl-5 text-sm text-muted-foreground">
+        <li><strong className="text-foreground">Bot Token:</strong> Open Telegram, search for BotFather, send /newbot, follow the prompts, then add the token as TELEGRAM_BOT_TOKEN in Vercel Environment Variables.</li>
+        <li><strong className="text-foreground">Private Admin Group Chat ID:</strong> Add the bot to your private admin group, send a message, open https://api.telegram.org/botYOUR_BOT_TOKEN/getUpdates, then copy the group chat id into TELEGRAM_ADMIN_GROUP_CHAT_ID.</li>
+        <li><strong className="text-foreground">Official Channel Chat ID:</strong> Add the bot as an admin in your official channel, post once, use getUpdates, then copy the channel chat id into TELEGRAM_CHANNEL_CHAT_ID.</li>
+        <li>After adding or changing env vars, redeploy the Vercel project so the app can read them.</li>
+      </ol>
     </div>
   );
 }

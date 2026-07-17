@@ -292,59 +292,60 @@ function FaqItem({ q, a }: { q: string; a: string }) {
 
 interface Review {
   id: string;
-  name: string;
-  avatar_url: string | null;
-  country_code: string | null;
-  comment: string;
+  display_name: string | null;
+  plan_label: string;
+  comment: string | null;
+  image_urls: string[];
   created_at: string;
 }
 
-function flagEmoji(cc: string | null): string {
-  if (!cc || cc.length !== 2) return "🌍";
-  const A = 0x1f1e6;
-  const chars = cc.toUpperCase().split("").map((c) => A + (c.charCodeAt(0) - 65));
-  try {
-    return String.fromCodePoint(...chars);
-  } catch {
-    return "🌍";
-  }
+function fileToDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(reader.result as string);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
 }
 
 function ReviewsSection() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [name, setName] = useState("");
-  const [avatarUrl, setAvatarUrl] = useState("");
+  const [email, setEmail] = useState("");
+  const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/reviews").then((r) => r.json()).then((d) => {
-      if (Array.isArray(d.reviews)) setReviews(d.reviews);
+    fetch("/api/testimonials").then((r) => r.json()).then((d) => {
+      if (Array.isArray(d.testimonials)) setReviews(d.testimonials);
     }).catch(() => { /* noop */ });
   }, []);
 
   const submit = async () => {
-    if (!name.trim() || !comment.trim()) return;
+    if (files.length === 0) return;
     setSubmitting(true);
     setStatus(null);
     try {
-      const res = await fetch("/api/reviews", {
+      const images = await Promise.all(files.slice(0, 4).map(fileToDataUrl));
+      const res = await fetch("/api/testimonials", {
         method: "POST",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({
-          name: name.trim(),
-          avatar_url: avatarUrl.trim() || null,
-          comment: comment.trim(),
+          display_name: name.trim() || null,
+          email: email.trim() || null,
+          comment: comment.trim() || null,
+          plan_label: "Free Trial",
+          images,
         }),
       });
       if (!res.ok) {
         setStatus(await res.text());
       } else {
-        const d = await res.json();
-        setReviews((r) => [d.review, ...r]);
-        setName(""); setAvatarUrl(""); setComment("");
-        setStatus("Thanks — your review is live!");
+        await res.json();
+        setName(""); setEmail(""); setComment(""); setFiles([]);
+        setStatus("Thanks — your testimonial was sent for admin approval.");
       }
     } catch (e) {
       setStatus((e as Error).message);
@@ -354,52 +355,55 @@ function ReviewsSection() {
   };
 
   return (
-    <Section title="What Traders Say" subtitle="Real reviews from the community. Country auto-detected on submit.">
+    <Section title="What Traders Say" subtitle="Approved testimonials from the RFG community.">
       <div className="mx-auto max-w-4xl">
         {reviews.length > 0 && (
           <div className="grid gap-3 sm:grid-cols-2 mb-8">
             {reviews.slice(0, 6).map((r) => (
               <div key={r.id} className="glass rounded-xl p-4">
                 <div className="flex items-center gap-3">
-                  {r.avatar_url ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={r.avatar_url} alt={r.name} className="h-10 w-10 rounded-full border object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = "none"; }} />
-                  ) : (
-                    <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/15 text-primary font-semibold">
-                      {r.name[0]?.toUpperCase() ?? "?"}
-                    </div>
-                  )}
+                  <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/15 text-primary font-semibold">
+                    {r.display_name?.[0]?.toUpperCase() ?? "R"}
+                  </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <div className="truncate font-semibold text-sm">{r.name}</div>
-                      <span className="text-base leading-none" title={r.country_code ?? ""}>{flagEmoji(r.country_code)}</span>
+                      <div className="truncate font-semibold text-sm">{r.display_name || "RFG User"}</div>
+                      <span className="rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">{r.plan_label}</span>
                     </div>
                     <div className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</div>
                   </div>
                 </div>
-                <p className="mt-3 text-sm text-muted-foreground leading-relaxed">"{r.comment}"</p>
+                {r.image_urls?.[0] && <img src={r.image_urls[0]} alt="testimonial result" className="mt-3 h-36 w-full rounded-lg border object-cover" />}
+                {r.comment && <p className="mt-3 text-sm text-muted-foreground leading-relaxed">"{r.comment}"</p>}
               </div>
             ))}
           </div>
         )}
 
         <div className="glass rounded-2xl p-5">
-          <div className="mb-3 text-sm font-semibold">Leave a review</div>
+          <div className="mb-3 text-sm font-semibold">Share Your Results</div>
           <div className="grid gap-3 sm:grid-cols-2">
             <input
               value={name}
               onChange={(e) => setName(e.target.value)}
-              placeholder="Your name"
+              placeholder="First name or initials (optional)"
               maxLength={40}
               className="rounded-md border bg-background px-3 py-2 text-sm"
             />
             <input
-              value={avatarUrl}
-              onChange={(e) => setAvatarUrl(e.target.value)}
-              placeholder="Profile picture URL (optional)"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="Email for admin review only (optional)"
               className="rounded-md border bg-background px-3 py-2 text-sm"
             />
           </div>
+          <input
+            type="file"
+            accept="image/*"
+            multiple
+            onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 4))}
+            className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
+          />
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
@@ -409,13 +413,13 @@ function ReviewsSection() {
             className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
           />
           <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="text-[11px] text-muted-foreground">Country is auto-detected. No images are stored on our servers — paste a link (e.g. from your social profile).</div>
+            <div className="text-[11px] text-muted-foreground">Upload up to 4 screenshots. Submissions go to admin approval first and are never published automatically.</div>
             <button
               onClick={submit}
-              disabled={submitting || !name.trim() || !comment.trim()}
+              disabled={submitting || files.length === 0}
               className="glow-primary rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
-              {submitting ? "Posting…" : "Post review"}
+              {submitting ? "Sending…" : "Submit for approval"}
             </button>
           </div>
           {status && <div className="mt-2 text-xs text-muted-foreground">{status}</div>}

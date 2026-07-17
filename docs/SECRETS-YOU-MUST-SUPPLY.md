@@ -1,45 +1,25 @@
-# PRIVATE CONFIGURATION — secrets you supply yourself
+# Production Secrets You Must Supply
 
-This folder deliberately contains **no secret values**. Every entry below tells
-you what's missing, why, where to get it, and which file will consume it.
+Set these in Vercel Environment Variables for Production and Preview. Never commit real values.
 
-## Missing values
+## Required now
+- `SUPABASE_URL` and `VITE_SUPABASE_URL` — your Supabase project URL.
+- `SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PUBLISHABLE_KEY` — your Supabase publishable key.
+- `SUPABASE_SERVICE_ROLE_KEY` — Supabase service role key, server-only. Required for API routes, admin reads, strategy uploads, testimonials, payments, and retention.
+- `GEMINI_API_KEY` — Google AI Studio Gemini key, server-only. Required for chart analysis and document extraction.
+- `CRON_SECRET` — random secret for the retention cron endpoint.
 
-### 1. `LOVABLE_API_KEY`
-- **Why missing**: Lovable-managed, not exportable in plaintext.
-- **Replacement**: Get your own **Google Gemini API key** at https://aistudio.google.com/apikey
-- **Consumed by**: `src/lib/ai-gateway.server.ts` — see `README/HANDBOOK.md §5` for the 4-line swap.
-- **Env var**: `GEMINI_API_KEY`
+## Required for Google sign-in
+- Configure Google OAuth directly in Supabase Auth Providers.
+- Set `VITE_ENABLE_GOOGLE_OAUTH=true` after Supabase has the Google client ID and secret.
 
-### 2. `SUPABASE_SERVICE_ROLE_KEY`
-- **Why missing**: Lovable Cloud never exposes it to the editor.
-- **How to get**: Only available **after** you transfer the Supabase project to your own Supabase account (Lovable Cloud → Advanced settings → Export/Transfer). Then Supabase Dashboard → Project Settings → API → `service_role` key.
-- **Consumed by**: `src/integrations/supabase/client.server.ts` (server-only)
-- **Env var**: `SUPABASE_SERVICE_ROLE_KEY`
+## Required for Telegram
+- `TELEGRAM_BOT_TOKEN`
+- `TELEGRAM_ADMIN_GROUP_CHAT_ID`
+- `TELEGRAM_CHANNEL_CHAT_ID`
 
-### 3. `SUPABASE_DB_URL` / database password
-- **Why missing**: Same reason — only visible after project ownership transfer.
-- **How to get**: Supabase Dashboard → Project Settings → Database → Connection string.
-- **Env var**: `SUPABASE_DB_URL`
-
-### 4. Google OAuth client ID + secret
-- **Why missing**: Currently uses Lovable's shared OAuth broker.
-- **How to get**: Google Cloud Console → APIs & Services → Credentials → Create OAuth 2.0 Client ID (Web application). Add your production redirect URIs.
-- **Consumed by**: Supabase Dashboard → Authentication → Providers → Google
-- **Env vars**: none in code — pasted into Supabase Auth settings.
-
-### 5. Market/news data provider keys
-| Key | Provider | Where to get |
-|---|---|---|
-| `FMP_API_KEY` | Financial Modeling Prep | https://financialmodelingprep.com/developer |
-| `MARKETAUX_API_KEY` | Marketaux | https://www.marketaux.com/account/dashboard |
-| `FINNHUB_API_KEY` | Finnhub | https://finnhub.io/dashboard |
-| `NEWSDATA_API_KEY` | NewsData.io | https://newsdata.io/dashboard |
-| `TWELVE_DATA_API_KEY` | Twelve Data | https://twelvedata.com/account |
-
-Consumed by: server routes / server functions that call these providers (search the source for the env var name to find call sites).
-
-## After you have every value
-
-Copy `config/env.example` to `.env` at project root and fill in the values.
-Never commit the filled `.env` — `.gitignore` already excludes it.
+## Required for Paystack when payments go live
+- `PAYSTACK_SECRET_KEY`
+- `PAYSTACK_PUBLIC_KEY`
+- `PAYSTACK_WEBHOOK_SECRET`
+- `USD_TO_ZAR_RATE` or a future exchange-rate provider key

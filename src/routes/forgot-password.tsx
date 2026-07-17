@@ -40,20 +40,14 @@ function ForgotPasswordPage() {
           to="/"
           className="mb-8 flex items-center justify-center gap-2 font-display text-xl font-bold"
         >
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3 3v18h18" />
-              <path d="M7 15l4-4 4 4 5-6" />
-            </svg>
+          <span className="relative grid h-11 w-11 place-items-center">
+            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
+            <img
+              src="/frg-logo.png"
+              alt="RFG AI Chart Scanner"
+              className="relative h-11 w-11 object-contain"
+              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8))" }}
+            />
           </span>
           <span>
             RFG <span className="text-primary">AI</span>

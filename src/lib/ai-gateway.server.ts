@@ -1,17 +1,20 @@
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 
-export function createLovableGateway() {
-  const key = process.env.LOVABLE_API_KEY;
-  if (!key) throw new Error("Missing LOVABLE_API_KEY");
+export function createAiGateway() {
+  const key = process.env.GEMINI_API_KEY;
+  if (!key) {
+    throw new Error(
+      "Missing GEMINI_API_KEY. Add your Google AI Studio Gemini API key to Vercel Environment Variables for Production and Preview, then redeploy.",
+    );
+  }
   return createOpenAICompatible({
-    name: "lovable",
-    baseURL: "https://ai.gateway.lovable.dev/v1",
+    name: "google-gemini",
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
     supportsStructuredOutputs: false,
     headers: {
-      "Lovable-API-Key": key,
-      "X-Lovable-AIG-SDK": "vercel-ai-sdk",
+      Authorization: `Bearer ${key}`,
     },
   });
 }
 
-export const CHAT_MODEL = "google/gemini-3-flash-preview";
+export const CHAT_MODEL = process.env.GEMINI_MODEL || "gemini-2.5-flash";
