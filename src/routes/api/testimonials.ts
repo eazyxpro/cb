@@ -20,7 +20,8 @@ export const Route = createFileRoute("/api/testimonials")({
           try { await requireAdmin(auth); isAdmin = true; } catch { /* public */ }
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        let q = supabaseAdmin
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        let q = db
           .from("testimonials")
           .select("id, display_name, plan_label, comment, image_urls, status, email, created_at, reviewed_at")
           .order("created_at", { ascending: false })
@@ -30,7 +31,7 @@ export const Route = createFileRoute("/api/testimonials")({
         const { data, error } = await q;
         if (error) return new Response(error.message, { status: 500 });
         if (!isAdmin) {
-          for (const row of data ?? []) delete (row as { email?: string }).email;
+          for (const row of (data ?? []) as Array<Record<string, any>>) delete row.email;
         }
         return Response.json({ testimonials: data ?? [] });
       },
@@ -46,7 +47,8 @@ export const Route = createFileRoute("/api/testimonials")({
         const images = Array.isArray(body.images) ? body.images.filter((x) => typeof x === "string" && x.startsWith("data:image/")).slice(0, MAX_IMAGES) : [];
         if (images.length === 0) return new Response("at least one image required", { status: 400 });
         const auth = await tryAuth(request);
-        const email = (auth ? null : (body.email ?? "")).toString().trim().slice(0, 160) || null;
+        const emailInput = auth ? "" : (body.email ?? "");
+        const email = emailInput.toString().trim().slice(0, 160) || null;
         const row = {
           user_id: auth?.userId ?? null,
           email,
@@ -57,13 +59,14 @@ export const Route = createFileRoute("/api/testimonials")({
           status: "pending",
         };
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin.from("testimonials").insert(row).select("*").single();
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        const { data, error } = await db.from("testimonials").insert(row).select("*").single();
         if (error) return new Response(error.message, { status: 500 });
         const cfg = getTelegramConfig();
         if (cfg.botToken && cfg.adminGroupChatId) {
           try {
             const result = await sendTelegramPhotos(cfg.adminGroupChatId, images, testimonialCaption(data));
-            await supabaseAdmin.from("testimonials").update({ telegram_admin_message_id: String(Array.isArray(result) ? result[0]?.message_id : result?.message_id ?? "") }).eq("id", data.id);
+            await db.from("testimonials").update({ telegram_admin_message_id: String(Array.isArray(result) ? result[0]?.message_id : result?.message_id ?? "") }).eq("id", data.id);
           } catch (e) {
             console.error("Telegram testimonial notification failed", e);
           }
@@ -76,10 +79,11 @@ export const Route = createFileRoute("/api/testimonials")({
         const body = (await request.json().catch(() => null)) as null | { id?: string; action?: "approve" | "reject" };
         if (!body?.id || !body.action) return new Response("id and action required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: current, error: loadError } = await supabaseAdmin.from("testimonials").select("*").eq("id", body.id).single();
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        const { data: current, error: loadError } = await db.from("testimonials").select("*").eq("id", body.id).single();
         if (loadError) return new Response(loadError.message, { status: 500 });
         if (body.action === "reject") {
-          const { error } = await supabaseAdmin.from("testimonials").update({ status: "rejected", reviewed_by: auth.userId, reviewed_at: new Date().toISOString() }).eq("id", body.id);
+          const { error } = await db.from("testimonials").update({ status: "rejected", reviewed_by: auth.userId, reviewed_at: new Date().toISOString() }).eq("id", body.id);
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ ok: true });
         }
@@ -88,7 +92,7 @@ export const Route = createFileRoute("/api/testimonials")({
         if (!cfg.configured) return Response.json({ ok: false, missing: cfg.missing, error: "Telegram not configured" }, { status: 400 });
         const result = await sendTelegramPhotos(cfg.channelChatId!, current.image_urls ?? [], publicTestimonialCaption(current));
         messageId = String(Array.isArray(result) ? result[0]?.message_id : result?.message_id ?? "");
-        const { error } = await supabaseAdmin.from("testimonials").update({ status: "approved", telegram_channel_message_id: messageId, reviewed_by: auth.userId, reviewed_at: new Date().toISOString() }).eq("id", body.id);
+        const { error } = await db.from("testimonials").update({ status: "approved", telegram_channel_message_id: messageId, reviewed_by: auth.userId, reviewed_at: new Date().toISOString() }).eq("id", body.id);
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ ok: true });
       },
@@ -97,7 +101,8 @@ export const Route = createFileRoute("/api/testimonials")({
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin.from("testimonials").delete().eq("id", id);
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        const { error } = await db.from("testimonials").delete().eq("id", id);
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ ok: true });
       },

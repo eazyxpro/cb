@@ -37,9 +37,10 @@ export const Route = createFileRoute("/api/signals")({
       GET: async ({ request }) => {
         try { const auth = await authenticate(request); await requireAdmin(auth); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data, error } = await supabaseAdmin.from("telegram_signals").select("*").order("published_at", { ascending: false }).limit(200);
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        const { data, error } = await db.from("telegram_signals").select("*").order("published_at", { ascending: false }).limit(200);
         if (error) return new Response(error.message, { status: 500 });
-        const signals = data ?? [];
+        const signals = (data ?? []) as Array<Record<string, any>>;
         const wins = signals.filter((s) => ["tp1_hit", "tp2_hit", "full_target_hit"].includes(s.status)).length;
         const losses = signals.filter((s) => s.status === "stop_loss_hit").length;
         const avgConfidence = signals.length ? Math.round(signals.reduce((sum, s) => sum + (Number(s.confidence) || 0), 0) / signals.length) : 0;
@@ -64,14 +65,15 @@ export const Route = createFileRoute("/api/signals")({
         const cfg = getTelegramConfig();
         if (!cfg.configured) return Response.json({ ok: false, missing: cfg.missing, error: "Telegram not configured" }, { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        let signal = body.signal ?? {};
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        let signal: Record<string, unknown> = body.signal ?? {};
         if (body.analysisId) {
-          const { data: analysis, error } = await supabaseAdmin.from("analyses").select("id, pair, verdict, confidence_score, result_json").eq("id", body.analysisId).single();
+          const { data: analysis, error } = await db.from("analyses").select("id, pair, verdict, confidence_score, result_json").eq("id", body.analysisId).single();
           if (error) return new Response(error.message, { status: 500 });
           signal = signalFromAnalysis(analysis);
         }
         const sent = await sendTelegramMessage(cfg.channelChatId!, signalText(signal));
-        const { data, error } = await supabaseAdmin.from("telegram_signals").insert({ ...signal, telegram_message_id: String(sent?.message_id ?? ""), published_by: auth.userId }).select("*").single();
+        const { data, error } = await db.from("telegram_signals").insert({ ...signal, telegram_message_id: String(sent?.message_id ?? ""), published_by: auth.userId }).select("*").single();
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ ok: true, signal: data });
       },
@@ -83,12 +85,13 @@ export const Route = createFileRoute("/api/signals")({
         const cfg = getTelegramConfig();
         if (!cfg.configured) return Response.json({ ok: false, missing: cfg.missing, error: "Telegram not configured" }, { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: signal, error: loadError } = await supabaseAdmin.from("telegram_signals").select("*").eq("id", body.id).single();
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        const { data: signal, error: loadError } = await db.from("telegram_signals").select("*").eq("id", body.id).single();
         if (loadError) return new Response(loadError.message, { status: 500 });
         const sent = await sendTelegramMessage(cfg.channelChatId!, signalUpdateText(signal, body.status));
-        const { error } = await supabaseAdmin.from("telegram_signals").update({ status: body.status, updated_at: new Date().toISOString() }).eq("id", body.id);
+        const { error } = await db.from("telegram_signals").update({ status: body.status, updated_at: new Date().toISOString() }).eq("id", body.id);
         if (error) return new Response(error.message, { status: 500 });
-        await supabaseAdmin.from("telegram_signal_updates").insert({ signal_id: body.id, status: body.status, telegram_message_id: String(sent?.message_id ?? ""), created_by: auth.userId });
+        await db.from("telegram_signal_updates").insert({ signal_id: body.id, status: body.status, telegram_message_id: String(sent?.message_id ?? ""), created_by: auth.userId });
         return Response.json({ ok: true });
       },
       DELETE: async ({ request }) => {
@@ -96,7 +99,8 @@ export const Route = createFileRoute("/api/signals")({
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { error } = await supabaseAdmin.from("telegram_signals").delete().eq("id", id);
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        const { error } = await db.from("telegram_signals").delete().eq("id", id);
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ ok: true });
       },

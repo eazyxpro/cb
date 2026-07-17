@@ -8,21 +8,22 @@ function isAuthorized(request: Request) {
 
 async function runRetention() {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const db = supabaseAdmin as unknown as { from: (table: string) => any };
   const now = new Date().toISOString();
-  const { data: expiredProfiles, error: profileError } = await supabaseAdmin
+  const { data: expiredProfiles, error: profileError } = await db
     .from("profiles")
     .select("id")
     .not("retention_delete_after", "is", null)
     .lt("retention_delete_after", now);
   if (profileError) throw new Error(profileError.message);
-  const ids = (expiredProfiles ?? []).map((p) => p.id);
+  const ids = ((expiredProfiles ?? []) as Array<{ id: string }>).map((p) => p.id);
   if (ids.length) {
-    await supabaseAdmin.from("analyses").delete().in("user_id", ids);
-    await supabaseAdmin
+    await db.from("analyses").delete().in("user_id", ids);
+    await db
       .from("profiles")
       .update({ has_unlimited_scans: false, plan_code: "expired", subscription_status: "expired" })
       .in("id", ids);
-    await supabaseAdmin.from("user_activity").insert({ action: "retention_cleanup", metadata: { user_count: ids.length } });
+    await db.from("user_activity").insert({ action: "retention_cleanup", metadata: { user_count: ids.length } });
   }
   return { ok: true, purgedUsers: ids.length };
 }
