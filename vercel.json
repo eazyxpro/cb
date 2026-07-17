@@ -1,8 +1,5 @@
 {
-  "crons": [
-    {
-      "path": "/api/retention",
-      "schedule": "0 2 * * *"
-    }
-  ]
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "buildCommand": "DEPLOY_TARGET=vercel vite build",
+  "framework": null
 }
