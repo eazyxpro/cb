@@ -14,9 +14,13 @@ import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as ApiTestimonialsRouteImport } from './routes/api/testimonials'
+import { Route as ApiTelegramRouteImport } from './routes/api/telegram'
 import { Route as ApiStrategyLibraryRouteImport } from './routes/api/strategy-library'
 import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
+import { Route as ApiSignalsRouteImport } from './routes/api/signals'
 import { Route as ApiReviewsRouteImport } from './routes/api/reviews'
+import { Route as ApiRetentionRouteImport } from './routes/api/retention'
 import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
@@ -48,6 +52,16 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiTestimonialsRoute = ApiTestimonialsRouteImport.update({
+  id: '/api/testimonials',
+  path: '/api/testimonials',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTelegramRoute = ApiTelegramRouteImport.update({
+  id: '/api/telegram',
+  path: '/api/telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiStrategyLibraryRoute = ApiStrategyLibraryRouteImport.update({
   id: '/api/strategy-library',
   path: '/api/strategy-library',
@@ -58,9 +72,19 @@ const ApiStrategiesRoute = ApiStrategiesRouteImport.update({
   path: '/api/strategies',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiSignalsRoute = ApiSignalsRouteImport.update({
+  id: '/api/signals',
+  path: '/api/signals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiReviewsRoute = ApiReviewsRouteImport.update({
   id: '/api/reviews',
   path: '/api/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRetentionRoute = ApiRetentionRouteImport.update({
+  id: '/api/retention',
+  path: '/api/retention',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiHistoryRoute = ApiHistoryRouteImport.update({
@@ -106,9 +130,13 @@ export interface FileRoutesByFullPath {
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/retention': typeof ApiRetentionRoute
   '/api/reviews': typeof ApiReviewsRoute
+  '/api/signals': typeof ApiSignalsRoute
   '/api/strategies': typeof ApiStrategiesRoute
   '/api/strategy-library': typeof ApiStrategyLibraryRoute
+  '/api/telegram': typeof ApiTelegramRoute
+  '/api/testimonials': typeof ApiTestimonialsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -121,9 +149,13 @@ export interface FileRoutesByTo {
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/retention': typeof ApiRetentionRoute
   '/api/reviews': typeof ApiReviewsRoute
+  '/api/signals': typeof ApiSignalsRoute
   '/api/strategies': typeof ApiStrategiesRoute
   '/api/strategy-library': typeof ApiStrategyLibraryRoute
+  '/api/telegram': typeof ApiTelegramRoute
+  '/api/testimonials': typeof ApiTestimonialsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -138,9 +170,13 @@ export interface FileRoutesById {
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/retention': typeof ApiRetentionRoute
   '/api/reviews': typeof ApiReviewsRoute
+  '/api/signals': typeof ApiSignalsRoute
   '/api/strategies': typeof ApiStrategiesRoute
   '/api/strategy-library': typeof ApiStrategyLibraryRoute
+  '/api/telegram': typeof ApiTelegramRoute
+  '/api/testimonials': typeof ApiTestimonialsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -155,9 +191,13 @@ export interface FileRouteTypes {
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
+    | '/api/retention'
     | '/api/reviews'
+    | '/api/signals'
     | '/api/strategies'
     | '/api/strategy-library'
+    | '/api/telegram'
+    | '/api/testimonials'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -170,9 +210,13 @@ export interface FileRouteTypes {
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
+    | '/api/retention'
     | '/api/reviews'
+    | '/api/signals'
     | '/api/strategies'
     | '/api/strategy-library'
+    | '/api/telegram'
+    | '/api/testimonials'
   id:
     | '__root__'
     | '/'
@@ -186,9 +230,13 @@ export interface FileRouteTypes {
     | '/api/analyze'
     | '/api/documents'
     | '/api/history'
+    | '/api/retention'
     | '/api/reviews'
+    | '/api/signals'
     | '/api/strategies'
     | '/api/strategy-library'
+    | '/api/telegram'
+    | '/api/testimonials'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -201,9 +249,13 @@ export interface RootRouteChildren {
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
+  ApiRetentionRoute: typeof ApiRetentionRoute
   ApiReviewsRoute: typeof ApiReviewsRoute
+  ApiSignalsRoute: typeof ApiSignalsRoute
   ApiStrategiesRoute: typeof ApiStrategiesRoute
   ApiStrategyLibraryRoute: typeof ApiStrategyLibraryRoute
+  ApiTelegramRoute: typeof ApiTelegramRoute
+  ApiTestimonialsRoute: typeof ApiTestimonialsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -243,6 +295,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/testimonials': {
+      id: '/api/testimonials'
+      path: '/api/testimonials'
+      fullPath: '/api/testimonials'
+      preLoaderRoute: typeof ApiTestimonialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/telegram': {
+      id: '/api/telegram'
+      path: '/api/telegram'
+      fullPath: '/api/telegram'
+      preLoaderRoute: typeof ApiTelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/strategy-library': {
       id: '/api/strategy-library'
       path: '/api/strategy-library'
@@ -257,11 +323,25 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiStrategiesRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/signals': {
+      id: '/api/signals'
+      path: '/api/signals'
+      fullPath: '/api/signals'
+      preLoaderRoute: typeof ApiSignalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/reviews': {
       id: '/api/reviews'
       path: '/api/reviews'
       fullPath: '/api/reviews'
       preLoaderRoute: typeof ApiReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/retention': {
+      id: '/api/retention'
+      path: '/api/retention'
+      fullPath: '/api/retention'
+      preLoaderRoute: typeof ApiRetentionRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/history': {
@@ -332,9 +412,13 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAnalyzeRoute: ApiAnalyzeRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiHistoryRoute: ApiHistoryRoute,
+  ApiRetentionRoute: ApiRetentionRoute,
   ApiReviewsRoute: ApiReviewsRoute,
+  ApiSignalsRoute: ApiSignalsRoute,
   ApiStrategiesRoute: ApiStrategiesRoute,
   ApiStrategyLibraryRoute: ApiStrategyLibraryRoute,
+  ApiTelegramRoute: ApiTelegramRoute,
+  ApiTestimonialsRoute: ApiTestimonialsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
