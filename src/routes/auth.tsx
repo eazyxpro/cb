@@ -1,7 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -34,16 +33,15 @@ function AuthPage() {
     setErr(null);
     setBusy(true);
     try {
-      const result = await lovable.auth.signInWithOAuth("google", {
-        redirect_uri: window.location.origin,
+      const { error } = await supabase.auth.signInWithOAuth({
+        provider: "google",
+        options: { redirectTo: window.location.origin },
       });
-      if (result.error) {
-        setErr(result.error.message ?? "Google sign-in failed");
+      if (error) {
+        setErr(error.message ?? "Google sign-in failed");
         setBusy(false);
         return;
       }
-      if (result.redirected) return;
-      navigate({ to: "/" });
     } catch (e) {
       setErr((e as Error).message);
       setBusy(false);
@@ -84,8 +82,14 @@ function AuthPage() {
     <main className="mx-auto flex min-h-[80vh] max-w-md items-center px-6 py-12">
       <div className="w-full">
         <Link to="/" className="flex items-center justify-center gap-2 font-display font-bold text-xl mb-8">
-          <span className="inline-flex h-9 w-9 items-center justify-center rounded-md bg-primary text-primary-foreground">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v18h18"/><path d="M7 15l4-4 4 4 5-6"/></svg>
+          <span className="relative grid h-11 w-11 place-items-center">
+            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
+            <img
+              src="/frg-logo.png"
+              alt="RFG AI Chart Scanner"
+              className="relative h-11 w-11 object-contain"
+              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8))" }}
+            />
           </span>
           <span>RFG <span className="text-primary">AI</span></span>
         </Link>

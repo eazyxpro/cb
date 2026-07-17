@@ -276,8 +276,14 @@ function MobileBottomNav() {
           <span>Home</span>
         </Link>
         <Link to="/" className="flex flex-col items-center gap-0.5 py-1 -mt-4">
-          <span className="grid h-12 w-12 place-items-center rounded-full bg-primary text-primary-foreground glow-primary shadow-lg">
-            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
+          <span className="relative grid h-12 w-12 place-items-center rounded-full bg-primary/15 glow-primary shadow-lg">
+            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-md" />
+            <img
+              src={logoAsset.url}
+              alt="RFG AI Chart Scanner"
+              className="relative h-10 w-10 object-contain"
+              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8))" }}
+            />
           </span>
           <span className="text-primary font-semibold">Scan</span>
         </Link>
