@@ -14,10 +14,10 @@ SELL_NOW / WAIT / etc.) with confidence, confluences, entry/SL/TP.
 
 - **Framework**: TanStack Start 1.x (React 19 + Vite 7 + SSR on Cloudflare-style Workers)
 - **Styling**: Tailwind v4 (`src/styles.css` with `@theme` tokens — no `tailwind.config.js`)
-- **Backend**: Supabase (Lovable Cloud) — Postgres, Auth, Storage, RLS
-- **AI**: Lovable AI Gateway (OpenAI-compatible) → currently `google/gemini-3-flash-preview`
-- **Auth**: Supabase email/password + Google OAuth via Lovable broker
-- **Deploy**: Lovable hosting today; portable to any Node/edge host
+- **Backend**: Supabase — Postgres, Auth, Storage, RLS
+- **AI**: Google Gemini through the OpenAI-compatible Gemini endpoint
+- **Auth**: Supabase email/password + optional Google OAuth configured directly in Supabase
+- **Deploy**: Vercel with the production domain `https://rfgchartscanner.online`
 
 ## 3. Routing
 
@@ -66,8 +66,8 @@ Storage bucket: `strategy-docs` (private).
 - Text is capped at 20,000 chars per doc.
 
 ### Gateway
-- `src/lib/ai-gateway.server.ts` — creates OpenAI-compatible client with `Lovable-API-Key` header pointed at `https://ai.gateway.lovable.dev/v1`.
-- Model: `google/gemini-3-flash-preview` (constant `CHAT_MODEL`).
+- `src/lib/ai-gateway.server.ts` — creates an OpenAI-compatible Gemini client using `GEMINI_API_KEY`.
+- Model: `GEMINI_MODEL` or `gemini-2.5-flash` by default.
 
 ### Scan flow (`/api/analyze`)
 1. Client `POST`s images + optional context.
@@ -83,20 +83,8 @@ Storage bucket: `strategy-docs` (private).
 ### Confidence & grade
 Computed **by the model** per rules in the system prompt (base 30 + 5 per confluence + HTF/strategy bonuses − mismatch penalties → mapped to bands and A+/A/B/C/D grade).
 
-### Replacing Lovable AI Gateway with your own Gemini API key
-Edit `src/lib/ai-gateway.server.ts`:
-
-```ts
-// BEFORE:
-baseURL: "https://ai.gateway.lovable.dev/v1",
-headers: { "Lovable-API-Key": process.env.LOVABLE_API_KEY! }
-
-// AFTER (direct Google Gemini via OpenAI-compat endpoint):
-baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
-headers: { Authorization: `Bearer ${process.env.GEMINI_API_KEY!}` }
-```
-
-Set `GEMINI_API_KEY` in your env. Keep the model id as `gemini-2.5-flash` or your chosen Gemini variant (rename `CHAT_MODEL`). Everything else — the prompt, the flow, the parsing — is unchanged.
+### AI provider configuration
+Set `GEMINI_API_KEY` in Vercel Environment Variables for Production and Preview. Optionally set `GEMINI_MODEL` to change the Gemini model. The prompt, strategy corpus, parsing, and result persistence stay unchanged.
 
 ## 6. Server-side patterns to preserve
 

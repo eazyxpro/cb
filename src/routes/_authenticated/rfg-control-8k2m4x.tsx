@@ -108,6 +108,9 @@ interface AdminUser {
   created_at: string;
   roles: string[];
   scan_count: number;
+  has_unlimited_scans?: boolean;
+  plan_code?: string | null;
+  subscription_status?: string | null;
 }
 
 type Section =
@@ -255,14 +258,17 @@ function AdminPage() {
     await loadSignals();
   }, [loadSignals]);
 
-  const updateUserStatus = useCallback(async (id: string, status: AdminUser["status"]) => {
-    await apiFetch("/api/admin-users", {
+  const updateUser = useCallback(async (id: string, patch: { status?: AdminUser["status"]; roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean }) => {
+    const res = await apiFetch("/api/admin-users", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ id, status }),
+      body: JSON.stringify({ id, ...patch }),
     });
+    if (!res.ok) alert(await res.text());
     loadUsers(userQuery);
   }, [loadUsers, userQuery]);
+
+  const updateUserStatus = useCallback(async (id: string, status: AdminUser["status"]) => updateUser(id, { status }), [updateUser]);
 
   const stats = useMemo(() => ({
     total: users.length,
@@ -413,6 +419,7 @@ function AdminPage() {
               userQuery={userQuery}
               setUserQuery={(q) => { setUserQuery(q); loadUsers(q); }}
               onStatus={updateUserStatus}
+              onUserPatch={updateUser}
               title="All members"
               emptyText="No members match your search."
             />
@@ -423,6 +430,7 @@ function AdminPage() {
               userQuery={userQuery}
               setUserQuery={(q) => { setUserQuery(q); loadUsers(q); }}
               onStatus={updateUserStatus}
+              onUserPatch={updateUser}
               title="Awaiting approval"
               emptyText="No pending signups. All caught up."
             />
@@ -433,6 +441,7 @@ function AdminPage() {
               userQuery={userQuery}
               setUserQuery={(q) => { setUserQuery(q); loadUsers(q); }}
               onStatus={updateUserStatus}
+              onUserPatch={updateUser}
               title="Active users"
               emptyText="No active users yet."
             />
@@ -545,6 +554,7 @@ function UsersView({
   userQuery,
   setUserQuery,
   onStatus,
+  onUserPatch,
   title,
   emptyText,
 }: {
@@ -552,6 +562,7 @@ function UsersView({
   userQuery: string;
   setUserQuery: (q: string) => void;
   onStatus: (id: string, status: AdminUser["status"]) => void;
+  onUserPatch: (id: string, patch: { roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean }) => void;
   title: string;
   emptyText: string;
 }) {
@@ -591,6 +602,7 @@ function UsersView({
                     <td className="p-3">
                       <div className="font-medium">{u.full_name || "—"}</div>
                       <div className="text-xs text-muted-foreground">{u.email}</div>
+                      <div className="mt-1 text-[10px] text-muted-foreground">{u.plan_code ?? "free_trial"} · {u.subscription_status ?? "none"}{u.has_unlimited_scans ? " · unlimited scans" : ""}</div>
                     </td>
                     <td className="p-3"><StatusBadge status={u.status} /></td>
                     <td className="p-3 text-xs">
@@ -614,6 +626,12 @@ function UsersView({
                         {u.status === "suspended" && (
                           <button onClick={() => onStatus(u.id, "approved")} className="rounded-md border border-primary/50 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Reactivate</button>
                         )}
+                        {u.roles.includes("admin") ? (
+                          <button onClick={() => onUserPatch(u.id, { roleAction: "revoke_admin" })} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">Remove admin</button>
+                        ) : (
+                          <button onClick={() => onUserPatch(u.id, { roleAction: "grant_admin" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Make admin</button>
+                        )}
+                        <button onClick={() => onUserPatch(u.id, { unlimitedScans: !u.has_unlimited_scans })} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">{u.has_unlimited_scans ? "Limit scans" : "Unlimited scans"}</button>
                       </div>
                     </td>
                   </tr>

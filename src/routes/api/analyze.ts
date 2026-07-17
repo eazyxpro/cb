@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { generateText } from "ai";
-import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
+import { createAiGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
 import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 import { authenticate } from "@/lib/server-auth.server";
@@ -147,9 +147,9 @@ export const Route = createFileRoute("/api/analyze")({
           userContent.push({ type: "image", image: img.dataUrl });
         }
 
-        const gateway = createLovableGateway();
         let raw = "";
         try {
+          const gateway = createAiGateway();
           const { text } = await generateText({
             model: gateway(CHAT_MODEL),
             system: SYSTEM_PROMPT,
@@ -165,7 +165,7 @@ export const Route = createFileRoute("/api/analyze")({
           if (err.statusCode === 429)
             return new Response("Rate limit. Please retry shortly.", { status: 429 });
           if (err.statusCode === 402)
-            return new Response("AI credits exhausted. Add credits to your workspace.", {
+            return new Response("AI provider billing is not active. Check the Gemini API key billing/quota in Google AI Studio.", {
               status: 402,
             });
           console.error("analyze error", e);

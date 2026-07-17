@@ -7,14 +7,14 @@ async function guardAdmin(request: Request) {
   await requireAdmin(auth);
 }
 
-import { createLovableGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
+import { createAiGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 
 async function extractTextFromFile(
   fileBuffer: ArrayBuffer,
   mime: string,
   filename: string,
 ): Promise<string> {
-  const gateway = createLovableGateway();
+  const gateway = createAiGateway();
   const b64 = Buffer.from(fileBuffer).toString("base64");
   const dataUrl = `data:${mime};base64,${b64}`;
 

@@ -138,7 +138,11 @@ function ScannerPage() {
         }),
       });
       if (!res.ok) {
-        setError(await res.text());
+        const text = await res.text();
+        const clean = text.trim().startsWith("<!doctype") || text.trim().startsWith("<html")
+          ? "The scanner hit a server configuration error. Check the required Vercel environment variables, then redeploy."
+          : text;
+        setError(clean);
         return;
       }
       const data = await res.json();
