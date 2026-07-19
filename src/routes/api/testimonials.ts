@@ -23,17 +23,48 @@ export const Route = createFileRoute("/api/testimonials")({
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         let q = db
           .from("testimonials")
-          .select("id, display_name, plan_label, comment, image_urls, status, email, created_at, reviewed_at")
+          .select("id, user_id, display_name, plan_label, comment, image_urls, status, email, created_at, reviewed_at")
           .order("created_at", { ascending: false })
           .limit(100);
         if (isAdmin && status) q = q.eq("status", status);
         else q = q.eq("status", "approved");
         const { data, error } = await q;
         if (error) return new Response(error.message, { status: 500 });
-        if (!isAdmin) {
-          for (const row of (data ?? []) as Array<Record<string, any>>) delete row.email;
+
+        const rows = (data ?? []) as Array<Record<string, any>>;
+
+        // "Verified Customer" is computed from real payment history — never
+        // trusted from what the submitter typed in plan_label.
+        const userIds = Array.from(new Set(rows.map((r) => r.user_id).filter(Boolean)));
+        let verifiedUserIds = new Set<string>();
+        if (userIds.length) {
+          const { data: payments } = await db.from("payments").select("user_id").eq("status", "success").in("user_id", userIds);
+          verifiedUserIds = new Set(((payments ?? []) as Array<{ user_id: string }>).map((p) => p.user_id));
         }
-        return Response.json({ testimonials: data ?? [] });
+
+        // Reaction counts + whether the current logged-in user has reacted.
+        const testimonialIds = rows.map((r) => r.id);
+        let countByTestimonial: Record<string, number> = {};
+        let reactedByCurrentUser = new Set<string>();
+        if (testimonialIds.length) {
+          const { data: reactions } = await db.from("testimonial_reactions").select("testimonial_id, user_id").in("testimonial_id", testimonialIds);
+          for (const r of (reactions ?? []) as Array<{ testimonial_id: string; user_id: string }>) {
+            countByTestimonial[r.testimonial_id] = (countByTestimonial[r.testimonial_id] ?? 0) + 1;
+            if (auth && r.user_id === auth.userId) reactedByCurrentUser.add(r.testimonial_id);
+          }
+        }
+
+        for (const row of rows) {
+          row.verified = row.user_id ? verifiedUserIds.has(row.user_id) : false;
+          row.reaction_count = countByTestimonial[row.id] ?? 0;
+          row.reacted_by_me = reactedByCurrentUser.has(row.id);
+          if (!isAdmin) {
+            delete row.email;
+            delete row.user_id;
+          }
+        }
+
+        return Response.json({ testimonials: rows });
       },
       POST: async ({ request }) => {
         const body = (await request.json().catch(() => null)) as null | {

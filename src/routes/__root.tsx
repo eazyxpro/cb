@@ -343,15 +343,16 @@ function SiteFooter() {
           <ul className="space-y-2 text-xs">
             <li><Link to="/" className="hover:text-primary">Scanner</Link></li>
             <li><Link to="/history" className="hover:text-primary">Journal</Link></li>
+            <li><Link to="/testimonials" className="hover:text-primary">Reviews</Link></li>
             <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
           </ul>
         </div>
         <div>
           <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
           <ul className="space-y-2 text-xs">
-            <li><Link to="/" hash="terms" className="hover:text-primary">Terms</Link></li>
-            <li><Link to="/" hash="terms" className="hover:text-primary">Risk warning</Link></li>
-            <li><Link to="/" hash="terms" className="hover:text-primary">Privacy</Link></li>
+            <li><Link to="/legal/terms" className="hover:text-primary">Terms</Link></li>
+            <li><Link to="/legal/disclaimer" className="hover:text-primary">Risk warning</Link></li>
+            <li><Link to="/legal/privacy" className="hover:text-primary">Privacy</Link></li>
           </ul>
         </div>
       </div>

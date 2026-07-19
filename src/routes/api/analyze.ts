@@ -4,6 +4,7 @@ import { createAiGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
 import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 import { authenticate } from "@/lib/server-auth.server";
+import { checkAndConsumeScanAllowance, commitBonusScanUsage, recordDeviceSignal } from "@/lib/scan-limits.server";
 
 interface AnalyzeBody {
   images: Array<{ dataUrl: string; mime?: string }>;
@@ -49,6 +50,34 @@ export const Route = createFileRoute("/api/analyze")({
           userId = auth.userId;
         } catch (e) {
           return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+
+        // Server-side scan-limit enforcement. The frontend never decides this —
+        // it only reflects what this check returns. See scan-limits.server.ts
+        // for exactly how the limit is derived (trial window, plan, unlimited
+        // flag, admin bypass, gifted bonus scans).
+        const allowance = await checkAndConsumeScanAllowance(userId, { reserve: false });
+
+        const fingerprint = request.headers.get("x-rfg-device-fp") ?? "";
+        const forwardedFor = request.headers.get("x-forwarded-for");
+        const ip = forwardedFor ? forwardedFor.split(",")[0]?.trim() ?? null : null;
+        if (fingerprint) {
+          void recordDeviceSignal(userId, fingerprint, ip, request.headers.get("user-agent"));
+        }
+
+        if (!allowance.allowed) {
+          return Response.json(
+            {
+              error: "Daily scan limit reached.",
+              code: allowance.reason ?? "SCAN_LIMIT_REACHED",
+              limit: allowance.limit,
+              used: allowance.used,
+              plan_code: allowance.planCode,
+              trial_day: allowance.trialDay ?? null,
+              trial_days: allowance.trialDays ?? null,
+            },
+            { status: 403 },
+          );
         }
 
         const body = (await request.json()) as AnalyzeBody;
@@ -218,6 +247,29 @@ export const Route = createFileRoute("/api/analyze")({
           analysis_kind: analysisKind,
         }).select("id").single();
         if (insertErr) return new Response(insertErr.message, { status: 500 });
+
+        if (allowance.bonusEntitlementId) {
+          await commitBonusScanUsage(allowance.bonusEntitlementId);
+        }
+
+        const tradeGrade = (parsed.trade_grade as string) || null;
+        const isDirectional = verdict !== "NO_STRATEGY_MATCH" && verdict !== "INVALID_SETUP";
+        if (isDirectional && (tradeGrade === "A_PLUS" || tradeGrade === "A")) {
+          void (async () => {
+            try {
+              const { getTelegramConfig, sendTelegramMessage, escapeHtml } = await import("@/lib/telegram.server");
+              const cfg = getTelegramConfig();
+              if (!cfg.adminGroupChatId) return;
+              const gradeLabel = tradeGrade === "A_PLUS" ? "A+" : "A";
+              await sendTelegramMessage(
+                cfg.adminGroupChatId,
+                `📈 <b>High-grade scan (${gradeLabel})</b>\n${escapeHtml(detectedPair || "Unknown pair")} · ${escapeHtml(verdict)} · confidence ${confidenceScore ?? "?"}%`,
+              );
+            } catch (e) {
+              console.error("[analyze] Telegram alert failed:", (e as Error).message);
+            }
+          })();
+        }
 
         return Response.json({
           result: parsed,

@@ -25,6 +25,7 @@ import {
   Radio,
   Send,
   Trophy,
+  Clock,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
@@ -111,6 +112,7 @@ interface AdminUser {
   has_unlimited_scans?: boolean;
   plan_code?: string | null;
   subscription_status?: string | null;
+  bonus_scans_remaining?: number;
 }
 
 type Section =
@@ -258,7 +260,7 @@ function AdminPage() {
     await loadSignals();
   }, [loadSignals]);
 
-  const updateUser = useCallback(async (id: string, patch: { status?: AdminUser["status"]; roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean }) => {
+  const updateUser = useCallback(async (id: string, patch: { status?: AdminUser["status"]; roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean; giftScans?: number; convertToPlan?: "pro" | "elite" }) => {
     const res = await apiFetch("/api/admin-users", {
       method: "PATCH",
       headers: { "content-type": "application/json" },
@@ -278,6 +280,9 @@ function AdminPage() {
     strategies: strategies.length,
     enabledStrategies: strategies.filter((s) => s.enabled).length,
     scans: analyses.length,
+    trialUsers: users.filter((u) => (u.plan_code ?? "free_trial") === "free_trial").length,
+    proSubscribers: users.filter((u) => u.plan_code === "pro" && u.subscription_status === "active").length,
+    eliteSubscribers: users.filter((u) => u.plan_code === "elite" && u.subscription_status === "active").length,
   }), [users, strategies, analyses]);
 
   if (!checked) return <div className="p-20 text-center text-sm text-muted-foreground">Verifying access…</div>;
@@ -485,9 +490,7 @@ function AdminPage() {
           {section === "analytics" && (
             <ComingSoon title="Analytics" note="Signal accuracy, per-strategy win rate, active-user trends." />
           )}
-          {section === "settings" && (
-            <ComingSoon title="Platform Settings" note="Branding, timezone, feature flags." />
-          )}
+          {section === "settings" && <TrialSettingsView />}
           {section === "about" && (
             <div className="glass rounded-xl p-6 max-w-3xl">
               <h2 className="text-xl font-bold mb-2">About RFG AI Chart Scanner</h2>
@@ -516,7 +519,7 @@ function DashboardView({
   stats,
   onGo,
 }: {
-  stats: { total: number; pending: number; active: number; suspended: number; strategies: number; enabledStrategies: number; scans: number };
+  stats: { total: number; pending: number; active: number; suspended: number; strategies: number; enabledStrategies: number; scans: number; trialUsers: number; proSubscribers: number; eliteSubscribers: number };
   onGo: (s: Section) => void;
 }) {
   const cards = [
@@ -526,6 +529,9 @@ function DashboardView({
     { label: "Suspended", value: stats.suspended, icon: Users, go: "members" as const },
     { label: "Strategies", value: `${stats.enabledStrategies}/${stats.strategies}`, icon: BookOpen, go: "strategies" as const },
     { label: "Total Scans", value: stats.scans, icon: History, go: "history" as const },
+    { label: "Trial Users", value: stats.trialUsers, icon: Clock, go: "members" as const },
+    { label: "Pro Subscribers", value: stats.proSubscribers, icon: Trophy, go: "members" as const },
+    { label: "Elite Subscribers", value: stats.eliteSubscribers, icon: Trophy, go: "members" as const },
   ];
   return (
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -562,7 +568,7 @@ function UsersView({
   userQuery: string;
   setUserQuery: (q: string) => void;
   onStatus: (id: string, status: AdminUser["status"]) => void;
-  onUserPatch: (id: string, patch: { roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean }) => void;
+  onUserPatch: (id: string, patch: { roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean; giftScans?: number; convertToPlan?: "pro" | "elite" }) => void;
   title: string;
   emptyText: string;
 }) {
@@ -602,7 +608,7 @@ function UsersView({
                     <td className="p-3">
                       <div className="font-medium">{u.full_name || "—"}</div>
                       <div className="text-xs text-muted-foreground">{u.email}</div>
-                      <div className="mt-1 text-[10px] text-muted-foreground">{u.plan_code ?? "free_trial"} · {u.subscription_status ?? "none"}{u.has_unlimited_scans ? " · unlimited scans" : ""}</div>
+                      <div className="mt-1 text-[10px] text-muted-foreground">{u.plan_code ?? "free_trial"} · {u.subscription_status ?? "none"}{u.has_unlimited_scans ? " · unlimited scans" : ""}{u.bonus_scans_remaining ? ` · +${u.bonus_scans_remaining} gifted` : ""}</div>
                     </td>
                     <td className="p-3"><StatusBadge status={u.status} /></td>
                     <td className="p-3 text-xs">
@@ -632,6 +638,13 @@ function UsersView({
                           <button onClick={() => onUserPatch(u.id, { roleAction: "grant_admin" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Make admin</button>
                         )}
                         <button onClick={() => onUserPatch(u.id, { unlimitedScans: !u.has_unlimited_scans })} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">{u.has_unlimited_scans ? "Limit scans" : "Unlimited scans"}</button>
+                        {u.plan_code !== "pro" && (
+                          <button onClick={() => onUserPatch(u.id, { convertToPlan: "pro" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Convert to Pro</button>
+                        )}
+                        {u.plan_code !== "elite" && (
+                          <button onClick={() => onUserPatch(u.id, { convertToPlan: "elite" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Convert to Elite</button>
+                        )}
+                        <GiftScansControl userId={u.id} onGift={(amount) => onUserPatch(u.id, { giftScans: amount })} />
                       </div>
                     </td>
                   </tr>
@@ -641,6 +654,177 @@ function UsersView({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+type TrialSettings = {
+  trial_enabled: boolean;
+  trial_days: number;
+  trial_scan_limit_daily: number | null;
+  trial_scan_limit_total: number | null;
+};
+
+function TrialSettingsView() {
+  const [settings, setSettings] = useState<TrialSettings | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [saving, setSaving] = useState(false);
+  const [saved, setSaved] = useState(false);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    const auth = await authHeaders();
+    const res = await fetch("/api/admin-settings", { headers: auth });
+    if (res.ok) {
+      const data = await res.json();
+      setSettings(data.settings);
+    }
+    setLoading(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const save = async (patch: Partial<TrialSettings>) => {
+    setSaving(true);
+    setSaved(false);
+    const auth = await authHeaders();
+    const res = await fetch("/api/admin-settings", {
+      method: "PATCH",
+      headers: { "content-type": "application/json", ...auth },
+      body: JSON.stringify(patch),
+    });
+    if (res.ok) {
+      const data = await res.json();
+      setSettings(data.settings);
+      setSaved(true);
+      setTimeout(() => setSaved(false), 2000);
+    }
+    setSaving(false);
+  };
+
+  if (loading || !settings) {
+    return <div className="glass rounded-xl p-6 max-w-2xl text-sm text-muted-foreground">Loading trial settings…</div>;
+  }
+
+  return (
+    <div className="glass rounded-xl p-6 max-w-2xl space-y-6">
+      <div>
+        <h2 className="text-xl font-bold mb-1">Free Trial Settings</h2>
+        <p className="text-sm text-muted-foreground">
+          Controls the trial every new registered user gets automatically. Changes apply immediately to everyone still inside their trial window — no code change or redeploy needed.
+        </p>
+      </div>
+
+      <div className="flex items-center justify-between rounded-lg border p-4">
+        <div>
+          <div className="font-medium text-sm">Free trial enabled</div>
+          <div className="text-xs text-muted-foreground">Turn off to require payment immediately for all new sign-ups.</div>
+        </div>
+        <button
+          onClick={() => save({ trial_enabled: !settings.trial_enabled })}
+          disabled={saving}
+          className={`rounded-md px-4 py-2 text-xs font-semibold ${settings.trial_enabled ? "bg-bull/20 text-bull border border-bull/50" : "bg-destructive/10 text-destructive border border-destructive/40"}`}
+        >
+          {settings.trial_enabled ? "Enabled" : "Disabled"}
+        </button>
+      </div>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <SettingField
+          label="Trial length (days)"
+          value={settings.trial_days}
+          onSave={(v) => save({ trial_days: v })}
+          min={1}
+          max={90}
+        />
+        <SettingField
+          label="Scans per day"
+          value={settings.trial_scan_limit_daily}
+          onSave={(v) => save({ trial_scan_limit_daily: v })}
+          min={1}
+          max={500}
+          allowNull
+        />
+        <SettingField
+          label="Total scans (whole trial)"
+          value={settings.trial_scan_limit_total}
+          onSave={(v) => save({ trial_scan_limit_total: v })}
+          min={1}
+          max={5000}
+          allowNull
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">Leave "Total scans" blank for no overall cap — only the daily limit applies. {saved && <span className="text-bull">Saved.</span>}</p>
+    </div>
+  );
+}
+
+function SettingField({
+  label,
+  value,
+  onSave,
+  min,
+  max,
+  allowNull,
+}: {
+  label: string;
+  value: number | null;
+  onSave: (v: number | null) => void;
+  min: number;
+  max: number;
+  allowNull?: boolean;
+}) {
+  const [local, setLocal] = useState(value == null ? "" : String(value));
+  useEffect(() => setLocal(value == null ? "" : String(value)), [value]);
+  return (
+    <div>
+      <label className="mb-1 block text-xs text-muted-foreground">{label}</label>
+      <div className="flex gap-1.5">
+        <input
+          type="number"
+          min={min}
+          max={max}
+          value={local}
+          placeholder={allowNull ? "unlimited" : undefined}
+          onChange={(e) => setLocal(e.target.value)}
+          className="w-full rounded-md border bg-background px-2 py-1.5 text-sm"
+        />
+        <button
+          onClick={() => onSave(local.trim() === "" ? null : Math.max(min, Math.min(max, Number(local))))}
+          className="rounded-md border border-primary/40 px-2.5 py-1.5 text-xs text-primary hover:bg-primary/10"
+        >
+          Save
+        </button>
+      </div>
+    </div>
+  );
+}
+
+function GiftScansControl({ userId, onGift }: { userId: string; onGift: (amount: number) => void }) {
+  const [value, setValue] = useState("10");
+  return (
+    <div className="flex items-center gap-1">
+      <input
+        type="number"
+        min={1}
+        max={1000}
+        value={value}
+        onChange={(e) => setValue(e.target.value)}
+        aria-label={`Gift scans to user ${userId}`}
+        className="w-14 rounded-md border bg-background px-1.5 py-1 text-[11px]"
+      />
+      <button
+        onClick={() => {
+          const amount = Math.floor(Number(value));
+          if (!Number.isFinite(amount) || amount <= 0) return;
+          onGift(amount);
+        }}
+        className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10"
+      >
+        Gift scans
+      </button>
     </div>
   );
 }

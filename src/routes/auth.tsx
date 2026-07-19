@@ -25,9 +25,13 @@ function AuthPage() {
   const [err, setErr] = useState<string | null>(null);
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) navigate({ to: "/" });
-    });
+    try {
+      supabase.auth.getUser().then(({ data }) => {
+        if (data.user) navigate({ to: "/" });
+      }).catch((e) => setErr(`Sign-in is misconfigured: ${(e as Error).message}`));
+    } catch (e) {
+      setErr(`Sign-in is misconfigured: ${(e as Error).message}`);
+    }
   }, [navigate]);
 
   const google = async () => {
@@ -78,6 +82,10 @@ function AuthPage() {
         if (error) setErr(error.message);
         else navigate({ to: "/" });
       }
+    } catch (e) {
+      setErr(
+        `Sign-in is misconfigured: ${(e as Error).message}. This usually means VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY weren't set at build time in Vercel — check Project Settings → Environment Variables, then redeploy.`,
+      );
     } finally {
       setBusy(false);
     }

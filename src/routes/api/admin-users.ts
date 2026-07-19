@@ -63,11 +63,28 @@ export const Route = createFileRoute("/api/admin-users")({
           }, {});
         }
 
+        // Remaining gifted bonus scans per user (active scan_pack entitlements).
+        let bonusById: Record<string, number> = {};
+        if (ids.length) {
+          const { data: packs } = await db
+            .from("scan_entitlements")
+            .select("user_id, scans_total, scans_used, active, entitlement_type")
+            .in("user_id", ids)
+            .eq("entitlement_type", "scan_pack")
+            .eq("active", true);
+          bonusById = ((packs ?? []) as Array<{ user_id: string; scans_total: number | null; scans_used: number }>).reduce<Record<string, number>>((acc, p) => {
+            const remaining = p.scans_total == null ? 0 : Math.max(0, p.scans_total - p.scans_used);
+            acc[p.user_id] = (acc[p.user_id] ?? 0) + remaining;
+            return acc;
+          }, {});
+        }
+
         return Response.json({
           users: rows.map((p) => ({
             ...p,
             roles: rolesById[p.id as string] ?? [],
             scan_count: activityById[p.id as string] ?? 0,
+            bonus_scans_remaining: bonusById[p.id as string] ?? 0,
           })),
         });
       },
@@ -83,6 +100,8 @@ export const Route = createFileRoute("/api/admin-users")({
           status?: ProfileStatus;
           roleAction?: "grant_admin" | "revoke_admin";
           unlimitedScans?: boolean;
+          giftScans?: number;
+          convertToPlan?: "pro" | "elite";
         };
         if (!body.id) return new Response("Bad request", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -105,6 +124,34 @@ export const Route = createFileRoute("/api/admin-users")({
           const { error } = await db.from("profiles").update({ has_unlimited_scans: body.unlimitedScans }).eq("id", body.id);
           if (error) return new Response(error.message, { status: 500 });
           await db.from("user_activity").insert({ actor_user_id: auth.userId, target_user_id: body.id, action: "unlimited_scans", metadata: { enabled: body.unlimitedScans } });
+        }
+
+        if (typeof body.giftScans === "number") {
+          const amount = Math.floor(body.giftScans);
+          if (!Number.isFinite(amount) || amount <= 0 || amount > 1000) {
+            return new Response("giftScans must be a whole number between 1 and 1000", { status: 400 });
+          }
+          const { data: targetProfile } = await db.from("profiles").select("email").eq("id", body.id).maybeSingle();
+          const { error } = await db.from("scan_entitlements").insert({
+            user_id: body.id,
+            email: targetProfile?.email ?? null,
+            entitlement_type: "scan_pack",
+            scans_total: amount,
+            scans_used: 0,
+            active: true,
+          });
+          if (error) return new Response(error.message, { status: 500 });
+          await db.from("user_activity").insert({ actor_user_id: auth.userId, target_user_id: body.id, action: "gift_scans", metadata: { amount } });
+        }
+
+        if (body.convertToPlan) {
+          const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+          const { error } = await db
+            .from("profiles")
+            .update({ plan_code: body.convertToPlan, subscription_status: "active", subscription_expires_at: expiresAt, retention_delete_after: null })
+            .eq("id", body.id);
+          if (error) return new Response(error.message, { status: 500 });
+          await db.from("user_activity").insert({ actor_user_id: auth.userId, target_user_id: body.id, action: "manual_plan_conversion", metadata: { plan: body.convertToPlan } });
         }
 
         if (body.roleAction) {

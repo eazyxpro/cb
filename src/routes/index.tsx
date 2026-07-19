@@ -5,6 +5,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { AnalysisCard, type AnalysisResult } from "@/components/scanner/AnalysisCard";
 import { ImageLightbox } from "@/components/scanner/ImageLightbox";
 import { AuthGate, authHeaders } from "@/components/AuthGate";
+import { getDeviceFingerprint } from "@/lib/device-fingerprint";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -32,6 +33,43 @@ interface Slot {
 
 type ScanMode = "new" | "re_entry";
 
+type TrialStatus = {
+  isAdmin: boolean;
+  planCode: string;
+  hasUnlimitedScans: boolean;
+  trialEnabled: boolean;
+  trialDay: number;
+  trialDays: number;
+  trialExpired: boolean;
+  dailyLimit: number | null;
+  usedToday: number;
+};
+
+function TrialBanner({ status }: { status: TrialStatus | null }) {
+  if (!status || status.isAdmin || status.hasUnlimitedScans || status.planCode !== "free_trial") return null;
+  if (!status.trialEnabled) return null;
+
+  const remaining = status.dailyLimit != null ? Math.max(0, status.dailyLimit - status.usedToday) : null;
+
+  return (
+    <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${status.trialExpired ? "border-destructive/40 bg-destructive/10" : "border-primary/30 bg-primary/5"}`}>
+      <div>
+        {status.trialExpired ? (
+          <span className="font-medium text-destructive">Your free trial has ended.</span>
+        ) : (
+          <span>
+            <span className="font-medium text-primary">Free Trial — Day {status.trialDay} of {status.trialDays}</span>
+            {remaining != null && <span className="text-muted-foreground"> · Scans remaining today: {remaining}/{status.dailyLimit}</span>}
+          </span>
+        )}
+      </div>
+      <a href="/subscribe" className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
+        Upgrade to Pro/Elite →
+      </a>
+    </div>
+  );
+}
+
 const STORAGE_KEY = "rfg-scanner-state-v3";
 
 function readFile(file: File): Promise<string> {
@@ -54,6 +92,23 @@ function ScannerPage() {
   const [analysisId, setAnalysisId] = useState<string | null>(null);
   const [scanMode, setScanMode] = useState<ScanMode>("new");
   const [reused, setReused] = useState(false);
+  const [trialStatus, setTrialStatus] = useState<TrialStatus | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const auth = await authHeaders();
+        const res = await fetch("/api/trial-status", { headers: auth });
+        if (res.ok && !cancelled) setTrialStatus(await res.json());
+      } catch {
+        // non-critical — banner just won't show
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [result]); // refresh after each scan so the count updates
 
   // Restore where the user left off
   useEffect(() => {
@@ -128,9 +183,10 @@ function ScannerPage() {
     setResult(null);
     try {
       const auth = await authHeaders();
+      const fingerprint = await getDeviceFingerprint();
       const res = await fetch("/api/analyze", {
         method: "POST",
-        headers: { "content-type": "application/json", ...auth },
+        headers: { "content-type": "application/json", "x-rfg-device-fp": fingerprint, ...auth },
         body: JSON.stringify({
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
           tradingMode: "auto",
@@ -139,9 +195,28 @@ function ScannerPage() {
       });
       if (!res.ok) {
         const text = await res.text();
-        const clean = text.trim().startsWith("<!doctype") || text.trim().startsWith("<html")
-          ? "The scanner hit a server configuration error. Check the required Vercel environment variables, then redeploy."
-          : text;
+        let clean = text;
+        if (res.status === 403) {
+          try {
+            const parsed = JSON.parse(text) as { code?: string; limit?: number | null; trial_days?: number | null };
+            if (parsed.code === "TRIAL_ENDED") {
+              clean = `Your ${parsed.trial_days ?? 3}-day free trial has ended. Upgrade to Pro or Elite to keep scanning.`;
+            } else if (parsed.code === "TRIAL_DISABLED") {
+              clean = "The free trial isn't currently active. Upgrade to Pro or Elite to use the scanner.";
+            } else if (parsed.code === "TOTAL_LIMIT") {
+              clean = `You've used all ${parsed.limit} of your trial scans. Upgrade to Pro or Elite to keep scanning.`;
+            } else if (parsed.code === "DAILY_LIMIT" || parsed.code === "SCAN_LIMIT_REACHED") {
+              clean = parsed.limit
+                ? `You've used all ${parsed.limit} of your scans for today. Upgrade your plan or come back tomorrow.`
+                : "You've reached your scan limit. Upgrade your plan to keep scanning.";
+            }
+          } catch {
+            // not JSON — fall through to raw text below
+          }
+        }
+        if (clean === text && (text.trim().startsWith("<!doctype") || text.trim().startsWith("<html"))) {
+          clean = "The scanner hit a server configuration error. Check the required Vercel environment variables, then redeploy.";
+        }
         setError(clean);
         return;
       }
@@ -198,6 +273,14 @@ function ScannerPage() {
       </section>
 
       <div className="mx-auto max-w-5xl space-y-6">
+        <TrialBanner status={trialStatus} />
+        <a
+          href="/testimonials"
+          className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm transition hover:bg-primary/10"
+        >
+          <span>⭐ See what traders are saying about RFG AI Chart Scanner</span>
+          <span className="text-primary">Read reviews →</span>
+        </a>
         {(analysisId || priorAnalysisId) && (
           <div className="glass rounded-2xl p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">

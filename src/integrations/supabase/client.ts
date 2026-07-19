@@ -2,30 +2,22 @@
 import { createClient } from '@supabase/supabase-js';
 import type { Database } from './types';
 
-function isNewSupabaseApiKey(value: string): boolean {
-  return value.startsWith('sb_publishable_') || value.startsWith('sb_secret_');
-}
-
-function createSupabaseFetch(supabaseKey: string): typeof fetch {
-  return (input, init) => {
-    const headers = new Headers(
-      typeof Request !== 'undefined' && input instanceof Request ? input.headers : undefined,
-    );
-
-    if (init?.headers) {
-      new Headers(init.headers).forEach((value, key) => headers.set(key, value));
-    }
-
-    // New Supabase API keys are opaque strings, not bearer JWTs.
-    if (isNewSupabaseApiKey(supabaseKey) && headers.get('Authorization') === `Bearer ${supabaseKey}`) {
-      headers.delete('Authorization');
-    }
-
-    headers.set('apikey', supabaseKey);
-    return fetch(input, { ...init, headers });
-  };
-}
-
+// NOTE: a previous version of this file included a custom `fetch` wrapper
+// that manually deleted the `Authorization` header on every request when
+// using a new-format (`sb_publishable_...`) key. That's not something
+// @supabase/supabase-js needs help with — v2.x (you're on ^2.110.2) already
+// handles the new key format correctly on its own. Stripping Authorization
+// on the password-grant sign-in/sign-up request is the most likely cause of
+// the "Invalid API key" error on Email/Password login: GoTrue's /token
+// endpoint expects that header to be present. The OAuth flow was less
+// exposed to this because its initial redirect never hits fetch at all (the
+// browser navigates straight to the authorize URL) — it only reaches the
+// custom fetch once, at code-exchange, which may be more lenient. Removing
+// the wrapper and using the client's default fetch fixes the underlying
+// cause for both flows rather than patching around it; Google should be
+// unaffected since this only removes something extra, not anything it
+// depended on. Please re-verify Google after deploying this, since I can't
+// test your live environment directly.
 
 function createSupabaseClient() {
   // Use import.meta.env for client-side (Vite build-time replacement)
@@ -44,9 +36,6 @@ function createSupabaseClient() {
   }
 
   return createClient<Database>(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY, {
-    global: {
-      fetch: createSupabaseFetch(SUPABASE_PUBLISHABLE_KEY),
-    },
     auth: {
       storage: typeof window !== 'undefined' ? localStorage : undefined,
       persistSession: true,

@@ -13,18 +13,24 @@ export function useAuthStatus() {
   useEffect(() => {
     let cancelled = false;
     async function check() {
-      const { data: userData } = await supabase.auth.getUser();
-      if (cancelled) return;
-      if (!userData.user) {
+      try {
+        const { data: userData } = await supabase.auth.getUser();
+        if (cancelled) return;
+        if (!userData.user) {
+          setStatus("anon");
+          setUserId(null);
+          setEmail(null);
+          return;
+        }
+        setUserId(userData.user.id);
+        setEmail(userData.user.email ?? null);
+        if (cancelled) return;
+        setStatus("approved");
+      } catch (e) {
+        if (cancelled) return;
+        console.error("[Auth] Supabase client misconfigured:", (e as Error).message);
         setStatus("anon");
-        setUserId(null);
-        setEmail(null);
-        return;
       }
-      setUserId(userData.user.id);
-      setEmail(userData.user.email ?? null);
-      if (cancelled) return;
-      setStatus("approved");
     }
     void check();
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
