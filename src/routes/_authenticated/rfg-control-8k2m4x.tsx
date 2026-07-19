@@ -971,7 +971,9 @@ function TrialSettingsView() {
         <SettingField
           label="Trial length (days)"
           value={settings.trial_days}
-          onSave={(v) => save({ trial_days: v })}
+          onSave={(v) => {
+            if (v !== null) save({ trial_days: v });
+          }}
           min={1}
           max={90}
         />

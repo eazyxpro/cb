@@ -20,10 +20,10 @@ import { Route as LegalTermsRouteImport } from './routes/legal/terms'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
 import { Route as LegalDisclaimerRouteImport } from './routes/legal/disclaimer'
 import { Route as ApiTrialStatusRouteImport } from './routes/api/trial-status'
-import { Route as ApiSupportRouteImport } from './routes/api/support'
 import { Route as ApiTestimonialsRouteImport } from './routes/api/testimonials'
 import { Route as ApiTestimonialReactionsRouteImport } from './routes/api/testimonial-reactions'
 import { Route as ApiTelegramRouteImport } from './routes/api/telegram'
+import { Route as ApiSupportRouteImport } from './routes/api/support'
 import { Route as ApiStrategyLibraryRouteImport } from './routes/api/strategy-library'
 import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
 import { Route as ApiSignalsRouteImport } from './routes/api/signals'
@@ -99,11 +99,6 @@ const ApiTrialStatusRoute = ApiTrialStatusRouteImport.update({
   path: '/api/trial-status',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiSupportRoute = ApiSupportRouteImport.update({
-  id: '/api/support',
-  path: '/api/support',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const ApiTestimonialsRoute = ApiTestimonialsRouteImport.update({
   id: '/api/testimonials',
   path: '/api/testimonials',
@@ -117,6 +112,11 @@ const ApiTestimonialReactionsRoute = ApiTestimonialReactionsRouteImport.update({
 const ApiTelegramRoute = ApiTelegramRouteImport.update({
   id: '/api/telegram',
   path: '/api/telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSupportRoute = ApiSupportRouteImport.update({
+  id: '/api/support',
+  path: '/api/support',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ApiStrategyLibraryRoute = ApiStrategyLibraryRouteImport.update({
@@ -556,13 +556,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiTrialStatusRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/support': {
-      id: '/api/support'
-      path: '/api/support'
-      fullPath: '/api/support'
-      preLoaderRoute: typeof ApiSupportRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/api/testimonials': {
       id: '/api/testimonials'
       path: '/api/testimonials'
@@ -582,6 +575,13 @@ declare module '@tanstack/react-router' {
       path: '/api/telegram'
       fullPath: '/api/telegram'
       preLoaderRoute: typeof ApiTelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/support': {
+      id: '/api/support'
+      path: '/api/support'
+      fullPath: '/api/support'
+      preLoaderRoute: typeof ApiSupportRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/strategy-library': {

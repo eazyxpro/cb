@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
+import type { Json, TablesUpdate } from "@/integrations/supabase/types";
 
 type NewsKind = "market_update" | "economic_event";
 type NewsImpact = "low" | "medium" | "high";
@@ -106,7 +107,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           return Response.json({ item: data });
         }
 
-        const update: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: auth.userId };
+        const update: TablesUpdate<"app_settings"> = { updated_at: new Date().toISOString(), updated_by: auth.userId };
         if (typeof body.trial_enabled === "boolean") update.trial_enabled = body.trial_enabled;
         if (typeof body.trial_days === "number" && body.trial_days > 0 && body.trial_days <= 90) update.trial_days = Math.floor(body.trial_days);
         if (body.trial_scan_limit_daily === null || (typeof body.trial_scan_limit_daily === "number" && body.trial_scan_limit_daily > 0)) {
@@ -120,7 +121,8 @@ export const Route = createFileRoute("/api/admin-settings")({
         const { data, error } = await supabaseAdmin.from("app_settings").update(update).eq("id", "default").select("*").maybeSingle();
         if (error) return new Response(error.message, { status: 500 });
 
-        await supabaseAdmin.from("user_activity").insert({ actor_user_id: auth.userId, action: "update_trial_settings", metadata: update });
+        const auditMetadata: Json = { ...update };
+        await supabaseAdmin.from("user_activity").insert({ actor_user_id: auth.userId, action: "update_trial_settings", metadata: auditMetadata });
 
         return Response.json({ settings: data });
       },
