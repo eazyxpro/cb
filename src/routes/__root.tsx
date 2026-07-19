@@ -360,6 +360,14 @@ function SiteFooter() {
           </ul>
         </div>
         <div>
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Support</div>
+          <ul className="space-y-2 text-xs">
+            <li><a href="https://t.me/rfgaichartscanner" target="_blank" rel="noreferrer" className="hover:text-primary">Telegram updates group</a></li>
+            <li><a href="https://t.me/richforeverglobal" target="_blank" rel="noreferrer" className="hover:text-primary">Telegram support</a></li>
+            <li><a href="mailto:rfgcscontact@gmail.com" className="hover:text-primary">rfgcscontact@gmail.com</a></li>
+          </ul>
+        </div>
+        <div>
           <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
           <ul className="space-y-2 text-xs">
             <li><Link to="/legal/terms" className="hover:text-primary">Terms</Link></li>
