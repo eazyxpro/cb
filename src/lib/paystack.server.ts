@@ -17,6 +17,15 @@ export function getCurrency(): string {
   return process.env.PAYSTACK_CURRENCY || "ZAR";
 }
 
+function requireTestSecretKey(): string {
+  const secretKey = process.env.PAYSTACK_SECRET_KEY;
+  if (!secretKey) throw new Error("PAYSTACK_SECRET_KEY is not set");
+  if (!secretKey.startsWith("sk_test_")) {
+    throw new Error("Paystack test mode requires a sk_test_ secret key");
+  }
+  return secretKey;
+}
+
 export function getZarRate(): number {
   const raw = Number(process.env.USD_TO_ZAR_RATE);
   // Fallback only used if the env var is unset/invalid — set
@@ -54,8 +63,7 @@ export async function initializeTransaction(params: {
   callbackUrl: string;
   metadata: Record<string, unknown>;
 }): Promise<PaystackInitResponse> {
-  const secretKey = process.env.PAYSTACK_SECRET_KEY;
-  if (!secretKey) throw new Error("PAYSTACK_SECRET_KEY is not set");
+  const secretKey = requireTestSecretKey();
 
   const { amount, currency } = getChargeAmountMinorUnits(params.plan);
 
@@ -91,8 +99,7 @@ type PaystackVerifyResponse = {
 };
 
 export async function verifyTransaction(reference: string): Promise<PaystackVerifyResponse> {
-  const secretKey = process.env.PAYSTACK_SECRET_KEY;
-  if (!secretKey) throw new Error("PAYSTACK_SECRET_KEY is not set");
+  const secretKey = requireTestSecretKey();
   const res = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${secretKey}` },
   });

@@ -68,6 +68,28 @@ interface Doc {
   extracted_text: string | null;
 }
 
+interface StrategyIntake {
+  id: string;
+  title: string;
+  filename: string;
+  extracted_text: string;
+  extraction_json: {
+    name?: string;
+    category?: string;
+    description?: string;
+    indicators?: string[];
+    entries?: string[];
+    exits?: string[];
+    confirmations?: string[];
+    riskManagement?: string[];
+    marketStructure?: string[];
+    psychology?: string[];
+    timeframes?: string[];
+  };
+  status: "pending" | "approved" | "rejected";
+  created_at: string;
+}
+
 interface Analysis {
   id: string;
   pair: string | null;
@@ -76,6 +98,11 @@ interface Analysis {
   confidence_score: number | null;
   image_count: number;
   created_at: string;
+  mode?: string | null;
+  outcome?: "win" | "loss" | "open" | "breakeven" | null;
+  pnl_amount?: number | null;
+  pnl_currency?: "USD" | "ZAR" | "EUR" | "GBP" | "NGN" | null;
+  journal_notes?: string | null;
 }
 
 interface Testimonial {
@@ -98,6 +125,18 @@ interface TelegramSignal {
   confidence: number | null;
   status: string;
   published_at: string;
+}
+
+interface MarketNewsItem {
+  id: string;
+  title: string;
+  summary: string;
+  kind: "market_update" | "economic_event";
+  impact: "low" | "medium" | "high";
+  scheduled_for: string | null;
+  source_url: string | null;
+  published: boolean;
+  created_at: string;
 }
 
 interface AdminUser {
@@ -501,24 +540,12 @@ function AdminPage() {
           {section === "signals" && <SignalsView signals={signals} stats={signalStats} onStatus={updateSignalStatus} />}
           {section === "telegram" && <TelegramSettings status={telegramStatus} />}
 
-          {section === "scanner" && (
-            <ComingSoon title="Live Scanner View" note="Open the main scanner from the home page. A read-only admin monitor is coming here soon." action={{ label: "Open Scanner", onClick: () => navigate({ to: "/" }) }} />
-          )}
-          {section === "knowledge" && (
-            <ComingSoon title="AI Knowledge Graph" note="A visualization of how uploaded strategies, rules and examples connect. The Strategy Library is where you add the knowledge itself." />
-          )}
-          {section === "journal" && (
-            <ComingSoon title="Trading Journal" note="Users mark saved analyses as Win / Loss / Open with optional P/L. Admin roll-up coming next." />
-          )}
-          {section === "news" && (
-            <ComingSoon title="News Management" note="Economic calendar + market news feed. Wired to Marketaux / Newsdata / Finnhub keys already in secrets. Editor UI shipping next." />
-          )}
-          {section === "api" && (
-            <ComingSoon title="API Management" note="Rotate keys, view usage per endpoint, throttle callers." />
-          )}
-          {section === "notifications" && (
-            <ComingSoon title="Notifications" note="Browser + mobile push for saved setups and platform updates." />
-          )}
+          {section === "scanner" && <LiveScannerView analyses={analyses} onRefresh={loadHistory} onOpenScanner={() => navigate({ to: "/" })} />}
+          {section === "knowledge" && <KnowledgeMapView strategies={strategies} docsByStrategy={docsByStrategy} loadDocs={loadDocs} />}
+          {section === "journal" && <JournalRollupView analyses={analyses} />}
+          {section === "news" && <NewsManagementView />}
+          {section === "api" && <IntegrationVerificationView />}
+          {section === "notifications" && <NotificationOperationsView />}
           {section === "analytics" && (
             <BillingAnalyticsView data={billingAnalytics} trialUsers={stats.trialUsers} />
           )}
@@ -585,6 +612,152 @@ function DashboardView({
       })}
     </div>
   );
+}
+
+function LiveScannerView({ analyses, onRefresh, onOpenScanner }: { analyses: Analysis[]; onRefresh: () => void; onOpenScanner: () => void }) {
+  const recent = analyses.slice(0, 12);
+  const verdictClass = (verdict: string) => {
+    const value = verdict.toUpperCase();
+    if (value.includes("BUY")) return "border-bull/40 bg-bull/10 text-bull";
+    if (value.includes("SELL")) return "border-bear/40 bg-bear/10 text-bear";
+    return "border-border bg-surface-elevated text-muted-foreground";
+  };
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold">Live scanner monitor</h2>
+          <p className="mt-1 text-sm text-muted-foreground">Read-only view of the latest saved AI scans across the platform.</p>
+        </div>
+        <div className="flex gap-2">
+          <button onClick={onRefresh} className="rounded-md border px-3 py-2 text-xs font-medium hover:bg-accent">Refresh feed</button>
+          <button onClick={onOpenScanner} className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Open scanner</button>
+        </div>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <MonitorMetric label="Saved scans" value={String(analyses.length)} />
+        <MonitorMetric label="Last 24 hours" value={String(analyses.filter((analysis) => Date.now() - new Date(analysis.created_at).getTime() < 86_400_000).length)} />
+        <MonitorMetric label="Actionable now" value={String(analyses.filter((analysis) => /BUY|SELL/i.test(analysis.verdict)).length)} />
+      </div>
+      <div className="glass overflow-hidden rounded-xl">
+        {recent.length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">No saved scans yet.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-surface-elevated text-[10px] uppercase tracking-wider text-muted-foreground"><tr><th className="p-3">Time</th><th className="p-3">Pair</th><th className="p-3">Verdict</th><th className="p-3">Confidence</th><th className="p-3">Mode</th><th className="p-3">Charts</th></tr></thead><tbody>{recent.map((analysis) => <tr key={analysis.id} className="border-t"><td className="p-3 text-xs text-muted-foreground">{new Date(analysis.created_at).toLocaleString()}</td><td className="p-3 font-medium">{analysis.pair || "Unspecified"}</td><td className="p-3"><span className={`rounded-md border px-2 py-0.5 text-[10px] font-semibold ${verdictClass(analysis.verdict)}`}>{analysis.verdict.replace(/_/g, " ")}</span></td><td className="p-3">{analysis.confidence_score ?? analysis.confidence ?? "-"}</td><td className="p-3 capitalize text-muted-foreground">{analysis.mode ?? "-"}</td><td className="p-3 text-muted-foreground">{analysis.image_count}</td></tr>)}</tbody></table></div>}
+      </div>
+    </div>
+  );
+}
+
+function MonitorMetric({ label, value }: { label: string; value: string }) {
+  return <div className="glass rounded-xl p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-black">{value}</p></div>;
+}
+
+function JournalRollupView({ analyses }: { analyses: Analysis[] }) {
+  const closed = analyses.filter((analysis) => analysis.outcome === "win" || analysis.outcome === "loss");
+  const wins = closed.filter((analysis) => analysis.outcome === "win").length;
+  const losses = closed.filter((analysis) => analysis.outcome === "loss").length;
+  const winRate = closed.length ? Math.round((wins / closed.length) * 100) : 0;
+  const open = analyses.filter((analysis) => analysis.outcome === "open").length;
+  const unmarked = analyses.filter((analysis) => !analysis.outcome).length;
+  const pnl = analyses.reduce<Record<string, number>>((total, analysis) => {
+    if (analysis.pnl_amount != null && analysis.pnl_currency) total[analysis.pnl_currency] = (total[analysis.pnl_currency] ?? 0) + Number(analysis.pnl_amount);
+    return total;
+  }, {});
+
+  return (
+    <div className="space-y-5">
+      <div><h2 className="text-xl font-bold">Trading journal performance</h2><p className="mt-1 text-sm text-muted-foreground">Aggregate outcomes from user-marked scans. P/L is grouped by currency and is not converted.</p></div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <MonitorMetric label="Closed trades" value={String(closed.length)} />
+        <MonitorMetric label="Win rate" value={`${winRate}%`} />
+        <MonitorMetric label="Wins / losses" value={`${wins} / ${losses}`} />
+        <MonitorMetric label="Open trades" value={String(open)} />
+        <MonitorMetric label="Unmarked scans" value={String(unmarked)} />
+      </div>
+      <div className="glass rounded-xl p-5"><h3 className="font-semibold">Reported net P/L</h3><div className="mt-4 flex flex-wrap gap-3">{Object.entries(pnl).length === 0 ? <p className="text-sm text-muted-foreground">No user P/L has been recorded yet.</p> : Object.entries(pnl).map(([currency, amount]) => <div key={currency} className={`rounded-lg border px-4 py-3 ${amount >= 0 ? "border-bull/40 bg-bull/10" : "border-bear/40 bg-bear/10"}`}><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{currency}</p><p className={`mt-1 text-xl font-bold ${amount >= 0 ? "text-bull" : "text-bear"}`}>{amount >= 0 ? "+" : ""}{amount.toFixed(2)}</p></div>)}</div></div>
+      <div className="glass overflow-hidden rounded-xl"><div className="border-b px-5 py-4"><h3 className="font-semibold">Recently journaled scans</h3></div>{analyses.filter((analysis) => analysis.outcome || analysis.journal_notes || analysis.pnl_amount != null).slice(0, 12).length === 0 ? <p className="p-8 text-center text-sm text-muted-foreground">No journal outcomes have been recorded yet.</p> : <div className="divide-y">{analyses.filter((analysis) => analysis.outcome || analysis.journal_notes || analysis.pnl_amount != null).slice(0, 12).map((analysis) => <div key={analysis.id} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4"><div><p className="font-medium">{analysis.pair || "Unspecified"} <span className="ml-2 text-xs font-normal text-muted-foreground">{analysis.verdict.replace(/_/g, " ")}</span></p>{analysis.journal_notes && <p className="mt-1 max-w-2xl text-xs text-muted-foreground">{analysis.journal_notes}</p>}</div><div className="flex items-center gap-3 text-xs"><span className="capitalize">{analysis.outcome ?? "Unmarked"}</span>{analysis.pnl_amount != null && <span className={analysis.pnl_amount >= 0 ? "text-bull" : "text-bear"}>{analysis.pnl_amount >= 0 ? "+" : ""}{analysis.pnl_amount.toFixed(2)} {analysis.pnl_currency}</span>}<span className="text-muted-foreground">{new Date(analysis.created_at).toLocaleDateString()}</span></div></div>)}</div>}</div>
+    </div>
+  );
+}
+
+function KnowledgeMapView({ strategies, docsByStrategy, loadDocs }: { strategies: Strategy[]; docsByStrategy: Record<string, Doc[]>; loadDocs: (id: string) => void }) {
+  useEffect(() => {
+    strategies.forEach((strategy) => {
+      if (!docsByStrategy[strategy.id]) loadDocs(strategy.id);
+    });
+  }, [strategies, docsByStrategy, loadDocs]);
+
+  const enabled = strategies.filter((strategy) => strategy.enabled);
+  const documentCount = Object.values(docsByStrategy).reduce((total, documents) => total + documents.length, 0);
+  const extractedCount = Object.values(docsByStrategy).flat().filter((document) => Boolean(document.extracted_text?.trim())).length;
+
+  return (
+    <div className="space-y-5">
+      <div><h2 className="text-xl font-bold">AI knowledge map</h2><p className="mt-1 text-sm text-muted-foreground">Only enabled strategies and their extracted documents are available to the scanner.</p></div>
+      <div className="grid gap-3 sm:grid-cols-3"><MonitorMetric label="Enabled strategies" value={String(enabled.length)} /><MonitorMetric label="Source documents" value={String(documentCount)} /><MonitorMetric label="Extracted for AI" value={String(extractedCount)} /></div>
+      {strategies.length === 0 ? <div className="glass rounded-xl p-8 text-center text-sm text-muted-foreground">Create and approve a strategy to begin building the scanner knowledge base.</div> : <div className="grid gap-4 xl:grid-cols-2">{strategies.map((strategy) => {
+        const documents = docsByStrategy[strategy.id] ?? [];
+        return <article key={strategy.id} className={`glass rounded-xl p-5 ${strategy.enabled ? "" : "opacity-60"}`}><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Strategy</p><h3 className="mt-1 font-semibold">{strategy.name}</h3><p className="mt-1 text-xs text-muted-foreground">{strategy.category || "Uncategorized"}{strategy.weight ? ` · Weight ${strategy.weight}` : ""}</p></div><span className={`rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${strategy.enabled ? "border-bull/40 bg-bull/10 text-bull" : "border-border text-muted-foreground"}`}>{strategy.enabled ? "In scanner" : "Disabled"}</span></div>{strategy.description && <p className="mt-3 text-sm text-muted-foreground">{strategy.description}</p>}<div className="mt-4 border-t pt-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Knowledge sources</p>{documents.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No documents attached.</p> : <ul className="mt-2 space-y-2">{documents.map((document) => <li key={document.id} className="flex items-center justify-between gap-3 text-xs"><span className="truncate">{document.title}</span><span className={document.extracted_text?.trim() ? "text-bull" : "text-warn"}>{document.extracted_text?.trim() ? "Extracted" : "Pending text"}</span></li>)}</ul>}</div></article>;
+      })}</div>}
+    </div>
+  );
+}
+
+function NewsManagementView() {
+  const blank = { title: "", summary: "", kind: "market_update" as MarketNewsItem["kind"], impact: "medium" as MarketNewsItem["impact"], scheduledFor: "", sourceUrl: "", published: false };
+  const [items, setItems] = useState<MarketNewsItem[]>([]);
+  const [form, setForm] = useState(blank);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const response = await apiFetch("/api/admin-settings?news=1");
+    if (response.ok) setItems((await response.json()).items ?? []);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const update = <K extends keyof typeof form>(key: K, value: typeof form[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setError(null);
+    const response = await apiFetch("/api/admin-settings?news=1", { method: editingId ? "PATCH" : "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ ...form, id: editingId }) });
+    if (!response.ok) setError(await response.text());
+    else { setForm(blank); setEditingId(null); await load(); }
+    setBusy(false);
+  };
+  const edit = (item: MarketNewsItem) => {
+    setEditingId(item.id);
+    setForm({ title: item.title, summary: item.summary, kind: item.kind, impact: item.impact, scheduledFor: item.scheduled_for ? item.scheduled_for.slice(0, 16) : "", sourceUrl: item.source_url ?? "", published: item.published });
+  };
+  const remove = async (id: string) => {
+    if (!confirm("Delete this market item?")) return;
+    const response = await apiFetch("/api/admin-settings?news=1", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
+    if (!response.ok) setError(await response.text()); else await load();
+  };
+  const impactClass = (impact: MarketNewsItem["impact"]) => impact === "high" ? "text-bear border-bear/40 bg-bear/10" : impact === "medium" ? "text-warn border-warn/40 bg-warn/10" : "text-muted-foreground border-border";
+
+  return <div className="grid gap-6 xl:grid-cols-[360px_1fr]"><section className="glass h-fit rounded-xl p-5"><div><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Market operations</p><h2 className="mt-1 font-semibold">{editingId ? "Edit market item" : "Add market item"}</h2></div><form onSubmit={submit} className="mt-4 space-y-3"><input value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="Headline or event name" className="w-full rounded-md border bg-background px-3 py-2 text-sm" required maxLength={180} /><textarea value={form.summary} onChange={(event) => update("summary", event.target.value)} placeholder="Context, expected volatility, or key levels" className="w-full resize-none rounded-md border bg-background px-3 py-2 text-sm" rows={5} required maxLength={3000} /><div className="grid grid-cols-2 gap-2"><select value={form.kind} onChange={(event) => update("kind", event.target.value as MarketNewsItem["kind"])} className="rounded-md border bg-background px-2 py-2 text-sm"><option value="market_update">Market update</option><option value="economic_event">Economic event</option></select><select value={form.impact} onChange={(event) => update("impact", event.target.value as MarketNewsItem["impact"])} className="rounded-md border bg-background px-2 py-2 text-sm"><option value="low">Low impact</option><option value="medium">Medium impact</option><option value="high">High impact</option></select></div><input type="datetime-local" value={form.scheduledFor} onChange={(event) => update("scheduledFor", event.target.value)} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /><input type="url" value={form.sourceUrl} onChange={(event) => update("sourceUrl", event.target.value)} placeholder="Source URL (optional)" className="w-full rounded-md border bg-background px-3 py-2 text-sm" /><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.published} onChange={(event) => update("published", event.target.checked)} /> Publish to the member feed</label>{error && <p className="text-xs text-destructive">{error}</p>}<div className="flex gap-2"><button disabled={busy} className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Saving..." : editingId ? "Save changes" : "Add item"}</button>{editingId && <button type="button" onClick={() => { setEditingId(null); setForm(blank); }} className="rounded-md border px-3 py-2 text-xs">Cancel</button>}</div></form></section><section className="space-y-3"><div className="flex items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Economic calendar and market updates</h2><p className="mt-1 text-sm text-muted-foreground">Manage the items that are ready for the member news feed.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Refresh</button></div>{items.length === 0 ? <div className="glass rounded-xl p-8 text-center text-sm text-muted-foreground">No market items have been created.</div> : items.map((item) => <article key={item.id} className="glass rounded-xl p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-accent px-2 py-1 text-[10px] font-semibold uppercase tracking-wider">{item.kind.replace("_", " ")}</span><span className={`rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${impactClass(item.impact)}`}>{item.impact}</span>{item.published && <span className="rounded-md border border-bull/40 bg-bull/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-bull">Published</span>}</div><h3 className="mt-3 font-semibold">{item.title}</h3><p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.summary}</p></div><div className="flex gap-2"><button onClick={() => edit(item)} className="rounded-md border px-2.5 py-1.5 text-xs">Edit</button><button onClick={() => void remove(item.id)} className="rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs text-destructive">Delete</button></div></div><div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">{item.scheduled_for && <span>Scheduled: {new Date(item.scheduled_for).toLocaleString()}</span>}{item.source_url && <a href={item.source_url} target="_blank" rel="noreferrer" className="text-primary hover:underline">Source</a>}</div></article>)}</section></div>;
+}
+
+function IntegrationVerificationView() {
+  const [items, setItems] = useState<Array<{ name: string; configured: boolean; detail?: string }>>([]);
+  const [loading, setLoading] = useState(true);
+  const load = useCallback(async () => {
+    setLoading(true);
+    const response = await apiFetch("/api/admin-settings?integrations=1");
+    if (response.ok) setItems((await response.json()).integrations ?? []);
+    setLoading(false);
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <div className="space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Integration verification</h2><p className="mt-1 text-sm text-muted-foreground">Configuration checks only. Values and credentials are never exposed in the dashboard.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Run checks</button></div>{loading ? <div className="glass rounded-xl p-6 text-sm text-muted-foreground">Checking configured services...</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <div key={item.name} className="glass rounded-xl p-4"><p className="text-sm font-semibold">{item.name}</p><p className={`mt-2 text-xs font-medium ${item.configured ? "text-bull" : "text-warn"}`}>{item.configured ? "Configured" : "Needs configuration"}</p>{item.detail && <p className="mt-1 text-xs text-muted-foreground">{item.detail}</p>}</div>)}</div>}</div>;
+}
+
+function NotificationOperationsView() {
+  const [status, setStatus] = useState<{ enabledSubscriptions: number; latestEnabledAt: string | null } | null>(null);
+  const load = useCallback(async () => {
+    const response = await apiFetch("/api/admin-settings?push=1");
+    if (response.ok) setStatus(await response.json());
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  return <div className="space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Browser notification operations</h2><p className="mt-1 text-sm text-muted-foreground">Users opt in from Account. This panel reports active browser subscriptions without exposing device tokens.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Refresh</button></div><div className="grid gap-3 sm:grid-cols-2"><MonitorMetric label="Active browser subscriptions" value={status ? String(status.enabledSubscriptions) : "..."} /><div className="glass rounded-xl p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Latest opt-in</p><p className="mt-2 text-sm font-semibold">{status?.latestEnabledAt ? new Date(status.latestEnabledAt).toLocaleString() : "No active subscriptions"}</p></div></div><div className="glass rounded-xl p-5 text-sm text-muted-foreground">Firebase browser delivery is enabled from each user&apos;s Account page. Sending targeted campaigns requires Firebase Admin server credentials, which are intentionally separate from browser Web Push settings.</div></div>;
 }
 
 function BillingAnalyticsView({ data, trialUsers }: { data: BillingAnalytics | null; trialUsers: number }) {
@@ -944,12 +1117,18 @@ function StrategiesView({
   loadDocs: (id: string) => void;
 }) {
   const [builtin, setBuiltin] = useState<Array<{ name: string; source: string; chars: number }>>([]);
+  const [intakes, setIntakes] = useState<StrategyIntake[]>([]);
+  const loadIntakes = useCallback(async () => {
+    const res = await apiFetch("/api/documents?intakes=1");
+    if (res.ok) { const data = await res.json(); setIntakes(data.intakes ?? []); }
+  }, []);
   useEffect(() => {
     (async () => {
       const res = await apiFetch("/api/strategy-library");
       if (res.ok) { const d = await res.json(); setBuiltin(d.builtin ?? []); }
+      await loadIntakes();
     })();
-  }, []);
+  }, [loadIntakes]);
 
   return (
     <div className="space-y-6">
@@ -986,12 +1165,12 @@ function StrategiesView({
       </div>
 
       <div className="grid gap-6 lg:grid-cols-[380px_1fr]">
-        <NewStrategyForm onCreated={loadStrategies} />
+        <StrategyIntakePanel intakes={intakes} onChange={() => { void loadIntakes(); loadStrategies(); }} />
         <div className="space-y-3">
           <div className="text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Custom strategies</div>
           {strategies.length === 0 && (
             <div className="glass rounded-xl p-8 text-center text-sm text-muted-foreground">
-              No custom strategies yet. The built-in vault above is already powering every scan. Create a custom one on the left to add your own PDFs, notes, or examples.
+              No custom strategies yet. The built-in vault above is already powering every scan. Upload a strategy PDF for AI extraction and review it before approving it into the library.
             </div>
           )}
         <AnimatePresence>
@@ -1046,6 +1225,104 @@ function StrategiesView({
       </div>
     </div>
   );
+}
+
+function StrategyIntakePanel({ intakes, onChange }: { intakes: StrategyIntake[]; onChange: () => void }) {
+  const [file, setFile] = useState<File | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [editing, setEditing] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  const [category, setCategory] = useState("");
+  const [description, setDescription] = useState("");
+  const [weight, setWeight] = useState(1);
+  const pending = intakes.filter((intake) => intake.status === "pending");
+
+  const upload = async (event: React.FormEvent) => {
+    event.preventDefault();
+    if (!file) { setError("Choose a strategy PDF first."); return; }
+    setBusy(true); setError(null);
+    try {
+      const form = new FormData();
+      form.set("file", file);
+      form.set("intake", "true");
+      const response = await apiFetch("/api/documents", { method: "POST", body: form });
+      if (!response.ok) throw new Error(await response.text());
+      setFile(null); onChange();
+    } catch (uploadError) {
+      setError((uploadError as Error).message || "Unable to extract this strategy.");
+    } finally { setBusy(false); }
+  };
+
+  const review = async (intake: StrategyIntake, action: "approve" | "reject") => {
+    setBusy(true); setError(null);
+    try {
+      const response = action === "approve"
+        ? await apiFetch("/api/documents", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: intake.id, action: "approve_intake", name, category, description, weight }) })
+        : await apiFetch("/api/documents", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: intake.id, action: "reject_intake" }) });
+      if (!response.ok) throw new Error(await response.text());
+      setEditing(null); onChange();
+    } catch (reviewError) {
+      setError((reviewError as Error).message || "Unable to update strategy intake.");
+    } finally { setBusy(false); }
+  };
+
+  const openReview = (intake: StrategyIntake) => {
+    setEditing(intake.id);
+    setName(intake.extraction_json.name || intake.title);
+    setCategory(intake.extraction_json.category || "");
+    setDescription(intake.extraction_json.description || "");
+    setWeight(1);
+  };
+
+  return (
+    <section className="glass sticky top-24 h-fit space-y-4 rounded-xl p-5">
+      <div>
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Reviewed ingestion</p>
+        <h2 className="mt-1 font-semibold">Upload strategy PDF</h2>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">RFG AI extracts the complete document and its trading concepts. Nothing reaches the scanner until you approve it.</p>
+      </div>
+      <form onSubmit={upload} className="space-y-3">
+        <input type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="w-full rounded-md border bg-background px-3 py-2 text-xs" disabled={busy} />
+        <button disabled={busy || !file} className="glow-primary w-full rounded-md bg-primary py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Reading strategy…" : "Extract for review"}</button>
+      </form>
+      {error && <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
+      <div className="border-t pt-4">
+        <div className="flex items-center justify-between"><h3 className="text-xs font-semibold">Pending review</h3><span className="mono text-[10px] text-muted-foreground">{pending.length}</span></div>
+        <div className="mt-3 space-y-3">
+          {pending.length === 0 && <p className="text-xs text-muted-foreground">No extracted documents awaiting review.</p>}
+          {pending.map((intake) => (
+            <div key={intake.id} className="rounded-lg border bg-background/60 p-3">
+              <p className="truncate text-sm font-medium">{intake.extraction_json.name || intake.title}</p>
+              <p className="mt-1 truncate text-[10px] text-muted-foreground">{intake.filename}</p>
+              {editing === intake.id ? (
+                <div className="mt-3 space-y-2">
+                  <input value={name} onChange={(event) => setName(event.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-xs" placeholder="Strategy name" />
+                  <input value={category} onChange={(event) => setCategory(event.target.value)} className="w-full rounded-md border bg-background px-2 py-1.5 text-xs" placeholder="Category" />
+                  <textarea value={description} onChange={(event) => setDescription(event.target.value)} rows={3} className="w-full resize-none rounded-md border bg-background px-2 py-1.5 text-xs" placeholder="Reviewed summary" />
+                  <label className="block text-[10px] text-muted-foreground">Library weight {weight}<input type="range" min={1} max={10} value={weight} onChange={(event) => setWeight(Number(event.target.value))} className="mt-1 w-full" /></label>
+                  <ConceptList label="Indicators" items={intake.extraction_json.indicators} />
+                  <ConceptList label="Entries" items={intake.extraction_json.entries} />
+                  <ConceptList label="Exits" items={intake.extraction_json.exits} />
+                  <ConceptList label="Confirmations" items={intake.extraction_json.confirmations} />
+                  <ConceptList label="Risk management" items={intake.extraction_json.riskManagement} />
+                  <ConceptList label="Market structure" items={intake.extraction_json.marketStructure} />
+                  <ConceptList label="Psychology" items={intake.extraction_json.psychology} />
+                  <ConceptList label="Timeframes" items={intake.extraction_json.timeframes} />
+                  <div className="flex gap-2 pt-1"><button type="button" onClick={() => void review(intake, "reject")} disabled={busy} className="rounded-md border border-destructive/50 px-2.5 py-1.5 text-xs text-destructive disabled:opacity-50">Reject & delete</button><button type="button" onClick={() => void review(intake, "approve")} disabled={busy || !name.trim()} className="ml-auto rounded-md bg-primary px-2.5 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50">Approve to library</button></div>
+                </div>
+              ) : <button type="button" onClick={() => openReview(intake)} className="mt-3 w-full rounded-md border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary hover:bg-primary/20">Review extraction</button>}
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function ConceptList({ label, items }: { label: string; items?: string[] }) {
+  if (!items?.length) return null;
+  return <div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p><p className="mt-1 text-[11px] leading-relaxed text-muted-foreground">{items.join(" · ")}</p></div>;
 }
 
 function HistoryView({ analyses, onSendSignal, telegramConfigured }: { analyses: Analysis[]; onSendSignal: (id: string) => void; telegramConfigured: boolean }) {

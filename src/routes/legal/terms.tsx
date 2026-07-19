@@ -53,7 +53,16 @@ function TermsPage() {
         <li>Use the Service in a way that violates any applicable law or regulation, including securities and financial services regulations in your jurisdiction.</li>
       </ul>
 
-      <h2>5. Intellectual Property</h2>
+      <h2>5. Refund Policy</h2>
+      <p>
+        Purchased scan credits or tokens that have been used are not refundable. Where purchased
+        scan credits or tokens have not been used, a refund may be considered in accordance with
+        RFG's applicable business rules. You must explicitly accept this policy before Paystack
+        checkout begins. This policy does not limit any non-excludable rights available under
+        applicable law.
+      </p>
+
+      <h2>6. Intellectual Property</h2>
       <p>
         The Service, including its AI prompts, strategy knowledge base, branding, and underlying
         software, is the property of RFG and its licensors. Nothing in these Terms grants you
@@ -62,14 +71,14 @@ function TermsPage() {
         RFG's proprietary property.
       </p>
 
-      <h2>6. No Financial Advice</h2>
+      <h2>7. No Financial Advice</h2>
       <p>
         See our <a href="/legal/disclaimer">Risk &amp; AI Disclaimer</a> for the full statement. In
         short: nothing produced by the Service is financial, investment, or trading advice. You are
         solely responsible for your own trading decisions.
       </p>
 
-      <h2>7. Termination</h2>
+      <h2>8. Termination</h2>
       <p>
         We may suspend or terminate your account if we reasonably believe you have violated these
         Terms, engaged in trial abuse, or misused the Service. You may cancel your subscription at
@@ -77,7 +86,7 @@ function TermsPage() {
         discontinue the Service, or any part of it, at any time.
       </p>
 
-      <h2>8. Disclaimers and Limitation of Liability</h2>
+      <h2>9. Disclaimers and Limitation of Liability</h2>
       <p>
         The Service is provided "as is" and "as available," without warranties of any kind, express
         or implied. To the maximum extent permitted by law, RFG shall not be liable for any indirect,
@@ -85,13 +94,13 @@ function TermsPage() {
         from your use of the Service.
       </p>
 
-      <h2>9. Changes to These Terms</h2>
+      <h2>10. Changes to These Terms</h2>
       <p>
         We may update these Terms from time to time. Continued use of the Service after changes take
         effect constitutes acceptance of the revised Terms.
       </p>
 
-      <h2>10. Contact</h2>
+      <h2>11. Contact</h2>
       <p>Questions about these Terms can be sent to the contact address listed on our Telegram channel.</p>
     </LegalLayout>
   );

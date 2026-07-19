@@ -2,6 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { useState, useEffect } from "react";
 import { AuthGate, authHeaders } from "@/components/AuthGate";
 import { Check } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/subscribe")({
   head: () => ({
@@ -42,6 +43,7 @@ function SubscribePage() {
   const [busyPlan, setBusyPlan] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [status, setStatus] = useState<string | null>(null);
+  const [refundPolicyAccepted, setRefundPolicyAccepted] = useState(false);
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
@@ -50,13 +52,17 @@ function SubscribePage() {
 
   const subscribe = async (plan: "pro" | "elite") => {
     setError(null);
+    if (!refundPolicyAccepted) {
+      setError("Accept the refund policy before continuing to payment.");
+      return;
+    }
     setBusyPlan(plan);
     try {
       const auth = await authHeaders();
       const res = await fetch("/api/paystack-checkout", {
         method: "POST",
         headers: { "content-type": "application/json", ...auth },
-        body: JSON.stringify({ plan }),
+        body: JSON.stringify({ plan, acceptRefundPolicy: true }),
       });
       if (!res.ok) {
         setError(await res.text());
@@ -119,6 +125,18 @@ function SubscribePage() {
           </div>
         ))}
       </div>
+
+      <label className="mx-auto mt-8 flex max-w-3xl items-start gap-3 rounded-lg border bg-surface/50 p-4 text-sm text-muted-foreground">
+        <input
+          type="checkbox"
+          checked={refundPolicyAccepted}
+          onChange={(event) => setRefundPolicyAccepted(event.target.checked)}
+          className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
+        />
+        <span>
+          I understand that used purchased scan credits or tokens are not refundable. Unused purchased credits or tokens may be considered for a refund under the RFG refund policy. I agree to the <Link to="/legal/terms" className="font-medium text-primary underline underline-offset-2">Terms of Service</Link>.
+        </span>
+      </label>
 
       <p className="mx-auto mt-8 max-w-2xl text-center text-xs text-muted-foreground">
         Payments are processed securely by Paystack. You'll be redirected to Paystack's checkout page to complete payment, then brought back here.

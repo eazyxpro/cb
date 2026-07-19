@@ -33,6 +33,13 @@ interface Slot {
 
 type ScanMode = "new" | "re_entry";
 
+type StrategyOption = {
+  id: string;
+  name: string;
+  category: string | null;
+  description: string | null;
+};
+
 type TrialStatus = {
   isAdmin: boolean;
   planCode: string;
@@ -93,6 +100,10 @@ function ScannerPage() {
   const [scanMode, setScanMode] = useState<ScanMode>("new");
   const [reused, setReused] = useState(false);
   const [trialStatus, setTrialStatus] = useState<TrialStatus | null>(null);
+  const [strategies, setStrategies] = useState<StrategyOption[]>([]);
+  const [selectedStrategyId, setSelectedStrategyId] = useState("");
+  const [traderThesis, setTraderThesis] = useState("");
+  const [reentryNotice, setReentryNotice] = useState<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -109,6 +120,20 @@ function ScannerPage() {
       cancelled = true;
     };
   }, [result]); // refresh after each scan so the count updates
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const auth = await authHeaders();
+        const response = await fetch("/api/analyze", { headers: auth });
+        if (response.ok && !cancelled) setStrategies((await response.json()).strategies ?? []);
+      } catch {
+        // The scanner remains usable with automatic matching.
+      }
+    })();
+    return () => { cancelled = true; };
+  }, []);
 
   // Restore where the user left off
   useEffect(() => {
@@ -180,6 +205,7 @@ function ScannerPage() {
     if (slots.length === 0) return;
     setLoading(true);
     setError(null);
+    setReentryNotice(null);
     setResult(null);
     try {
       const auth = await authHeaders();
@@ -191,6 +217,8 @@ function ScannerPage() {
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
           tradingMode: "auto",
           priorAnalysisId: scanMode === "re_entry" ? priorAnalysisId : null,
+          selectedStrategyId: selectedStrategyId || null,
+          traderThesis: traderThesis || null,
         }),
       });
       if (!res.ok) {
@@ -224,6 +252,11 @@ function ScannerPage() {
       setResult(data.result as AnalysisResult);
       setAnalysisId(data.analysisId ?? null);
       setReused(!!data.reused);
+      if (data.reentryUnavailable) {
+        setScanMode("new");
+        setPriorAnalysisId(null);
+        setReentryNotice("Re-entry tracking is available to active Pro and Elite subscribers. This chart was analyzed as a new independent scan.");
+      }
     } catch (e) {
       setError((e as Error).message);
     } finally {
@@ -439,6 +472,18 @@ function ScannerPage() {
               </div>
             )}
 
+            <section className="glass rounded-2xl p-4 sm:p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Mentor context</p>
+                  <p className="mt-1 text-sm text-muted-foreground">Optionally select a strategy or explain what you see. The mentor will still test it against the raw chart and every approved strategy.</p>
+                </div>
+                {strategies.length > 0 && <select value={selectedStrategyId} onChange={(event) => setSelectedStrategyId(event.target.value)} className="max-w-full rounded-md border bg-background px-3 py-2 text-sm"><option value="">Auto-match every strategy</option>{strategies.map((strategy) => <option key={strategy.id} value={strategy.id}>{strategy.name}{strategy.category ? ` · ${strategy.category}` : ""}</option>)}</select>}
+              </div>
+              <textarea value={traderThesis} onChange={(event) => setTraderThesis(event.target.value.slice(0, 1200))} rows={3} maxLength={1200} placeholder="Example: I think price swept lows and is ready to buy after a M15 break of structure." className="mt-3 w-full resize-none rounded-md border bg-background px-3 py-2 text-sm" />
+              <p className="mt-1 text-right text-[10px] text-muted-foreground">{traderThesis.length}/1200</p>
+            </section>
+
             <div className="glass rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
@@ -489,6 +534,8 @@ function ScannerPage() {
             {error}
           </div>
         )}
+
+        {reentryNotice && <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-warn">{reentryNotice}</div>}
 
         {result && <AnalysisCard result={result} />}
         {result && reused && (

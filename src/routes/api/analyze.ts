@@ -10,6 +10,8 @@ interface AnalyzeBody {
   images: Array<{ dataUrl: string; mime?: string }>;
   tradingMode?: "auto" | "scalping" | "day" | "swing";
   priorAnalysisId?: string | null;
+  selectedStrategyId?: string | null;
+  traderThesis?: string | null;
 }
 
 async function sha256Hex(input: string) {
@@ -43,6 +45,21 @@ function normalizeResult(parsed: Record<string, unknown>) {
 export const Route = createFileRoute("/api/analyze")({
   server: {
     handlers: {
+      GET: async ({ request }) => {
+        try {
+          await authenticate(request);
+        } catch (error) {
+          return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
+        }
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data, error } = await supabaseAdmin
+          .from("strategies")
+          .select("id, name, category, description")
+          .eq("enabled", true)
+          .order("name");
+        if (error) return new Response(error.message, { status: 500 });
+        return Response.json({ strategies: data ?? [] });
+      },
       POST: async ({ request }) => {
         let userId: string;
         try {
@@ -85,16 +102,34 @@ export const Route = createFileRoute("/api/analyze")({
         if (body.images.length > 10) return new Response("max 10 images", { status: 400 });
 
         const tradingMode = body.tradingMode ?? "auto";
-        const parentAnalysisId = body.priorAnalysisId ?? null;
-        const analysisKind = parentAnalysisId ? "re_entry" : "initial";
+        const requestedParentAnalysisId = body.priorAnalysisId ?? null;
+        const selectedStrategyId = isUuid(body.selectedStrategyId ?? null) ? body.selectedStrategyId ?? null : null;
+        const traderThesis = typeof body.traderThesis === "string" ? body.traderThesis.trim().slice(0, 1200) : "";
+        let parentAnalysisId = requestedParentAnalysisId;
+        let reentryUnavailable = false;
         const imageFingerprints = await Promise.all(
           body.images.map((img) => sha256Hex(`${img.mime ?? "image"}:${img.dataUrl}`)),
         );
-        const requestHash = await sha256Hex(
-          JSON.stringify({ tradingMode, parentAnalysisId, imageFingerprints: [...imageFingerprints].sort() }),
-        );
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+        if (parentAnalysisId) {
+          const { data: profile, error: profileError } = await supabaseAdmin
+            .from("profiles")
+            .select("plan_code, subscription_status")
+            .eq("id", userId)
+            .maybeSingle();
+          if (profileError) return new Response(profileError.message, { status: 500 });
+          const reentryEligible = (profile?.plan_code === "pro" || profile?.plan_code === "elite") && profile.subscription_status === "active";
+          if (!reentryEligible) {
+            parentAnalysisId = null;
+            reentryUnavailable = true;
+          }
+        }
+        const analysisKind = parentAnalysisId ? "re_entry" : "initial";
+        const requestHash = await sha256Hex(
+          JSON.stringify({ tradingMode, parentAnalysisId, selectedStrategyId, traderThesis, imageFingerprints: [...imageFingerprints].sort() }),
+        );
 
         const { data: cached, error: cacheErr } = await supabaseAdmin
           .from("analyses")
@@ -131,6 +166,8 @@ export const Route = createFileRoute("/api/analyze")({
           description: s.description,
           docs: s.strategy_documents ?? [],
         }));
+        const selectedStrategy = selectedStrategyId ? shaped.find((strategy) => strategy.id === selectedStrategyId) ?? null : null;
+        if (selectedStrategyId && !selectedStrategy) return new Response("The selected strategy is unavailable", { status: 400 });
         // Merge bundled strategy library (from uploaded PDFs) — these are always available.
         for (const lib of STRATEGY_LIBRARY) {
           shaped.push({
@@ -164,10 +201,16 @@ export const Route = createFileRoute("/api/analyze")({
               confidence: prior.confidence,
               result: prior.result_json,
             }).slice(0, 12000)}`;
-          }
+          } else return new Response("The original analysis could not be found", { status: 404 });
         }
 
-        const userText = `You will receive ${body.images.length} chart screenshot(s). Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 5+ confluences plus multi-strategy directional agreement = straight BUY_NOW/SELL_NOW/BUY_LIMIT/SELL_LIMIT/BUY_STOP/SELL_STOP. Missing minor confirmations never delay a valid scalping/day signal. For market entries, use BUY_NOW or SELL_NOW, never plain BUY or plain SELL. Use WAIT only when direction genuinely cannot be decided from the uploaded structure. Keep the same exact judgment for the same screenshots. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
+        const traderContext = traderThesis
+          ? `\n\nTRADER'S HYPOTHESIS (unverified): ${traderThesis}\nTreat this as a claim to test, not evidence. Compare what the trader believes, what the selected or matching strategy requires, and what the raw chart actually confirms. Never agree merely because the trader suggested a direction.`
+          : "";
+        const strategyPreference = selectedStrategy
+          ? `\n\nUSER-SELECTED STRATEGY (unverified preference): ${selectedStrategy.name} (id: ${selectedStrategy.id}). Evaluate it rigorously alongside every enabled strategy. If its required confirmations are absent or another strategy contradicts it, say so and do not force a trade.`
+          : "";
+        const userText = `You will receive ${body.images.length} chart screenshot(s). Before evaluating any strategy, inspect the raw charts for trend, market structure, BOS/CHoCH, liquidity, support/resistance, visible indicators, drawings, labels, arrows, zones, and every annotation already on the chart. Annotations are analyst claims, not proof: record and validate them against price action. Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${strategyPreference}${traderContext}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 5+ confluences plus multi-strategy directional agreement = straight BUY_NOW/SELL_NOW/BUY_LIMIT/SELL_LIMIT/BUY_STOP/SELL_STOP. Missing minor confirmations never delay a valid scalping/day signal. For market entries, use BUY_NOW or SELL_NOW, never plain BUY or plain SELL. Use WAIT only when direction genuinely cannot be decided from the uploaded structure. Keep the same exact judgment for the same screenshots. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
 
 
 
@@ -275,6 +318,7 @@ export const Route = createFileRoute("/api/analyze")({
           result: parsed,
           analysisId: inserted?.id ?? null,
           reused: false,
+          reentryUnavailable,
         });
       },
     },

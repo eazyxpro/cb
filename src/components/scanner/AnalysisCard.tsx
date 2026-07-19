@@ -59,6 +59,16 @@ export interface AnalysisResult {
   supply_zone: string | null;
   demand_zone: string | null;
   liquidity: string | null;
+  visible_indicators?: string[] | null;
+  visible_drawings?: string[] | null;
+  visible_annotations?: string[] | null;
+  mentor_assessment?: {
+    trader_belief: string | null;
+    strategy_requires: string[];
+    chart_confirms: string[];
+    missing_confirmations: string[];
+    verdict: string;
+  } | null;
   confirmations_found: string[] | null;
   confirmations_missing: string[] | null;
   entry?: AnalysisEntry | null;
@@ -155,6 +165,13 @@ function Field({ label, value, copyable }: { label: string; value: string | null
       </div>
     </div>
   );
+}
+
+function EvidenceList({ label, items, tone }: { label: string; items: string[] | null | undefined; tone: "bull" | "warn" | "muted" }) {
+  if (!items?.length) return null;
+  const toneClass = tone === "bull" ? "text-bull" : tone === "warn" ? "text-warn" : "text-muted-foreground";
+  const marker = tone === "bull" ? "✓" : tone === "warn" ? "!" : "•";
+  return <div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p><ul className={`mt-1.5 space-y-1 text-sm ${toneClass}`}>{items.map((item, index) => <li key={`${item}-${index}`} className="flex gap-2"><span aria-hidden>{marker}</span><span>{item}</span></li>)}</ul></div>;
 }
 
 function splitEntryLevels(value: string | null | undefined) {
@@ -285,6 +302,19 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         </div>
       )}
 
+      {result.mentor_assessment && (
+        <div className="border-b p-5 sm:p-6">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">Mentor comparison</div>
+          <div className="mt-3 grid gap-4 sm:grid-cols-2">
+            {result.mentor_assessment.trader_belief && <Field label="What you believe" value={result.mentor_assessment.trader_belief} />}
+            <Field label="Mentor verdict" value={result.mentor_assessment.verdict} />
+            <EvidenceList label="What the strategy requires" items={result.mentor_assessment.strategy_requires} tone="muted" />
+            <EvidenceList label="What the chart confirms" items={result.mentor_assessment.chart_confirms} tone="bull" />
+            <EvidenceList label="Still missing" items={result.mentor_assessment.missing_confirmations} tone="warn" />
+          </div>
+        </div>
+      )}
+
       {/* HTF Bias Ladder */}
       {!!result.htf_ladder?.length && (
         <div className="border-b p-5 sm:p-6">
@@ -353,6 +383,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             {!!result.candlestick_patterns?.length && (
               <Field label="Candlestick Patterns" value={result.candlestick_patterns.join(", ")} />
             )}
+            {!!result.visible_indicators?.length && <Field label="Visible Indicators" value={result.visible_indicators.join(", ")} />}
+            {!!result.visible_drawings?.length && <Field label="Visible Drawings" value={result.visible_drawings.join(", ")} />}
+            {!!result.visible_annotations?.length && <Field label="Chart Annotations" value={result.visible_annotations.join(", ")} />}
           </div>
 
           {result.pattern_validation && (

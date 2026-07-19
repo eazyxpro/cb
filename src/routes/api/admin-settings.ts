@@ -1,6 +1,25 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
+type NewsKind = "market_update" | "economic_event";
+type NewsImpact = "low" | "medium" | "high";
+
+function validNewsBody(body: unknown): { title: string; summary: string; kind: NewsKind; impact: NewsImpact; scheduledFor: string | null; sourceUrl: string | null; published: boolean } | Response {
+  if (!body || typeof body !== "object") return new Response("Invalid request body", { status: 400 });
+  const value = body as Record<string, unknown>;
+  const title = typeof value.title === "string" ? value.title.trim() : "";
+  const summary = typeof value.summary === "string" ? value.summary.trim() : "";
+  const kind = value.kind === "economic_event" ? "economic_event" : value.kind === "market_update" ? "market_update" : null;
+  const impact = ["low", "medium", "high"].includes(String(value.impact)) ? value.impact as NewsImpact : null;
+  const scheduledFor = typeof value.scheduledFor === "string" && value.scheduledFor ? new Date(value.scheduledFor) : null;
+  const sourceUrl = typeof value.sourceUrl === "string" && value.sourceUrl.trim() ? value.sourceUrl.trim() : null;
+  if (!title || title.length > 180 || !summary || summary.length > 3000 || !kind || !impact || (scheduledFor && Number.isNaN(scheduledFor.getTime()))) return new Response("Invalid news item", { status: 400 });
+  if (sourceUrl) {
+    try { new URL(sourceUrl); } catch { return new Response("Invalid source URL", { status: 400 }); }
+  }
+  return { title, summary, kind, impact, scheduledFor: scheduledFor?.toISOString() ?? null, sourceUrl, published: value.published === true };
+}
+
 export const Route = createFileRoute("/api/admin-settings")({
   server: {
     handlers: {
@@ -13,9 +32,52 @@ export const Route = createFileRoute("/api/admin-settings")({
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const query = new URL(request.url).searchParams;
+        if (query.get("push") === "1") {
+          const { count: enabled, error: enabledError } = await supabaseAdmin.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("enabled", true);
+          const { data: latest, error: latestError } = await supabaseAdmin.from("push_subscriptions").select("updated_at").eq("enabled", true).order("updated_at", { ascending: false }).limit(1).maybeSingle();
+          if (enabledError || latestError) return new Response((enabledError ?? latestError)?.message ?? "Unable to load push status", { status: 500 });
+          return Response.json({ enabledSubscriptions: enabled ?? 0, latestEnabledAt: latest?.updated_at ?? null });
+        }
+        if (query.get("integrations") === "1") {
+          const envSet = (...names: string[]) => names.some((name) => Boolean(process.env[name]?.trim()));
+          const paystackKey = process.env.PAYSTACK_SECRET_KEY ?? "";
+          return Response.json({
+            integrations: [
+              { name: "Supabase service access", configured: envSet("SUPABASE_SERVICE_ROLE_KEY") },
+              { name: "Gemini AI", configured: envSet("GEMINI_API_KEY") },
+              { name: "Google Sign-In", configured: process.env.VITE_ENABLE_GOOGLE_OAUTH === "true" },
+              { name: "Telegram", configured: envSet("TELEGRAM_BOT_TOKEN") && envSet("TELEGRAM_CHANNEL_CHAT_ID") },
+              { name: "Paystack", configured: Boolean(paystackKey), detail: paystackKey.startsWith("sk_live_") ? "Live key configured" : paystackKey.startsWith("sk_test_") ? "Test key configured" : undefined },
+              { name: "Firebase Web Push", configured: envSet("VITE_FIREBASE_API_KEY") && envSet("VITE_FIREBASE_VAPID_KEY") },
+            ],
+          });
+        }
+        if (query.get("news") === "1") {
+          const { data, error } = await supabaseAdmin.from("market_news").select("*").order("scheduled_for", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(200);
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ items: data ?? [] });
+        }
         const { data, error } = await supabaseAdmin.from("app_settings").select("*").eq("id", "default").maybeSingle();
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ settings: data });
+      },
+
+      POST: async ({ request }) => {
+        let auth;
+        try {
+          auth = await authenticate(request);
+          await requireAdmin(auth);
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+        if (new URL(request.url).searchParams.get("news") !== "1") return new Response("Not found", { status: 404 });
+        const payload = validNewsBody(await request.json().catch(() => null));
+        if (payload instanceof Response) return payload;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { data, error } = await supabaseAdmin.from("market_news").insert({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, created_by: auth.userId }).select().single();
+        if (error) return new Response(error.message, { status: 500 });
+        return Response.json({ item: data }, { status: 201 });
       },
 
       PATCH: async ({ request }) => {
@@ -27,11 +89,22 @@ export const Route = createFileRoute("/api/admin-settings")({
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
         const body = (await request.json()) as {
+          id?: string;
           trial_enabled?: boolean;
           trial_days?: number;
           trial_scan_limit_daily?: number | null;
           trial_scan_limit_total?: number | null;
         };
+
+        if (new URL(request.url).searchParams.get("news") === "1") {
+          if (!body.id) return new Response("id required", { status: 400 });
+          const payload = validNewsBody(body);
+          if (payload instanceof Response) return payload;
+          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { data, error } = await supabaseAdmin.from("market_news").update({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, updated_at: new Date().toISOString() }).eq("id", body.id).select().single();
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ item: data });
+        }
 
         const update: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: auth.userId };
         if (typeof body.trial_enabled === "boolean") update.trial_enabled = body.trial_enabled;
@@ -50,6 +123,22 @@ export const Route = createFileRoute("/api/admin-settings")({
         await supabaseAdmin.from("user_activity").insert({ actor_user_id: auth.userId, action: "update_trial_settings", metadata: update });
 
         return Response.json({ settings: data });
+      },
+
+      DELETE: async ({ request }) => {
+        try {
+          const auth = await authenticate(request);
+          await requireAdmin(auth);
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+        if (new URL(request.url).searchParams.get("news") !== "1") return new Response("Not found", { status: 404 });
+        const { id } = await request.json().catch(() => ({})) as { id?: string };
+        if (!id) return new Response("id required", { status: 400 });
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { error } = await supabaseAdmin.from("market_news").delete().eq("id", id);
+        if (error) return new Response(error.message, { status: 500 });
+        return Response.json({ ok: true });
       },
     },
   },

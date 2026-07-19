@@ -6,8 +6,8 @@ import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 // Set DEPLOY_TARGET=vercel (or use Vercel's built-in VERCEL=1 env var) to
-// build for Vercel via the Nitro plugin. Defaults to the Lovable/Cloudflare
-// Workers target so local Lovable builds are unaffected.
+// build for Vercel via the Nitro plugin. Defaults to the Cloudflare Workers
+// target so local builds remain unaffected.
 const isVercel =
   process.env.DEPLOY_TARGET === "vercel" || process.env.VERCEL === "1";
 

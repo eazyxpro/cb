@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate } from "@/lib/server-auth.server";
-import { initializeTransaction, PLAN_PRICES_USD } from "@/lib/paystack.server";
+import { getChargeAmountMinorUnits, initializeTransaction, PLAN_PRICES_USD } from "@/lib/paystack.server";
 
 export const Route = createFileRoute("/api/paystack-checkout")({
   server: {
@@ -14,10 +14,13 @@ export const Route = createFileRoute("/api/paystack-checkout")({
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
 
-        const body = (await request.json()) as { plan?: string };
+        const body = (await request.json()) as { plan?: string; acceptRefundPolicy?: boolean };
         const plan = body.plan;
         if (plan !== "pro" && plan !== "elite") {
           return new Response("plan must be 'pro' or 'elite'", { status: 400 });
+        }
+        if (body.acceptRefundPolicy !== true) {
+          return new Response("You must accept the refund policy before continuing to payment.", { status: 400 });
         }
         // Price is looked up server-side from PLAN_PRICES_USD — the client
         // only ever sends which plan, never an amount.
@@ -49,6 +52,23 @@ export const Route = createFileRoute("/api/paystack-checkout")({
         if (!result.status || !result.data) {
           return new Response(result.message || "Could not start checkout", { status: 502 });
         }
+
+        // A payment is only activated after Paystack verification, but its policy
+        // acceptance must exist before the customer leaves for hosted checkout.
+        const charge = getChargeAmountMinorUnits(plan);
+        const db = supabaseAdmin as any;
+        const { error: paymentError } = await db.from("payments").insert({
+          user_id: userId,
+          email,
+          provider: "paystack",
+          provider_reference: reference,
+          product_code: plan,
+          amount_usd: PLAN_PRICES_USD[plan],
+          amount_zar: charge.currency === "ZAR" ? charge.amount / 100 : 0,
+          status: "pending",
+          refund_terms_accepted_at: new Date().toISOString(),
+        });
+        if (paymentError) return new Response("Could not record checkout consent", { status: 500 });
 
         return Response.json({ authorizationUrl: result.data.authorization_url, reference });
       },

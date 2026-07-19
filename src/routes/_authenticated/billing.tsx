@@ -123,6 +123,12 @@ function BillingPage() {
           <div className="flex items-center gap-2 border-b bg-surface/50 px-5 py-4"><ReceiptText className="h-5 w-5 text-primary" /><h2 className="font-semibold">Payment history</h2></div>
           {summary.payments.length === 0 ? <p className="px-5 py-8 text-sm text-muted-foreground">No payments have been recorded for this account yet.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="border-b text-xs uppercase tracking-wide text-muted-foreground"><tr><th className="px-5 py-3 font-medium">Date</th><th className="px-5 py-3 font-medium">Plan</th><th className="px-5 py-3 font-medium">Amount</th><th className="px-5 py-3 font-medium">Status</th><th className="px-5 py-3 font-medium">Reference</th></tr></thead><tbody>{summary.payments.map((payment) => <tr key={payment.id} className="border-b last:border-0"><td className="px-5 py-4">{dateLabel(payment.verified_at ?? payment.created_at)}</td><td className="px-5 py-4 capitalize">{payment.product_code}</td><td className="px-5 py-4">${Number(payment.amount_usd).toFixed(2)}</td><td className="px-5 py-4 capitalize">{payment.status}</td><td className="px-5 py-4 font-mono text-xs text-muted-foreground">{payment.provider_reference ?? "-"}</td></tr>)}</tbody></table></div>}
         </section>
+
+        <section className="mt-6 rounded-lg border bg-surface/50 p-5">
+          <h2 className="font-semibold">Refund policy</h2>
+          <p className="mt-2 text-sm text-muted-foreground">Used purchased scan credits or tokens are not refundable. Unused purchased credits or tokens may be considered for a refund according to the RFG business rules. Refund-policy acceptance is required before payment.</p>
+          <a href="/legal/terms" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">Read full terms</a>
+        </section>
       </>}
     </main>
   );

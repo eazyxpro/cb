@@ -14,6 +14,18 @@ export const Route = createFileRoute("/api/trial-status")({
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        if (new URL(request.url).searchParams.get("notifications") === "1") {
+          const { data, error } = await supabaseAdmin
+            .from("push_subscriptions")
+            .select("enabled, updated_at")
+            .eq("user_id", userId)
+            .eq("enabled", true)
+            .order("updated_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ enabled: !!data?.enabled, updatedAt: data?.updated_at ?? null });
+        }
 
         const { data: roles } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId);
         const isAdmin = ((roles ?? []) as Array<{ role: string }>).some((r) => r.role === "admin" || r.role === "super_admin");
@@ -57,6 +69,29 @@ export const Route = createFileRoute("/api/trial-status")({
           dailyLimit: settings?.trial_scan_limit_daily ?? 5,
           usedToday: usedToday ?? 0,
         });
+      },
+      PATCH: async ({ request }) => {
+        let userId: string;
+        try {
+          ({ userId } = await authenticate(request));
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+        if (new URL(request.url).searchParams.get("notifications") !== "1") return new Response("Not found", { status: 404 });
+        const body = await request.json().catch(() => null) as { enabled?: boolean; fcmToken?: string } | null;
+        if (!body || typeof body.enabled !== "boolean") return new Response("enabled is required", { status: 400 });
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        if (!body.enabled) {
+          const { error } = await supabaseAdmin.from("push_subscriptions").update({ enabled: false, updated_at: new Date().toISOString() }).eq("user_id", userId);
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ enabled: false });
+        }
+        const token = typeof body.fcmToken === "string" ? body.fcmToken.trim() : "";
+        if (token.length < 20 || token.length > 4096) return new Response("A valid Firebase browser token is required", { status: 400 });
+        await supabaseAdmin.from("push_subscriptions").update({ enabled: false, updated_at: new Date().toISOString() }).eq("user_id", userId);
+        const { error } = await supabaseAdmin.from("push_subscriptions").upsert({ user_id: userId, fcm_token: token, enabled: true, platform: "web", updated_at: new Date().toISOString(), last_seen_at: new Date().toISOString() }, { onConflict: "fcm_token" });
+        if (error) return new Response(error.message, { status: 500 });
+        return Response.json({ enabled: true });
       },
     },
   },
