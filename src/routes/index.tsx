@@ -58,7 +58,7 @@ function TrialBanner({ status }: { status: TrialStatus | null }) {
           <span className="font-medium text-destructive">Your free trial has ended.</span>
         ) : (
           <span>
-            <span className="font-medium text-primary">Free Trial — Day {status.trialDay} of {status.trialDays}</span>
+            <span className="font-medium text-primary">Try Free for {status.trialDays} Days — Day {status.trialDay} of {status.trialDays}</span>
             {remaining != null && <span className="text-muted-foreground"> · Scans remaining today: {remaining}/{status.dailyLimit}</span>}
           </span>
         )}

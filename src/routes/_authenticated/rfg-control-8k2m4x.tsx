@@ -115,6 +115,32 @@ interface AdminUser {
   bonus_scans_remaining?: number;
 }
 
+type BillingPayment = {
+  id: string;
+  email: string;
+  product_code: string;
+  amount_usd: number;
+  amount_zar: number;
+  status: string;
+  verified_at: string | null;
+  created_at: string;
+  provider_reference: string | null;
+};
+
+type BillingAnalytics = {
+  summary: {
+    totalRevenueUsd: number;
+    totalRevenueZar: number;
+    paymentCount: number;
+    activeSubscribers: number;
+    cancelledAtPeriodEnd: number;
+    proSubscribers: number;
+    eliteSubscribers: number;
+    monthlyRecurringRevenueUsd: number;
+  };
+  payments: BillingPayment[];
+};
+
 type Section =
   | "dashboard"
   | "scanner"
@@ -177,6 +203,7 @@ function AdminPage() {
   const [signals, setSignals] = useState<TelegramSignal[]>([]);
   const [signalStats, setSignalStats] = useState({ total: 0, winRate: 0, avgConfidence: 0, tp1: 0, tp2: 0, fullTargets: 0, stopLosses: 0 });
   const [telegramStatus, setTelegramStatus] = useState<{ configured: boolean; missing: string[] } | null>(null);
+  const [billingAnalytics, setBillingAnalytics] = useState<BillingAnalytics | null>(null);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [userQuery, setUserQuery] = useState("");
 
@@ -229,6 +256,10 @@ function AdminPage() {
       setSignalStats(d.stats ?? { total: 0, winRate: 0, avgConfidence: 0, tp1: 0, tp2: 0, fullTargets: 0, stopLosses: 0 });
     }
   }, []);
+  const loadBillingAnalytics = useCallback(async () => {
+    const res = await apiFetch("/api/admin-billing");
+    if (res.ok) setBillingAnalytics(await res.json());
+  }, []);
 
   useEffect(() => {
     if (!allowed) return;
@@ -238,7 +269,8 @@ function AdminPage() {
     loadTelegramStatus();
     loadTestimonials();
     loadSignals();
-  }, [allowed, loadStrategies, loadHistory, loadUsers, loadTelegramStatus, loadTestimonials, loadSignals]);
+    loadBillingAnalytics();
+  }, [allowed, loadStrategies, loadHistory, loadUsers, loadTelegramStatus, loadTestimonials, loadSignals, loadBillingAnalytics]);
 
   const decideTestimonial = useCallback(async (id: string, action: "approve" | "reject") => {
     const res = await apiFetch("/api/testimonials", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, action }) });
@@ -488,7 +520,7 @@ function AdminPage() {
             <ComingSoon title="Notifications" note="Browser + mobile push for saved setups and platform updates." />
           )}
           {section === "analytics" && (
-            <ComingSoon title="Analytics" note="Signal accuracy, per-strategy win rate, active-user trends." />
+            <BillingAnalyticsView data={billingAnalytics} trialUsers={stats.trialUsers} />
           )}
           {section === "settings" && <TrialSettingsView />}
           {section === "about" && (
@@ -551,6 +583,37 @@ function DashboardView({
           </button>
         );
       })}
+    </div>
+  );
+}
+
+function BillingAnalyticsView({ data, trialUsers }: { data: BillingAnalytics | null; trialUsers: number }) {
+  if (!data) return <div className="glass rounded-xl p-6 text-sm text-muted-foreground">Loading billing analytics...</div>;
+  const { summary, payments } = data;
+  const cards = [
+    { label: "Active subscribers", value: summary.activeSubscribers },
+    { label: "Trial users", value: trialUsers },
+    { label: "Cancellation queue", value: summary.cancelledAtPeriodEnd },
+    { label: "Monthly recurring revenue", value: `$${summary.monthlyRecurringRevenueUsd.toFixed(2)}` },
+    { label: "Total revenue", value: `$${summary.totalRevenueUsd.toFixed(2)}` },
+    { label: "Successful payments", value: summary.paymentCount },
+    { label: "Pro", value: summary.proSubscribers },
+    { label: "Elite", value: summary.eliteSubscribers },
+  ];
+
+  return (
+    <div className="space-y-5">
+      <div>
+        <h2 className="text-xl font-bold">Subscription analytics</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Live totals from verified Paystack payments and active subscription records.</p>
+      </div>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+        {cards.map((card) => <div key={card.label} className="glass rounded-xl p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{card.label}</p><p className="mt-2 text-2xl font-black">{card.value}</p></div>)}
+      </div>
+      <div className="glass overflow-hidden rounded-xl">
+        <div className="border-b px-5 py-4"><h3 className="font-semibold">Recent payment history</h3></div>
+        {payments.length === 0 ? <p className="px-5 py-8 text-sm text-muted-foreground">No Paystack payments have been recorded yet.</p> : <div className="overflow-x-auto"><table className="w-full text-left text-sm"><thead className="bg-surface-elevated text-[10px] uppercase tracking-wider text-muted-foreground"><tr><th className="p-3">Date</th><th className="p-3">Customer</th><th className="p-3">Plan</th><th className="p-3">Amount</th><th className="p-3">Status</th><th className="p-3">Reference</th></tr></thead><tbody>{payments.map((payment) => <tr key={payment.id} className="border-t"><td className="p-3 text-xs text-muted-foreground">{new Date(payment.verified_at ?? payment.created_at).toLocaleDateString()}</td><td className="p-3">{payment.email}</td><td className="p-3 capitalize">{payment.product_code}</td><td className="p-3">${Number(payment.amount_usd).toFixed(2)}</td><td className="p-3 capitalize">{payment.status}</td><td className="p-3 font-mono text-[10px] text-muted-foreground">{payment.provider_reference ?? "-"}</td></tr>)}</tbody></table></div>}
+      </div>
     </div>
   );
 }

@@ -9,33 +9,48 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ResetPasswordRouteImport } from './routes/reset-password'
-import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as ApiTestimonialsRouteImport } from './routes/api/testimonials'
-import { Route as ApiTelegramRouteImport } from './routes/api/telegram'
-import { Route as ApiStrategyLibraryRouteImport } from './routes/api/strategy-library'
-import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
-import { Route as ApiSignalsRouteImport } from './routes/api/signals'
-import { Route as ApiReviewsRouteImport } from './routes/api/reviews'
-import { Route as ApiRetentionRouteImport } from './routes/api/retention'
-import { Route as ApiHistoryRouteImport } from './routes/api/history'
-import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
-import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
-import { Route as ApiAdminUsersRouteImport } from './routes/api/admin-users'
-import { Route as AuthenticatedRfgControl8k2m4xRouteImport } from './routes/_authenticated/rfg-control-8k2m4x'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
+import { Route as ResetPasswordRouteImport } from './routes/reset-password'
+import { Route as SubscribeRouteImport } from './routes/subscribe'
+import { Route as TestimonialsRouteImport } from './routes/testimonials'
+import { Route as AuthenticatedAccountRouteImport } from './routes/_authenticated/account'
+import { Route as AuthenticatedBillingRouteImport } from './routes/_authenticated/billing'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
+import { Route as AuthenticatedRfgControl8k2m4xRouteImport } from './routes/_authenticated/rfg-control-8k2m4x'
+import { Route as ApiAdminBillingRouteImport } from './routes/api/admin-billing'
+import { Route as ApiAdminSettingsRouteImport } from './routes/api/admin-settings'
+import { Route as ApiAdminUsersRouteImport } from './routes/api/admin-users'
+import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
+import { Route as ApiBillingSummaryRouteImport } from './routes/api/billing-summary'
+import { Route as ApiCancelSubscriptionRouteImport } from './routes/api/cancel-subscription'
+import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
+import { Route as ApiHistoryRouteImport } from './routes/api/history'
+import { Route as ApiPaystackCallbackRouteImport } from './routes/api/paystack-callback'
+import { Route as ApiPaystackCheckoutRouteImport } from './routes/api/paystack-checkout'
+import { Route as ApiPaystackWebhookRouteImport } from './routes/api/paystack-webhook'
+import { Route as ApiRetentionRouteImport } from './routes/api/retention'
+import { Route as ApiReviewsRouteImport } from './routes/api/reviews'
+import { Route as ApiSignalsRouteImport } from './routes/api/signals'
+import { Route as ApiStrategiesRouteImport } from './routes/api/strategies'
+import { Route as ApiStrategyLibraryRouteImport } from './routes/api/strategy-library'
+import { Route as ApiTelegramRouteImport } from './routes/api/telegram'
+import { Route as ApiTestimonialReactionsRouteImport } from './routes/api/testimonial-reactions'
+import { Route as ApiTestimonialsRouteImport } from './routes/api/testimonials'
+import { Route as ApiTrialStatusRouteImport } from './routes/api/trial-status'
+import { Route as LegalDisclaimerRouteImport } from './routes/legal/disclaimer'
+import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
+import { Route as LegalTermsRouteImport } from './routes/legal/terms'
 
-const ResetPasswordRoute = ResetPasswordRouteImport.update({
-  id: '/reset-password',
-  path: '/reset-password',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
-  id: '/forgot-password',
-  path: '/forgot-password',
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
+  id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthRoute = AuthRouteImport.update({
@@ -43,69 +58,40 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
-  id: '/_authenticated',
+const ForgotPasswordRoute = ForgotPasswordRouteImport.update({
+  id: '/forgot-password',
+  path: '/forgot-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const ResetPasswordRoute = ResetPasswordRouteImport.update({
+  id: '/reset-password',
+  path: '/reset-password',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTestimonialsRoute = ApiTestimonialsRouteImport.update({
-  id: '/api/testimonials',
-  path: '/api/testimonials',
+const SubscribeRoute = SubscribeRouteImport.update({
+  id: '/subscribe',
+  path: '/subscribe',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiTelegramRoute = ApiTelegramRouteImport.update({
-  id: '/api/telegram',
-  path: '/api/telegram',
+const TestimonialsRoute = TestimonialsRouteImport.update({
+  id: '/testimonials',
+  path: '/testimonials',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ApiStrategyLibraryRoute = ApiStrategyLibraryRouteImport.update({
-  id: '/api/strategy-library',
-  path: '/api/strategy-library',
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
+  id: '/account',
+  path: '/account',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiStrategiesRoute = ApiStrategiesRouteImport.update({
-  id: '/api/strategies',
-  path: '/api/strategies',
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedBillingRoute = AuthenticatedBillingRouteImport.update({
+  id: '/billing',
+  path: '/billing',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const ApiSignalsRoute = ApiSignalsRouteImport.update({
-  id: '/api/signals',
-  path: '/api/signals',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiReviewsRoute = ApiReviewsRouteImport.update({
-  id: '/api/reviews',
-  path: '/api/reviews',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiRetentionRoute = ApiRetentionRouteImport.update({
-  id: '/api/retention',
-  path: '/api/retention',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiHistoryRoute = ApiHistoryRouteImport.update({
-  id: '/api/history',
-  path: '/api/history',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiDocumentsRoute = ApiDocumentsRouteImport.update({
-  id: '/api/documents',
-  path: '/api/documents',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAnalyzeRoute = ApiAnalyzeRouteImport.update({
-  id: '/api/analyze',
-  path: '/api/analyze',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
-  id: '/api/admin-users',
-  path: '/api/admin-users',
-  getParentRoute: () => rootRouteImport,
+const AuthenticatedHistoryRoute = AuthenticatedHistoryRouteImport.update({
+  id: '/history',
+  path: '/history',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRfgControl8k2m4xRoute =
   AuthenticatedRfgControl8k2m4xRouteImport.update({
@@ -113,10 +99,120 @@ const AuthenticatedRfgControl8k2m4xRoute =
     path: '/rfg-control-8k2m4x',
     getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const AuthenticatedHistoryRoute = AuthenticatedHistoryRouteImport.update({
-  id: '/history',
-  path: '/history',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const ApiAdminBillingRoute = ApiAdminBillingRouteImport.update({
+  id: '/api/admin-billing',
+  path: '/api/admin-billing',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminSettingsRoute = ApiAdminSettingsRouteImport.update({
+  id: '/api/admin-settings',
+  path: '/api/admin-settings',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
+  id: '/api/admin-users',
+  path: '/api/admin-users',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiAnalyzeRoute = ApiAnalyzeRouteImport.update({
+  id: '/api/analyze',
+  path: '/api/analyze',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiBillingSummaryRoute = ApiBillingSummaryRouteImport.update({
+  id: '/api/billing-summary',
+  path: '/api/billing-summary',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiCancelSubscriptionRoute = ApiCancelSubscriptionRouteImport.update({
+  id: '/api/cancel-subscription',
+  path: '/api/cancel-subscription',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiDocumentsRoute = ApiDocumentsRouteImport.update({
+  id: '/api/documents',
+  path: '/api/documents',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiHistoryRoute = ApiHistoryRouteImport.update({
+  id: '/api/history',
+  path: '/api/history',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaystackCallbackRoute = ApiPaystackCallbackRouteImport.update({
+  id: '/api/paystack-callback',
+  path: '/api/paystack-callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaystackCheckoutRoute = ApiPaystackCheckoutRouteImport.update({
+  id: '/api/paystack-checkout',
+  path: '/api/paystack-checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPaystackWebhookRoute = ApiPaystackWebhookRouteImport.update({
+  id: '/api/paystack-webhook',
+  path: '/api/paystack-webhook',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiRetentionRoute = ApiRetentionRouteImport.update({
+  id: '/api/retention',
+  path: '/api/retention',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiReviewsRoute = ApiReviewsRouteImport.update({
+  id: '/api/reviews',
+  path: '/api/reviews',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiSignalsRoute = ApiSignalsRouteImport.update({
+  id: '/api/signals',
+  path: '/api/signals',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStrategiesRoute = ApiStrategiesRouteImport.update({
+  id: '/api/strategies',
+  path: '/api/strategies',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiStrategyLibraryRoute = ApiStrategyLibraryRouteImport.update({
+  id: '/api/strategy-library',
+  path: '/api/strategy-library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTelegramRoute = ApiTelegramRouteImport.update({
+  id: '/api/telegram',
+  path: '/api/telegram',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTestimonialReactionsRoute = ApiTestimonialReactionsRouteImport.update({
+  id: '/api/testimonial-reactions',
+  path: '/api/testimonial-reactions',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTestimonialsRoute = ApiTestimonialsRouteImport.update({
+  id: '/api/testimonials',
+  path: '/api/testimonials',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiTrialStatusRoute = ApiTrialStatusRouteImport.update({
+  id: '/api/trial-status',
+  path: '/api/trial-status',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalDisclaimerRoute = LegalDisclaimerRouteImport.update({
+  id: '/legal/disclaimer',
+  path: '/legal/disclaimer',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
+  id: '/legal/privacy',
+  path: '/legal/privacy',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalTermsRoute = LegalTermsRouteImport.update({
+  id: '/legal/terms',
+  path: '/legal/terms',
+  getParentRoute: () => rootRouteImport,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -124,38 +220,70 @@ export interface FileRoutesByFullPath {
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/subscribe': typeof SubscribeRoute
+  '/testimonials': typeof TestimonialsRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/billing': typeof AuthenticatedBillingRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/api/admin-billing': typeof ApiAdminBillingRoute
+  '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
+  '/api/billing-summary': typeof ApiBillingSummaryRoute
+  '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/paystack-callback': typeof ApiPaystackCallbackRoute
+  '/api/paystack-checkout': typeof ApiPaystackCheckoutRoute
+  '/api/paystack-webhook': typeof ApiPaystackWebhookRoute
   '/api/retention': typeof ApiRetentionRoute
   '/api/reviews': typeof ApiReviewsRoute
   '/api/signals': typeof ApiSignalsRoute
   '/api/strategies': typeof ApiStrategiesRoute
   '/api/strategy-library': typeof ApiStrategyLibraryRoute
   '/api/telegram': typeof ApiTelegramRoute
+  '/api/testimonial-reactions': typeof ApiTestimonialReactionsRoute
   '/api/testimonials': typeof ApiTestimonialsRoute
+  '/api/trial-status': typeof ApiTrialStatusRoute
+  '/legal/disclaimer': typeof LegalDisclaimerRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/subscribe': typeof SubscribeRoute
+  '/testimonials': typeof TestimonialsRoute
+  '/account': typeof AuthenticatedAccountRoute
+  '/billing': typeof AuthenticatedBillingRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/api/admin-billing': typeof ApiAdminBillingRoute
+  '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
+  '/api/billing-summary': typeof ApiBillingSummaryRoute
+  '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/paystack-callback': typeof ApiPaystackCallbackRoute
+  '/api/paystack-checkout': typeof ApiPaystackCheckoutRoute
+  '/api/paystack-webhook': typeof ApiPaystackWebhookRoute
   '/api/retention': typeof ApiRetentionRoute
   '/api/reviews': typeof ApiReviewsRoute
   '/api/signals': typeof ApiSignalsRoute
   '/api/strategies': typeof ApiStrategiesRoute
   '/api/strategy-library': typeof ApiStrategyLibraryRoute
   '/api/telegram': typeof ApiTelegramRoute
+  '/api/testimonial-reactions': typeof ApiTestimonialReactionsRoute
   '/api/testimonials': typeof ApiTestimonialsRoute
+  '/api/trial-status': typeof ApiTrialStatusRoute
+  '/legal/disclaimer': typeof LegalDisclaimerRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -164,19 +292,35 @@ export interface FileRoutesById {
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
+  '/subscribe': typeof SubscribeRoute
+  '/testimonials': typeof TestimonialsRoute
+  '/_authenticated/account': typeof AuthenticatedAccountRoute
+  '/_authenticated/billing': typeof AuthenticatedBillingRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/api/admin-billing': typeof ApiAdminBillingRoute
+  '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
+  '/api/billing-summary': typeof ApiBillingSummaryRoute
+  '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/documents': typeof ApiDocumentsRoute
   '/api/history': typeof ApiHistoryRoute
+  '/api/paystack-callback': typeof ApiPaystackCallbackRoute
+  '/api/paystack-checkout': typeof ApiPaystackCheckoutRoute
+  '/api/paystack-webhook': typeof ApiPaystackWebhookRoute
   '/api/retention': typeof ApiRetentionRoute
   '/api/reviews': typeof ApiReviewsRoute
   '/api/signals': typeof ApiSignalsRoute
   '/api/strategies': typeof ApiStrategiesRoute
   '/api/strategy-library': typeof ApiStrategyLibraryRoute
   '/api/telegram': typeof ApiTelegramRoute
+  '/api/testimonial-reactions': typeof ApiTestimonialReactionsRoute
   '/api/testimonials': typeof ApiTestimonialsRoute
+  '/api/trial-status': typeof ApiTrialStatusRoute
+  '/legal/disclaimer': typeof LegalDisclaimerRoute
+  '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/terms': typeof LegalTermsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -185,38 +329,70 @@ export interface FileRouteTypes {
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
+    | '/subscribe'
+    | '/testimonials'
+    | '/account'
+    | '/billing'
     | '/history'
     | '/rfg-control-8k2m4x'
+    | '/api/admin-billing'
+    | '/api/admin-settings'
     | '/api/admin-users'
     | '/api/analyze'
+    | '/api/billing-summary'
+    | '/api/cancel-subscription'
     | '/api/documents'
     | '/api/history'
+    | '/api/paystack-callback'
+    | '/api/paystack-checkout'
+    | '/api/paystack-webhook'
     | '/api/retention'
     | '/api/reviews'
     | '/api/signals'
     | '/api/strategies'
     | '/api/strategy-library'
     | '/api/telegram'
+    | '/api/testimonial-reactions'
     | '/api/testimonials'
+    | '/api/trial-status'
+    | '/legal/disclaimer'
+    | '/legal/privacy'
+    | '/legal/terms'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
+    | '/subscribe'
+    | '/testimonials'
+    | '/account'
+    | '/billing'
     | '/history'
     | '/rfg-control-8k2m4x'
+    | '/api/admin-billing'
+    | '/api/admin-settings'
     | '/api/admin-users'
     | '/api/analyze'
+    | '/api/billing-summary'
+    | '/api/cancel-subscription'
     | '/api/documents'
     | '/api/history'
+    | '/api/paystack-callback'
+    | '/api/paystack-checkout'
+    | '/api/paystack-webhook'
     | '/api/retention'
     | '/api/reviews'
     | '/api/signals'
     | '/api/strategies'
     | '/api/strategy-library'
     | '/api/telegram'
+    | '/api/testimonial-reactions'
     | '/api/testimonials'
+    | '/api/trial-status'
+    | '/legal/disclaimer'
+    | '/legal/privacy'
+    | '/legal/terms'
   id:
     | '__root__'
     | '/'
@@ -224,19 +400,35 @@ export interface FileRouteTypes {
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
+    | '/subscribe'
+    | '/testimonials'
+    | '/_authenticated/account'
+    | '/_authenticated/billing'
     | '/_authenticated/history'
     | '/_authenticated/rfg-control-8k2m4x'
+    | '/api/admin-billing'
+    | '/api/admin-settings'
     | '/api/admin-users'
     | '/api/analyze'
+    | '/api/billing-summary'
+    | '/api/cancel-subscription'
     | '/api/documents'
     | '/api/history'
+    | '/api/paystack-callback'
+    | '/api/paystack-checkout'
+    | '/api/paystack-webhook'
     | '/api/retention'
     | '/api/reviews'
     | '/api/signals'
     | '/api/strategies'
     | '/api/strategy-library'
     | '/api/telegram'
+    | '/api/testimonial-reactions'
     | '/api/testimonials'
+    | '/api/trial-status'
+    | '/legal/disclaimer'
+    | '/legal/privacy'
+    | '/legal/terms'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -245,40 +437,40 @@ export interface RootRouteChildren {
   AuthRoute: typeof AuthRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
+  SubscribeRoute: typeof SubscribeRoute
+  TestimonialsRoute: typeof TestimonialsRoute
+  ApiAdminBillingRoute: typeof ApiAdminBillingRoute
+  ApiAdminSettingsRoute: typeof ApiAdminSettingsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
+  ApiBillingSummaryRoute: typeof ApiBillingSummaryRoute
+  ApiCancelSubscriptionRoute: typeof ApiCancelSubscriptionRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
   ApiHistoryRoute: typeof ApiHistoryRoute
+  ApiPaystackCallbackRoute: typeof ApiPaystackCallbackRoute
+  ApiPaystackCheckoutRoute: typeof ApiPaystackCheckoutRoute
+  ApiPaystackWebhookRoute: typeof ApiPaystackWebhookRoute
   ApiRetentionRoute: typeof ApiRetentionRoute
   ApiReviewsRoute: typeof ApiReviewsRoute
   ApiSignalsRoute: typeof ApiSignalsRoute
   ApiStrategiesRoute: typeof ApiStrategiesRoute
   ApiStrategyLibraryRoute: typeof ApiStrategyLibraryRoute
   ApiTelegramRoute: typeof ApiTelegramRoute
+  ApiTestimonialReactionsRoute: typeof ApiTestimonialReactionsRoute
   ApiTestimonialsRoute: typeof ApiTestimonialsRoute
+  ApiTrialStatusRoute: typeof ApiTrialStatusRoute
+  LegalDisclaimerRoute: typeof LegalDisclaimerRoute
+  LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalTermsRoute: typeof LegalTermsRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/reset-password': {
-      id: '/reset-password'
-      path: '/reset-password'
-      fullPath: '/reset-password'
-      preLoaderRoute: typeof ResetPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/forgot-password': {
-      id: '/forgot-password'
-      path: '/forgot-password'
-      fullPath: '/forgot-password'
-      preLoaderRoute: typeof ForgotPasswordRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated': {
@@ -288,95 +480,53 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/testimonials': {
-      id: '/api/testimonials'
-      path: '/api/testimonials'
-      fullPath: '/api/testimonials'
-      preLoaderRoute: typeof ApiTestimonialsRouteImport
+    '/forgot-password': {
+      id: '/forgot-password'
+      path: '/forgot-password'
+      fullPath: '/forgot-password'
+      preLoaderRoute: typeof ForgotPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/telegram': {
-      id: '/api/telegram'
-      path: '/api/telegram'
-      fullPath: '/api/telegram'
-      preLoaderRoute: typeof ApiTelegramRouteImport
+    '/reset-password': {
+      id: '/reset-password'
+      path: '/reset-password'
+      fullPath: '/reset-password'
+      preLoaderRoute: typeof ResetPasswordRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/strategy-library': {
-      id: '/api/strategy-library'
-      path: '/api/strategy-library'
-      fullPath: '/api/strategy-library'
-      preLoaderRoute: typeof ApiStrategyLibraryRouteImport
+    '/subscribe': {
+      id: '/subscribe'
+      path: '/subscribe'
+      fullPath: '/subscribe'
+      preLoaderRoute: typeof SubscribeRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/strategies': {
-      id: '/api/strategies'
-      path: '/api/strategies'
-      fullPath: '/api/strategies'
-      preLoaderRoute: typeof ApiStrategiesRouteImport
+    '/testimonials': {
+      id: '/testimonials'
+      path: '/testimonials'
+      fullPath: '/testimonials'
+      preLoaderRoute: typeof TestimonialsRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/api/signals': {
-      id: '/api/signals'
-      path: '/api/signals'
-      fullPath: '/api/signals'
-      preLoaderRoute: typeof ApiSignalsRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/account': {
+      id: '/_authenticated/account'
+      path: '/account'
+      fullPath: '/account'
+      preLoaderRoute: typeof AuthenticatedAccountRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/api/reviews': {
-      id: '/api/reviews'
-      path: '/api/reviews'
-      fullPath: '/api/reviews'
-      preLoaderRoute: typeof ApiReviewsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/retention': {
-      id: '/api/retention'
-      path: '/api/retention'
-      fullPath: '/api/retention'
-      preLoaderRoute: typeof ApiRetentionRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/history': {
-      id: '/api/history'
-      path: '/api/history'
-      fullPath: '/api/history'
-      preLoaderRoute: typeof ApiHistoryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/documents': {
-      id: '/api/documents'
-      path: '/api/documents'
-      fullPath: '/api/documents'
-      preLoaderRoute: typeof ApiDocumentsRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/analyze': {
-      id: '/api/analyze'
-      path: '/api/analyze'
-      fullPath: '/api/analyze'
-      preLoaderRoute: typeof ApiAnalyzeRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/admin-users': {
-      id: '/api/admin-users'
-      path: '/api/admin-users'
-      fullPath: '/api/admin-users'
-      preLoaderRoute: typeof ApiAdminUsersRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/rfg-control-8k2m4x': {
-      id: '/_authenticated/rfg-control-8k2m4x'
-      path: '/rfg-control-8k2m4x'
-      fullPath: '/rfg-control-8k2m4x'
-      preLoaderRoute: typeof AuthenticatedRfgControl8k2m4xRouteImport
+    '/_authenticated/billing': {
+      id: '/_authenticated/billing'
+      path: '/billing'
+      fullPath: '/billing'
+      preLoaderRoute: typeof AuthenticatedBillingRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/history': {
@@ -386,15 +536,187 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedHistoryRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
+    '/_authenticated/rfg-control-8k2m4x': {
+      id: '/_authenticated/rfg-control-8k2m4x'
+      path: '/rfg-control-8k2m4x'
+      fullPath: '/rfg-control-8k2m4x'
+      preLoaderRoute: typeof AuthenticatedRfgControl8k2m4xRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/api/admin-billing': {
+      id: '/api/admin-billing'
+      path: '/api/admin-billing'
+      fullPath: '/api/admin-billing'
+      preLoaderRoute: typeof ApiAdminBillingRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin-settings': {
+      id: '/api/admin-settings'
+      path: '/api/admin-settings'
+      fullPath: '/api/admin-settings'
+      preLoaderRoute: typeof ApiAdminSettingsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/admin-users': {
+      id: '/api/admin-users'
+      path: '/api/admin-users'
+      fullPath: '/api/admin-users'
+      preLoaderRoute: typeof ApiAdminUsersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/analyze': {
+      id: '/api/analyze'
+      path: '/api/analyze'
+      fullPath: '/api/analyze'
+      preLoaderRoute: typeof ApiAnalyzeRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/billing-summary': {
+      id: '/api/billing-summary'
+      path: '/api/billing-summary'
+      fullPath: '/api/billing-summary'
+      preLoaderRoute: typeof ApiBillingSummaryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/cancel-subscription': {
+      id: '/api/cancel-subscription'
+      path: '/api/cancel-subscription'
+      fullPath: '/api/cancel-subscription'
+      preLoaderRoute: typeof ApiCancelSubscriptionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/documents': {
+      id: '/api/documents'
+      path: '/api/documents'
+      fullPath: '/api/documents'
+      preLoaderRoute: typeof ApiDocumentsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/history': {
+      id: '/api/history'
+      path: '/api/history'
+      fullPath: '/api/history'
+      preLoaderRoute: typeof ApiHistoryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/paystack-callback': {
+      id: '/api/paystack-callback'
+      path: '/api/paystack-callback'
+      fullPath: '/api/paystack-callback'
+      preLoaderRoute: typeof ApiPaystackCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/paystack-checkout': {
+      id: '/api/paystack-checkout'
+      path: '/api/paystack-checkout'
+      fullPath: '/api/paystack-checkout'
+      preLoaderRoute: typeof ApiPaystackCheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/paystack-webhook': {
+      id: '/api/paystack-webhook'
+      path: '/api/paystack-webhook'
+      fullPath: '/api/paystack-webhook'
+      preLoaderRoute: typeof ApiPaystackWebhookRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/retention': {
+      id: '/api/retention'
+      path: '/api/retention'
+      fullPath: '/api/retention'
+      preLoaderRoute: typeof ApiRetentionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/reviews': {
+      id: '/api/reviews'
+      path: '/api/reviews'
+      fullPath: '/api/reviews'
+      preLoaderRoute: typeof ApiReviewsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/signals': {
+      id: '/api/signals'
+      path: '/api/signals'
+      fullPath: '/api/signals'
+      preLoaderRoute: typeof ApiSignalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/strategies': {
+      id: '/api/strategies'
+      path: '/api/strategies'
+      fullPath: '/api/strategies'
+      preLoaderRoute: typeof ApiStrategiesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/strategy-library': {
+      id: '/api/strategy-library'
+      path: '/api/strategy-library'
+      fullPath: '/api/strategy-library'
+      preLoaderRoute: typeof ApiStrategyLibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/telegram': {
+      id: '/api/telegram'
+      path: '/api/telegram'
+      fullPath: '/api/telegram'
+      preLoaderRoute: typeof ApiTelegramRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/testimonial-reactions': {
+      id: '/api/testimonial-reactions'
+      path: '/api/testimonial-reactions'
+      fullPath: '/api/testimonial-reactions'
+      preLoaderRoute: typeof ApiTestimonialReactionsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/testimonials': {
+      id: '/api/testimonials'
+      path: '/api/testimonials'
+      fullPath: '/api/testimonials'
+      preLoaderRoute: typeof ApiTestimonialsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/trial-status': {
+      id: '/api/trial-status'
+      path: '/api/trial-status'
+      fullPath: '/api/trial-status'
+      preLoaderRoute: typeof ApiTrialStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/disclaimer': {
+      id: '/legal/disclaimer'
+      path: '/legal/disclaimer'
+      fullPath: '/legal/disclaimer'
+      preLoaderRoute: typeof LegalDisclaimerRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/privacy': {
+      id: '/legal/privacy'
+      path: '/legal/privacy'
+      fullPath: '/legal/privacy'
+      preLoaderRoute: typeof LegalPrivacyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/terms': {
+      id: '/legal/terms'
+      path: '/legal/terms'
+      fullPath: '/legal/terms'
+      preLoaderRoute: typeof LegalTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 interface AuthenticatedRouteRouteChildren {
+  AuthenticatedAccountRoute: typeof AuthenticatedAccountRoute
+  AuthenticatedBillingRoute: typeof AuthenticatedBillingRoute
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedRfgControl8k2m4xRoute: typeof AuthenticatedRfgControl8k2m4xRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedAccountRoute: AuthenticatedAccountRoute,
+  AuthenticatedBillingRoute: AuthenticatedBillingRoute,
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedRfgControl8k2m4xRoute: AuthenticatedRfgControl8k2m4xRoute,
 }
@@ -408,17 +730,31 @@ const rootRouteChildren: RootRouteChildren = {
   AuthRoute: AuthRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
+  SubscribeRoute: SubscribeRoute,
+  TestimonialsRoute: TestimonialsRoute,
+  ApiAdminBillingRoute: ApiAdminBillingRoute,
+  ApiAdminSettingsRoute: ApiAdminSettingsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
+  ApiBillingSummaryRoute: ApiBillingSummaryRoute,
+  ApiCancelSubscriptionRoute: ApiCancelSubscriptionRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
   ApiHistoryRoute: ApiHistoryRoute,
+  ApiPaystackCallbackRoute: ApiPaystackCallbackRoute,
+  ApiPaystackCheckoutRoute: ApiPaystackCheckoutRoute,
+  ApiPaystackWebhookRoute: ApiPaystackWebhookRoute,
   ApiRetentionRoute: ApiRetentionRoute,
   ApiReviewsRoute: ApiReviewsRoute,
   ApiSignalsRoute: ApiSignalsRoute,
   ApiStrategiesRoute: ApiStrategiesRoute,
   ApiStrategyLibraryRoute: ApiStrategyLibraryRoute,
   ApiTelegramRoute: ApiTelegramRoute,
+  ApiTestimonialReactionsRoute: ApiTestimonialReactionsRoute,
   ApiTestimonialsRoute: ApiTestimonialsRoute,
+  ApiTrialStatusRoute: ApiTrialStatusRoute,
+  LegalDisclaimerRoute: LegalDisclaimerRoute,
+  LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalTermsRoute: LegalTermsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

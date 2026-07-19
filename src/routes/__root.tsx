@@ -210,6 +210,18 @@ function TopBar() {
               >
                 History
               </Link>
+              <a
+                href="/billing"
+                className="hidden sm:inline-flex rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent"
+              >
+                Billing
+              </a>
+              <a
+                href="/account"
+                className="hidden sm:inline-flex rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent"
+              >
+                Account
+              </a>
               {isAdmin && (
                 <Link
                   to="/rfg-control-8k2m4x"

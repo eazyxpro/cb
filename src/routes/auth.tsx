@@ -1,6 +1,7 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { getDeviceFingerprint } from "@/lib/device-fingerprint";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -20,6 +21,7 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
+  const [trialPlan, setTrialPlan] = useState<"pro" | "elite">("pro");
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -64,18 +66,19 @@ function AuthPage() {
     setBusy(true);
     try {
       if (mode === "signup") {
+        const deviceFingerprint = await getDeviceFingerprint();
         const { error } = await supabase.auth.signUp({
           email,
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { full_name: fullName },
+            data: { full_name: fullName, trial_selected_plan: trialPlan, device_fingerprint: deviceFingerprint },
           },
         });
         if (error) {
           setErr(error.message);
         } else {
-          setMsg("Account created. Sign in now to access the scanner.");
+          setMsg(`Account created. Your 3-day ${trialPlan === "elite" ? "Elite" : "Pro"} trial is ready when you sign in. Choose your subscription through Paystack before the trial ends to keep access.`);
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -144,6 +147,7 @@ function AuthPage() {
 
           <form onSubmit={submit} className="space-y-3">
             {mode === "signup" && (
+              <>
               <div>
                 <label className="text-xs font-medium text-muted-foreground">Full name</label>
                 <input
@@ -153,6 +157,19 @@ function AuthPage() {
                   placeholder="Jane Trader"
                 />
               </div>
+              <fieldset>
+                <legend className="text-xs font-medium text-muted-foreground">Try free for 3 days</legend>
+                <div className="mt-1 grid grid-cols-2 gap-2">
+                  {(["pro", "elite"] as const).map((plan) => (
+                    <button key={plan} type="button" onClick={() => setTrialPlan(plan)} className={`rounded-md border px-3 py-2 text-left text-sm transition ${trialPlan === plan ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent"}`}>
+                      <span className="block font-semibold capitalize">{plan}</span>
+                      <span className="block text-[11px] text-muted-foreground">{plan === "pro" ? "$14.99/mo after trial" : "$99/mo after trial"}</span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">No charge today. Subscribe through Paystack before your trial ends to keep access, and cancel renewal any time.</p>
+              </fieldset>
+              </>
             )}
             <div>
               <label className="text-xs font-medium text-muted-foreground">Email</label>

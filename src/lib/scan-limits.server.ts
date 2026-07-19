@@ -80,12 +80,15 @@ export async function checkAndConsumeScanAllowance(
   // 2. Load the profile for plan + manual unlimited-scans flag + trial window.
   const { data: profile } = await supabaseAdmin
     .from("profiles")
-    .select("plan_code, subscription_status, has_unlimited_scans, trial_started_at, trial_ends_at")
+    .select("plan_code, subscription_status, subscription_expires_at, has_unlimited_scans, trial_started_at, trial_ends_at")
     .eq("id", userId)
     .maybeSingle();
 
   const planCode = (profile?.plan_code as string | undefined) ?? "free_trial";
-  const subscriptionActive = profile?.subscription_status === "active";
+  const subscriptionExpiresAt = profile?.subscription_expires_at ? new Date(profile.subscription_expires_at).getTime() : 0;
+  const subscriptionActive =
+    (profile?.subscription_status === "active" || profile?.subscription_status === "cancel_at_period_end") &&
+    subscriptionExpiresAt > Date.now();
 
   if (profile?.has_unlimited_scans) {
     return { allowed: true, limit: null, used: 0, planCode, bonusEntitlementId: null };
