@@ -78,7 +78,9 @@ export async function checkAndConsumeScanAllowance(
   }
 
   // 2. Load the profile for plan + manual unlimited-scans flag + trial window.
-  const { data: profile } = await supabaseAdmin
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const admin = supabaseAdmin as any;
+  const { data: profile } = await admin
     .from("profiles")
     .select("plan_code, subscription_status, subscription_expires_at, has_unlimited_scans, trial_started_at, trial_ends_at")
     .eq("id", userId)
@@ -101,11 +103,12 @@ export async function checkAndConsumeScanAllowance(
   }
 
   // 3. Anyone else is on the free trial. Load admin-configurable settings.
-  const { data: settings } = await supabaseAdmin
+  const { data: settings } = await admin
     .from("app_settings")
     .select("trial_enabled, trial_days, trial_scan_limit_daily, trial_scan_limit_total")
     .eq("id", "default")
     .maybeSingle();
+
 
   if (settings && settings.trial_enabled === false) {
     return { allowed: false, limit: 0, used: 0, planCode: "free_trial", reason: "TRIAL_DISABLED", bonusEntitlementId: null };
