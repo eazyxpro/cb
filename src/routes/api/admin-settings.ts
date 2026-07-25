@@ -129,7 +129,7 @@ export const Route = createFileRoute("/api/admin-settings")({
         const { data, error } = await supabaseAdmin.from("app_settings").update(update).eq("id", "default").select("*").maybeSingle();
         if (error) return new Response(error.message, { status: 500 });
 
-        const auditMetadata: Json = { ...update };
+        const auditMetadata = update as unknown as Json;
         await supabaseAdmin.from("user_activity").insert({ actor_user_id: auth.userId, action: "update_trial_settings", metadata: auditMetadata });
 
         return Response.json({ settings: data });
