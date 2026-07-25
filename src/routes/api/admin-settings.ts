@@ -79,7 +79,29 @@ export const Route = createFileRoute("/api/admin-settings")({
         } catch (e) {
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
-        if (new URL(request.url).searchParams.get("news") !== "1") return new Response("Not found", { status: 404 });
+        const q = new URL(request.url).searchParams;
+        if (q.get("ai") === "1") {
+          const body = (await request.json().catch(() => ({}))) as { gemini_api_key?: unknown; gemini_model?: unknown; clear?: unknown };
+          const patch: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: auth.userId };
+          if (body.clear === true) {
+            patch.gemini_api_key = null;
+          } else if (typeof body.gemini_api_key === "string" && body.gemini_api_key.trim()) {
+            const key = body.gemini_api_key.trim();
+            if (key.length < 20 || key.length > 200) return new Response("Key does not look like a valid Gemini API key.", { status: 400 });
+            patch.gemini_api_key = key;
+          }
+          if (typeof body.gemini_model === "string" && body.gemini_model.trim()) {
+            patch.gemini_model = body.gemini_model.trim().slice(0, 80);
+          }
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+          // eslint-disable-next-line @typescript-eslint/no-explicit-any
+          const supabaseAdmin = _saRaw as any;
+          await supabaseAdmin.from("app_settings").upsert({ id: "default", ...patch }, { onConflict: "id" });
+          const { clearAiGatewayCache, getAiConfigStatus } = await import("@/lib/ai-gateway.server");
+          clearAiGatewayCache();
+          return Response.json({ ai: await getAiConfigStatus() });
+        }
+        if (q.get("news") !== "1") return new Response("Not found", { status: 404 });
         const payload = validNewsBody(await request.json().catch(() => null));
         if (payload instanceof Response) return payload;
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
@@ -88,6 +110,7 @@ export const Route = createFileRoute("/api/admin-settings")({
         const { data, error } = await supabaseAdmin.from("market_news").insert({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, created_by: auth.userId }).select().single();
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ item: data }, { status: 201 });
+
       },
 
       PATCH: async ({ request }) => {
