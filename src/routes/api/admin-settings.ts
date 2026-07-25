@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
-import type { Json, TablesUpdate } from "@/integrations/supabase/types";
+import type { Json } from "@/integrations/supabase/types";
 
 type NewsKind = "market_update" | "economic_event";
 type NewsImpact = "low" | "medium" | "high";
