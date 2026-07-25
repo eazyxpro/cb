@@ -98,6 +98,30 @@ export type Database = {
           },
         ]
       }
+      app_settings: {
+        Row: {
+          gemini_api_key: string | null
+          gemini_model: string | null
+          id: string
+          updated_at: string
+          updated_by: string | null
+        }
+        Insert: {
+          gemini_api_key?: string | null
+          gemini_model?: string | null
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Update: {
+          gemini_api_key?: string | null
+          gemini_model?: string | null
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
           avatar_url: string | null

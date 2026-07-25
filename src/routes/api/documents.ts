@@ -15,7 +15,7 @@ async function extractTextFromFile(
   mime: string,
   filename: string,
 ): Promise<string> {
-  const gateway = createAiGateway();
+  const { provider, model } = await createAiGateway();
   const b64 = Buffer.from(fileBuffer).toString("base64");
   const dataUrl = `data:${mime};base64,${b64}`;
 
@@ -41,12 +41,13 @@ async function extractTextFromFile(
   }
 
   const { text } = await generateText({
-    model: gateway(CHAT_MODEL),
+    model: provider(model),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     messages: [{ role: "user", content: contentParts as any }],
   });
   return text;
 }
+
 
 type ExtractedStrategy = {
   name: string;
@@ -80,11 +81,12 @@ function parseStrategyExtraction(value: string): ExtractedStrategy {
 }
 
 async function extractStrategyForReview(file: File): Promise<{ text: string; extraction: ExtractedStrategy }> {
-  const gateway = createAiGateway();
+  const { provider, model } = await createAiGateway();
   const dataUrl = `data:${file.type || "application/pdf"};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
   const prompt = "Read this entire trading strategy PDF. Preserve every useful rule, definition, example, condition, and instruction in an exhaustive TRANSCRIPT section. Then provide a JSON object with exactly these keys: name, category, description, indicators, entries, exits, confirmations, riskManagement, marketStructure, psychology, timeframes. Each array contains concise strings. Do not invent rules. Return TRANSCRIPT followed by JSON.";
   const { text } = await generateText({
-    model: gateway(CHAT_MODEL),
+    model: provider(model),
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "file", data: dataUrl, mediaType: file.type || "application/pdf" }] as any }],
   });
@@ -99,14 +101,18 @@ export const Route = createFileRoute("/api/documents")({
         const url = new URL(request.url);
         const intakes = url.searchParams.get("intakes") === "1";
         if (intakes) {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           const db = supabaseAdmin as any;
           const { data, error } = await db.from("strategy_intakes").select("*").order("created_at", { ascending: false });
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ intakes: data ?? [] });
         }
         const strategyId = url.searchParams.get("strategyId");
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         let q = supabaseAdmin
           .from("strategy_documents")
           .select("id, strategy_id, kind, title, mime, storage_path, created_at, extracted_text")
@@ -123,7 +129,9 @@ export const Route = createFileRoute("/api/documents")({
           const file = form.get("file");
           if (!(file instanceof File) || !file.name.toLowerCase().endsWith(".pdf")) return new Response("A PDF strategy document is required", { status: 400 });
           if (file.size > 20 * 1024 * 1024) return new Response("Strategy PDFs must be 20 MB or smaller", { status: 413 });
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           const db = supabaseAdmin as any;
           const storagePath = `intakes/${crypto.randomUUID()}.pdf`;
           const upload = await supabaseAdmin.storage.from("strategy-docs").upload(storagePath, await file.arrayBuffer(), { contentType: file.type || "application/pdf", upsert: false });
@@ -145,7 +153,9 @@ export const Route = createFileRoute("/api/documents")({
         const file = form.get("file") as File | null;
         if (!strategyId) return new Response("strategyId required", { status: 400 });
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
 
         let storagePath: string | null = null;
         let mime: string | null = null;
@@ -195,7 +205,9 @@ export const Route = createFileRoute("/api/documents")({
         const body = (await request.json()) as { id: string; action?: string; name?: string; category?: string; description?: string; weight?: number };
         if (body.action === "approve_intake") {
           if (!body.id || !body.name?.trim()) return new Response("Strategy name is required", { status: 400 });
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           const db = supabaseAdmin as any;
           const { data: intake, error: intakeError } = await db.from("strategy_intakes").select("*").eq("id", body.id).eq("status", "pending").maybeSingle();
           if (intakeError) return new Response(intakeError.message, { status: 500 });
@@ -210,7 +222,9 @@ export const Route = createFileRoute("/api/documents")({
         }
         const { id } = body;
         if (!id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { data: doc, error: docErr } = await supabaseAdmin
           .from("strategy_documents")
           .select("id, title, kind, mime, storage_path")
@@ -241,7 +255,9 @@ export const Route = createFileRoute("/api/documents")({
         try { await guardAdmin(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const body = (await request.json()) as { id: string; action?: string };
         if (body.action === "reject_intake") {
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           const db = supabaseAdmin as any;
           const { data: intake, error: intakeError } = await db.from("strategy_intakes").select("storage_path").eq("id", body.id).eq("status", "pending").maybeSingle();
           if (intakeError) return new Response(intakeError.message, { status: 500 });
@@ -252,7 +268,9 @@ export const Route = createFileRoute("/api/documents")({
           return Response.json({ ok: true });
         }
         const { id } = body;
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { data: doc } = await supabaseAdmin
           .from("strategy_documents")
           .select("storage_path")

@@ -747,8 +747,60 @@ function IntegrationVerificationView() {
     setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
-  return <div className="space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Integration verification</h2><p className="mt-1 text-sm text-muted-foreground">Configuration checks only. Values and credentials are never exposed in the dashboard.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Run checks</button></div>{loading ? <div className="glass rounded-xl p-6 text-sm text-muted-foreground">Checking configured services...</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <div key={item.name} className="glass rounded-xl p-4"><p className="text-sm font-semibold">{item.name}</p><p className={`mt-2 text-xs font-medium ${item.configured ? "text-bull" : "text-warn"}`}>{item.configured ? "Configured" : "Needs configuration"}</p>{item.detail && <p className="mt-1 text-xs text-muted-foreground">{item.detail}</p>}</div>)}</div>}</div>;
+  return <div className="space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Integration verification</h2><p className="mt-1 text-sm text-muted-foreground">Configuration checks only. Values and credentials are never exposed in the dashboard.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Run checks</button></div>{loading ? <div className="glass rounded-xl p-6 text-sm text-muted-foreground">Checking configured services...</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <div key={item.name} className="glass rounded-xl p-4"><p className="text-sm font-semibold">{item.name}</p><p className={`mt-2 text-xs font-medium ${item.configured ? "text-bull" : "text-warn"}`}>{item.configured ? "Configured" : "Needs configuration"}</p>{item.detail && <p className="mt-1 text-xs text-muted-foreground">{item.detail}</p>}</div>)}</div>}<GeminiKeyManager /></div>;
 }
+
+function GeminiKeyManager() {
+  const [status, setStatus] = useState<{ hasDbKey: boolean; hasEnvKey: boolean; model: string; source: string } | null>(null);
+  const [key, setKey] = useState("");
+  const [model, setModel] = useState("");
+  const [saving, setSaving] = useState(false);
+  const [message, setMessage] = useState<string | null>(null);
+  const load = useCallback(async () => {
+    const response = await apiFetch("/api/admin-settings?ai=1");
+    if (response.ok) {
+      const json = await response.json();
+      setStatus(json.ai);
+      setModel(json.ai?.model ?? "");
+    }
+  }, []);
+  useEffect(() => { void load(); }, [load]);
+  const save = async (opts: { clear?: boolean } = {}) => {
+    setSaving(true);
+    setMessage(null);
+    const body: Record<string, unknown> = {};
+    if (opts.clear) body.clear = true;
+    else if (key.trim()) body.gemini_api_key = key.trim();
+    if (model.trim()) body.gemini_model = model.trim();
+    const response = await apiFetch("/api/admin-settings?ai=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+    if (response.ok) {
+      const json = await response.json();
+      setStatus(json.ai);
+      setKey("");
+      setMessage(opts.clear ? "Saved key removed. Scanner will fall back to the environment variable if set." : "Gemini key saved. The scanner will use it on the next scan.");
+    } else {
+      setMessage(await response.text() || "Save failed.");
+    }
+    setSaving(false);
+  };
+  return (
+    <div className="glass rounded-xl p-5">
+      <h3 className="text-sm font-bold">Gemini AI configuration</h3>
+      <p className="mt-1 text-xs text-muted-foreground">Paste an <span className="font-semibold">AI Studio</span> Gemini API key (from <a className="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>). If Google returns 403 Forbidden during a scan, the key is usually a Vertex AI key or the <em>Generative Language API</em> is not enabled on that Google Cloud project.</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-[2fr,1fr]">
+        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={status?.hasDbKey ? "Key stored — paste a new one to replace" : "Paste Gemini API key"} className="rounded-md border bg-transparent px-3 py-2 text-sm" />
+        <input type="text" value={model} onChange={(e) => setModel(e.target.value)} placeholder="gemini-2.5-flash" className="rounded-md border bg-transparent px-3 py-2 text-sm" />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center gap-2">
+        <button onClick={() => void save()} disabled={saving || (!key.trim() && !model.trim())} className="rounded-md bg-bull/20 px-3 py-2 text-xs font-semibold text-bull border border-bull/40 disabled:opacity-50">{saving ? "Saving..." : "Save"}</button>
+        {status?.hasDbKey && <button onClick={() => void save({ clear: true })} disabled={saving} className="rounded-md border px-3 py-2 text-xs">Remove saved key</button>}
+        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Source: {status?.source ?? "…"} · Model: {status?.model ?? "…"}</span>
+      </div>
+      {message && <p className="mt-2 text-xs text-muted-foreground">{message}</p>}
+    </div>
+  );
+}
+
 
 function NotificationOperationsView() {
   const [status, setStatus] = useState<{ enabledSubscriptions: number; latestEnabledAt: string | null } | null>(null);

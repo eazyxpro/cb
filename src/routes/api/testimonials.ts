@@ -19,7 +19,9 @@ export const Route = createFileRoute("/api/testimonials")({
         if (auth) {
           try { await requireAdmin(auth); isAdmin = true; } catch { /* public */ }
         }
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         let q = db
           .from("testimonials")
@@ -89,7 +91,9 @@ export const Route = createFileRoute("/api/testimonials")({
           image_urls: images,
           status: "pending",
         };
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data, error } = await db.from("testimonials").insert(row).select("*").single();
         if (error) return new Response(error.message, { status: 500 });
@@ -109,7 +113,9 @@ export const Route = createFileRoute("/api/testimonials")({
         try { auth = await authenticate(request); await requireAdmin(auth); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const body = (await request.json().catch(() => null)) as null | { id?: string; action?: "approve" | "reject" };
         if (!body?.id || !body.action) return new Response("id and action required", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data: current, error: loadError } = await db.from("testimonials").select("*").eq("id", body.id).single();
         if (loadError) return new Response(loadError.message, { status: 500 });
@@ -131,7 +137,9 @@ export const Route = createFileRoute("/api/testimonials")({
         try { const auth = await authenticate(request); await requireAdmin(auth); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { error } = await db.from("testimonials").delete().eq("id", id);
         if (error) return new Response(error.message, { status: 500 });

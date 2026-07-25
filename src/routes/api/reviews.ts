@@ -4,7 +4,9 @@ export const Route = createFileRoute("/api/reviews")({
   server: {
     handlers: {
       GET: async () => {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const admin = supabaseAdmin as any;
         const { data, error } = await admin
@@ -32,7 +34,9 @@ export const Route = createFileRoute("/api/reviews")({
           null;
         const country_code = cf && /^[A-Za-z]{2}$/.test(cf) ? cf.toUpperCase() : null;
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
         const admin = supabaseAdmin as any;
         const { data, error } = await admin

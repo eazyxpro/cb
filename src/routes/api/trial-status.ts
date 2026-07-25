@@ -13,7 +13,9 @@ export const Route = createFileRoute("/api/trial-status")({
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         if (new URL(request.url).searchParams.get("notifications") === "1") {
           const { data, error } = await supabaseAdmin
             .from("push_subscriptions")
@@ -80,7 +82,9 @@ export const Route = createFileRoute("/api/trial-status")({
         if (new URL(request.url).searchParams.get("notifications") !== "1") return new Response("Not found", { status: 404 });
         const body = await request.json().catch(() => null) as { enabled?: boolean; fcmToken?: string } | null;
         if (!body || typeof body.enabled !== "boolean") return new Response("enabled is required", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         if (!body.enabled) {
           const { error } = await supabaseAdmin.from("push_subscriptions").update({ enabled: false, updated_at: new Date().toISOString() }).eq("user_id", userId);
           if (error) return new Response(error.message, { status: 500 });

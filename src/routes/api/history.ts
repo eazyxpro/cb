@@ -14,15 +14,18 @@ export const Route = createFileRoute("/api/history")({
         } catch (e) {
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
 
         const { data: roles } = await supabaseAdmin
           .from("user_roles")
           .select("role")
           .eq("user_id", userId);
         const isAdmin = (roles ?? []).some(
-          (r) => r.role === "admin" || r.role === "super_admin",
+          (r: { role: string }) => r.role === "admin" || r.role === "super_admin",
         );
+
 
         let q = supabaseAdmin
           .from("analyses")
@@ -90,7 +93,9 @@ export const Route = createFileRoute("/api/history")({
             : null;
         }
         if (Object.keys(update).length === 0) return new Response("no fields", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { error } = await supabaseAdmin
           .from("analyses")
           .update(update)
@@ -109,7 +114,9 @@ export const Route = createFileRoute("/api/history")({
         const url = new URL(request.url);
         const id = url.searchParams.get("id");
         const all = url.searchParams.get("all");
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         if (all === "1") {
           const { error } = await supabaseAdmin.from("analyses").delete().eq("user_id", userId);
           if (error) return new Response(error.message, { status: 500 });
