@@ -225,9 +225,9 @@ export const Route = createFileRoute("/api/analyze")({
 
         let raw = "";
         try {
-          const gateway = createAiGateway();
+          const { provider, model } = await createAiGateway();
           const { text } = await generateText({
-            model: gateway(CHAT_MODEL),
+            model: provider(model),
             system: SYSTEM_PROMPT,
             temperature: 0,
             messages: [
@@ -241,12 +241,17 @@ export const Route = createFileRoute("/api/analyze")({
           if (err.statusCode === 429)
             return new Response("Rate limit. Please retry shortly.", { status: 429 });
           if (err.statusCode === 402)
-            return new Response("AI provider billing is not active. Check the Gemini API key billing/quota in Google AI Studio.", {
-              status: 402,
-            });
+            return new Response("AI provider billing is not active. Check the Gemini API key billing/quota in Google AI Studio.", { status: 402 });
+          if (err.statusCode === 403) {
+            return new Response(
+              "Google refused the Gemini API key (403 Forbidden). The most common causes: (1) the key is a Vertex AI key — the scanner needs an AI Studio key from https://aistudio.google.com/apikey; (2) the 'Generative Language API' is not enabled on the Google Cloud project the key belongs to; (3) the key has HTTP-referrer restrictions that block server calls; (4) billing is not linked. Paste a fresh AI Studio key in Admin → Gemini AI Configuration and try again.",
+              { status: 403 },
+            );
+          }
           console.error("analyze error", e);
           return new Response(err.message || "AI error", { status: 500 });
         }
+
 
         const cleaned = raw
           .trim()
