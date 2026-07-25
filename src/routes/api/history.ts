@@ -23,8 +23,9 @@ export const Route = createFileRoute("/api/history")({
           .select("role")
           .eq("user_id", userId);
         const isAdmin = (roles ?? []).some(
-          (r) => r.role === "admin" || r.role === "super_admin",
+          (r: { role: string }) => r.role === "admin" || r.role === "super_admin",
         );
+
 
         let q = supabaseAdmin
           .from("analyses")
