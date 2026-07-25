@@ -81,11 +81,12 @@ function parseStrategyExtraction(value: string): ExtractedStrategy {
 }
 
 async function extractStrategyForReview(file: File): Promise<{ text: string; extraction: ExtractedStrategy }> {
-  const gateway = createAiGateway();
+  const { provider, model } = await createAiGateway();
   const dataUrl = `data:${file.type || "application/pdf"};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
   const prompt = "Read this entire trading strategy PDF. Preserve every useful rule, definition, example, condition, and instruction in an exhaustive TRANSCRIPT section. Then provide a JSON object with exactly these keys: name, category, description, indicators, entries, exits, confirmations, riskManagement, marketStructure, psychology, timeframes. Each array contains concise strings. Do not invent rules. Return TRANSCRIPT followed by JSON.";
   const { text } = await generateText({
-    model: gateway(CHAT_MODEL),
+    model: provider(model),
+
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "file", data: dataUrl, mediaType: file.type || "application/pdf" }] as any }],
   });
