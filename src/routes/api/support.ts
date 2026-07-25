@@ -38,14 +38,16 @@ export const Route = createFileRoute("/api/support")({
         try {
           const content: Array<Record<string, unknown>> = [{ type: "text", text: message }];
           images.forEach((image) => content.push({ type: "image", image }));
+          const { provider, model } = await createAiGateway();
           const { text } = await generateText({
-            model: createAiGateway()(CHAT_MODEL),
+            model: provider(model),
             system: SUPPORT_SYSTEM_PROMPT,
             // The provider's multimodal content type is broader than the SDK's public union.
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             messages: [{ role: "user", content: content as any }],
             maxOutputTokens: 600,
           });
+
           return Response.json({ reply: text.trim() || "I could not prepare a response. Please contact support on Telegram." });
         } catch (error) {
           console.error("[support] AI request failed", error);
