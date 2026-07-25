@@ -113,7 +113,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           return Response.json({ item: data });
         }
 
-        const update: TablesUpdate<"app_settings"> = { updated_at: new Date().toISOString(), updated_by: auth.userId };
+        const update: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: auth.userId };
         if (typeof body.trial_enabled === "boolean") update.trial_enabled = body.trial_enabled;
         if (typeof body.trial_days === "number" && body.trial_days > 0 && body.trial_days <= 90) update.trial_days = Math.floor(body.trial_days);
         if (body.trial_scan_limit_daily === null || (typeof body.trial_scan_limit_daily === "number" && body.trial_scan_limit_daily > 0)) {
