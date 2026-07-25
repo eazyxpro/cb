@@ -40,13 +40,14 @@ export const Route = createFileRoute("/api/admin-billing")({
         const now = Date.now();
         const rows = (payments ?? []) as PaymentRow[];
         const successfulPayments = rows.filter((payment) => payment.status === "success");
-        const activeProfiles = (profiles ?? []).filter((profile) =>
+        const activeProfiles = ((profiles ?? []) as Array<{ plan_code: string | null; subscription_status: string | null; subscription_expires_at: string | null }>).filter((profile) =>
           (profile.subscription_status === "active" || profile.subscription_status === "cancel_at_period_end") &&
           !!profile.subscription_expires_at &&
           new Date(profile.subscription_expires_at).getTime() > now,
         );
         const proSubscribers = activeProfiles.filter((profile) => profile.plan_code === "pro").length;
         const eliteSubscribers = activeProfiles.filter((profile) => profile.plan_code === "elite").length;
+
 
         return Response.json({
           summary: {
