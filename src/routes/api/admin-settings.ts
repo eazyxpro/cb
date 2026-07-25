@@ -32,7 +32,9 @@ export const Route = createFileRoute("/api/admin-settings")({
         } catch (e) {
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const query = new URL(request.url).searchParams;
         if (query.get("push") === "1") {
           const { count: enabled, error: enabledError } = await supabaseAdmin.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("enabled", true);
@@ -75,7 +77,9 @@ export const Route = createFileRoute("/api/admin-settings")({
         if (new URL(request.url).searchParams.get("news") !== "1") return new Response("Not found", { status: 404 });
         const payload = validNewsBody(await request.json().catch(() => null));
         if (payload instanceof Response) return payload;
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { data, error } = await supabaseAdmin.from("market_news").insert({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, created_by: auth.userId }).select().single();
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ item: data }, { status: 201 });
@@ -101,7 +105,9 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (!body.id) return new Response("id required", { status: 400 });
           const payload = validNewsBody(body);
           if (payload instanceof Response) return payload;
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           const { data, error } = await supabaseAdmin.from("market_news").update({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, updated_at: new Date().toISOString() }).eq("id", body.id).select().single();
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ item: data });
@@ -117,7 +123,9 @@ export const Route = createFileRoute("/api/admin-settings")({
           update.trial_scan_limit_total = body.trial_scan_limit_total;
         }
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { data, error } = await supabaseAdmin.from("app_settings").update(update).eq("id", "default").select("*").maybeSingle();
         if (error) return new Response(error.message, { status: 500 });
 
@@ -137,7 +145,9 @@ export const Route = createFileRoute("/api/admin-settings")({
         if (new URL(request.url).searchParams.get("news") !== "1") return new Response("Not found", { status: 404 });
         const { id } = await request.json().catch(() => ({})) as { id?: string };
         if (!id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { error } = await supabaseAdmin.from("market_news").delete().eq("id", id);
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ ok: true });

@@ -5,7 +5,9 @@
 
 export async function activateSubscriptionFromReference(reference: string): Promise<{ ok: boolean; message: string }> {
   const { verifyTransaction, PLAN_PRICES_USD } = await import("@/lib/paystack.server");
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
 
   const verified = await verifyTransaction(reference);
   if (!verified.status || !verified.data || verified.data.status !== "success") {
