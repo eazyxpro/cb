@@ -56,6 +56,11 @@ export const Route = createFileRoute("/api/admin-settings")({
             ],
           });
         }
+        if (query.get("ai") === "1") {
+          const { getAiConfigStatus } = await import("@/lib/ai-gateway.server");
+          return Response.json({ ai: await getAiConfigStatus() });
+        }
+
         if (query.get("news") === "1") {
           const { data, error } = await supabaseAdmin.from("market_news").select("*").order("scheduled_for", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(200);
           if (error) return new Response(error.message, { status: 500 });
