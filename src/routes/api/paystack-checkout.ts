@@ -26,7 +26,9 @@ export const Route = createFileRoute("/api/paystack-checkout")({
         // only ever sends which plan, never an amount.
         void PLAN_PRICES_USD[plan];
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { data: profile } = await supabaseAdmin.from("profiles").select("email").eq("id", userId).maybeSingle();
         const email = profile?.email;
         if (!email) return new Response("No email on file for this account", { status: 400 });
