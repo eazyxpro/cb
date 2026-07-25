@@ -15,7 +15,7 @@ async function extractTextFromFile(
   mime: string,
   filename: string,
 ): Promise<string> {
-  const gateway = createAiGateway();
+  const { provider, model } = await createAiGateway();
   const b64 = Buffer.from(fileBuffer).toString("base64");
   const dataUrl = `data:${mime};base64,${b64}`;
 
@@ -41,12 +41,13 @@ async function extractTextFromFile(
   }
 
   const { text } = await generateText({
-    model: gateway(CHAT_MODEL),
+    model: provider(model),
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     messages: [{ role: "user", content: contentParts as any }],
   });
   return text;
 }
+
 
 type ExtractedStrategy = {
   name: string;
