@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { generateText } from "ai";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
 async function guardAdmin(request: Request) {

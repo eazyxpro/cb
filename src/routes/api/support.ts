@@ -1,5 +1,4 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { generateText } from "ai";
 import { runAi } from "@/lib/ai-providers.server";
 import { authenticate } from "@/lib/server-auth.server";
 
