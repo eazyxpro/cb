@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const Route = createFileRoute("/legal/disclaimer")({
-  head: () => ({ meta: [{ title: "Risk & AI Disclaimer — Rich Forever Global Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Risk & AI Disclaimer — EazyXPro" }] }),
   component: DisclaimerPage,
 });
 
@@ -11,7 +11,7 @@ function DisclaimerPage() {
     <LegalLayout title="Risk & AI Disclaimer" updated="19 July 2026">
       <h2>Not Financial Advice</h2>
       <p>
-        Rich Forever Global Chart Scanner ("the Service") provides <strong>educational, informational chart
+        EazyXPro ("the Service") provides <strong>educational, informational chart
         analysis only</strong>. Nothing produced by the Service — including verdicts, confidence
         scores, trade grades, entry/exit suggestions, or any other output — constitutes financial,
         investment, trading, or legal advice. We are not a registered investment advisor, broker,
@@ -54,7 +54,7 @@ function DisclaimerPage() {
 
       <h2>Your Responsibility</h2>
       <p>
-        You acknowledge that all trading decisions are made independently and at your own risk. RFG,
+        You acknowledge that all trading decisions are made independently and at your own risk. EazyXPro,
         its owners, and its affiliates accept no liability for any trading losses, missed
         opportunities, or other damages arising from your use of, or reliance on, the Service.
       </p>

@@ -6,7 +6,7 @@ import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/subscribe")({
   head: () => ({
-    meta: [{ title: "Upgrade — Rich Forever Global Chart Scanner" }],
+    meta: [{ title: "Upgrade — EazyXPro" }],
   }),
   component: () => (
     <AuthGate>
@@ -140,7 +140,7 @@ function SubscribePage() {
           className="mt-0.5 h-4 w-4 shrink-0 accent-primary"
         />
         <span>
-          I understand that used purchased scan credits or tokens are not refundable. Unused purchased credits or tokens may be considered for a refund under the RFG refund policy. I agree to the <Link to="/legal/terms" className="font-medium text-primary underline underline-offset-2">Terms of Service</Link>.
+          I understand that used purchased scan credits or tokens are not refundable. Unused purchased credits or tokens may be considered for a refund under the EazyXPro refund policy. I agree to the <Link to="/legal/terms" className="font-medium text-primary underline underline-offset-2">Terms of Service</Link>.
         </span>
       </label>
 

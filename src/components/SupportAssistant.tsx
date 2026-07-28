@@ -60,7 +60,7 @@ export function SupportAssistant() {
           <MessageCircle className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
           <div>
             <h2 className="font-semibold">Support</h2>
-            <p className="mt-1 text-sm text-muted-foreground">Ask AI support about using RFG, your account, billing, or troubleshooting. Strategy details stay private.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Ask AI support about using EazyXPro, your account, billing, or troubleshooting. Strategy details stay private.</p>
           </div>
         </div>
         <button type="button" onClick={() => setOpen((current) => !current)} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">
@@ -77,7 +77,7 @@ export function SupportAssistant() {
           <form onSubmit={send} className="mt-4 flex items-end gap-2">
             <button type="button" onClick={() => inputRef.current?.click()} disabled={images.length >= 3 || sending} className="grid h-10 w-10 shrink-0 place-items-center rounded-md border text-muted-foreground hover:text-primary disabled:opacity-50" aria-label="Attach screenshots" title="Attach screenshots"><ImagePlus className="h-4 w-4" /></button>
             <input ref={inputRef} type="file" accept="image/png,image/jpeg,image/webp" multiple className="hidden" onChange={(event) => { void chooseImages(event.target.files); event.currentTarget.value = ""; }} />
-            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} required rows={2} placeholder="Ask about using RFG..." className="min-h-10 flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm" />
+            <textarea value={message} onChange={(event) => setMessage(event.target.value)} maxLength={2000} required rows={2} placeholder="Ask about using EazyXPro..." className="min-h-10 flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm" />
             <button disabled={sending || !message.trim()} className="grid h-10 w-10 shrink-0 place-items-center rounded-md bg-primary text-primary-foreground disabled:opacity-50" aria-label="Send support question" title="Send"><Send className="h-4 w-4" /></button>
           </form>
           {error && <p className="mt-3 text-xs text-destructive">{error}</p>}

@@ -7,7 +7,7 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Sign in — Rich Forever Global Chart Scanner" },
+      { title: "Sign in — EazyXPro" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -113,7 +113,7 @@ function AuthPage() {
     <main className="mx-auto flex min-h-[80vh] max-w-md items-center px-6 py-12">
       <div className="w-full">
         <Link to="/" className="mb-8 flex items-center justify-center font-display text-xl font-black">
-          <span className="text-primary">Rich Forever Global</span><span className="ml-2">Chart Scanner</span>
+          <span className="text-primary">EazyXPro</span><span className="ml-2">Chart Scanner</span>
         </Link>
 
         <div className="glass rounded-2xl p-6">
