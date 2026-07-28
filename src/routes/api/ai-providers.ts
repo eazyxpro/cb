@@ -1,0 +1,139 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { authenticate, requireAdmin } from "@/lib/server-auth.server";
+import {
+  DEFAULT_AI_CONFIG,
+  PROVIDER_CATALOG,
+  loadAiConfig,
+  saveAiConfig,
+  testProvider,
+  type AiConfig,
+  type ProviderId,
+} from "@/lib/ai-providers.server";
+
+async function guardAdmin(request: Request) {
+  const auth = await authenticate(request);
+  await requireAdmin(auth);
+  return auth;
+}
+
+/** Never send stored keys back to the browser — only whether one exists. */
+function redact(config: AiConfig) {
+  const providers: Record<string, unknown> = {};
+  for (const [id, settings] of Object.entries(config.providers ?? {})) {
+    providers[id] = {
+      enabled: settings?.enabled ?? false,
+      model: settings?.model ?? "",
+      baseURL: settings?.baseURL ?? "",
+      hasKey: Boolean(settings?.apiKey),
+    };
+  }
+  return { ...config, providers };
+}
+
+export const Route = createFileRoute("/api/ai-providers")({
+  server: {
+    handlers: {
+      GET: async ({ request }) => {
+        try {
+          await guardAdmin(request);
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+        const config = await loadAiConfig();
+        const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = raw as any;
+        const { data: logs } = await supabaseAdmin
+          .from("ai_logs")
+          .select("id, created_at, provider, model, success, failure_reason, response_ms, input_tokens, output_tokens, estimated_cost, purpose")
+          .order("created_at", { ascending: false })
+          .limit(40);
+        return Response.json({
+          config: redact(config),
+          catalog: PROVIDER_CATALOG.map(({ id, label, defaultModel, docs, requiresBaseUrl, baseURL }) => ({
+            id,
+            label,
+            defaultModel,
+            docs,
+            requiresBaseUrl: Boolean(requiresBaseUrl),
+            baseURL,
+          })),
+          logs: logs ?? [],
+        });
+      },
+      POST: async ({ request }) => {
+        try {
+          await guardAdmin(request);
+        } catch (e) {
+          return e instanceof Response ? e : new Response("err", { status: 500 });
+        }
+        const body = (await request.json().catch(() => null)) as
+          | { action?: string; provider?: ProviderId; apiKey?: string; model?: string; baseURL?: string; config?: AiConfig }
+          | null;
+        if (!body?.action) return new Response("action required", { status: 400 });
+
+        if (body.action === "test" && body.provider) {
+          const result = await testProvider(body.provider, {
+            apiKey: body.apiKey || undefined,
+            model: body.model || undefined,
+            baseURL: body.baseURL || undefined,
+          });
+          return Response.json(result);
+        }
+
+        const current = await loadAiConfig();
+
+        if (body.action === "save-provider" && body.provider) {
+          const existing = current.providers?.[body.provider] ?? {};
+          current.providers = {
+            ...current.providers,
+            [body.provider]: {
+              ...existing,
+              enabled: true,
+              // An empty apiKey means "keep the stored one".
+              apiKey: body.apiKey ? body.apiKey.trim() : existing.apiKey,
+              model: body.model?.trim() || existing.model,
+              baseURL: body.baseURL?.trim() ?? existing.baseURL,
+            },
+          };
+          await saveAiConfig(current);
+          return Response.json({ ok: true, config: redact(current) });
+        }
+
+        if (body.action === "toggle-provider" && body.provider) {
+          const existing = current.providers?.[body.provider] ?? {};
+          current.providers = {
+            ...current.providers,
+            [body.provider]: { ...existing, enabled: !existing.enabled },
+          };
+          await saveAiConfig(current);
+          return Response.json({ ok: true, config: redact(current) });
+        }
+
+        if (body.action === "remove-key" && body.provider) {
+          const existing = current.providers?.[body.provider] ?? {};
+          current.providers = {
+            ...current.providers,
+            [body.provider]: { ...existing, apiKey: "", enabled: false },
+          };
+          await saveAiConfig(current);
+          return Response.json({ ok: true, config: redact(current) });
+        }
+
+        if (body.action === "save-routing" && body.config) {
+          const next: AiConfig = {
+            ...current,
+            primary: body.config.primary ?? DEFAULT_AI_CONFIG.primary,
+            fallback: body.config.fallback ?? "",
+            emergency: body.config.emergency ?? "",
+            retries: Math.max(0, Math.min(3, Number(body.config.retries ?? 1))),
+          };
+          await saveAiConfig(next);
+          return Response.json({ ok: true, config: redact(next) });
+        }
+
+        return new Response("unknown action", { status: 400 });
+      },
+    },
+  },
+});
