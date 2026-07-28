@@ -54,9 +54,7 @@ export async function authenticate(request: Request): Promise<AuthedRequest> {
 }
 
 export async function requireAdmin(auth: AuthedRequest): Promise<void> {
-  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("user_roles")
     .select("role")
@@ -67,9 +65,7 @@ export async function requireAdmin(auth: AuthedRequest): Promise<void> {
 }
 
 export async function requireApproved(auth: AuthedRequest): Promise<void> {
-  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
     .from("profiles")
     .select("status")

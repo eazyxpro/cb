@@ -13,9 +13,7 @@ export const Route = createFileRoute("/api/cancel-subscription")({
           return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
         }
 
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: profile, error: profileError } = await supabaseAdmin
           .from("profiles")
           .select("subscription_status, subscription_expires_at")

@@ -1,6 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
+
+function isMissingSchema(error: unknown) {
+  const value = error as { code?: string; message?: string } | null;
+  const message = value?.message ?? "";
+  return value?.code === "42703" || value?.code === "42P01" || value?.code === "PGRST205" || message.includes("schema cache") || message.includes("does not exist");
+}
+
 type PaymentRow = {
   id: string;
   email: string;
@@ -24,9 +31,7 @@ export const Route = createFileRoute("/api/admin-billing")({
           return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
         }
 
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as any;
         const [{ data: payments, error: paymentsError }, { data: profiles, error: profilesError }] = await Promise.all([
           db
@@ -37,19 +42,19 @@ export const Route = createFileRoute("/api/admin-billing")({
           db.from("profiles").select("plan_code, subscription_status, subscription_expires_at"),
         ]);
 
-        if (paymentsError || profilesError) return new Response((paymentsError ?? profilesError)?.message ?? "Unable to load billing analytics", { status: 500 });
+        if (paymentsError && !isMissingSchema(paymentsError)) return new Response(paymentsError.message ?? "Unable to load payments", { status: 500 });
+        if (profilesError && !isMissingSchema(profilesError)) return new Response(profilesError.message ?? "Unable to load billing analytics", { status: 500 });
 
         const now = Date.now();
-        const rows = (payments ?? []) as PaymentRow[];
+        const rows = (isMissingSchema(paymentsError) ? [] : payments ?? []) as PaymentRow[];
         const successfulPayments = rows.filter((payment) => payment.status === "success");
-        const activeProfiles = ((profiles ?? []) as Array<{ plan_code: string | null; subscription_status: string | null; subscription_expires_at: string | null }>).filter((profile) =>
+        const activeProfiles = (isMissingSchema(profilesError) ? [] : profiles ?? []).filter((profile) =>
           (profile.subscription_status === "active" || profile.subscription_status === "cancel_at_period_end") &&
           !!profile.subscription_expires_at &&
           new Date(profile.subscription_expires_at).getTime() > now,
         );
         const proSubscribers = activeProfiles.filter((profile) => profile.plan_code === "pro").length;
         const eliteSubscribers = activeProfiles.filter((profile) => profile.plan_code === "elite").length;
-
 
         return Response.json({
           summary: {
@@ -60,7 +65,7 @@ export const Route = createFileRoute("/api/admin-billing")({
             cancelledAtPeriodEnd: activeProfiles.filter((profile) => profile.subscription_status === "cancel_at_period_end").length,
             proSubscribers,
             eliteSubscribers,
-            monthlyRecurringRevenueUsd: proSubscribers * 14.99 + eliteSubscribers * 99,
+            monthlyRecurringRevenueUsd: proSubscribers * 45 + eliteSubscribers * 199,
           },
           payments: rows,
         });

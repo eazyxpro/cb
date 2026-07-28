@@ -100,25 +100,109 @@ export type Database = {
       }
       app_settings: {
         Row: {
-          gemini_api_key: string | null
-          gemini_model: string | null
           id: string
+          maintenance_mode: boolean
+          publish_mode: boolean
+          maintenance_access_mode: string
+          trial_enabled: boolean
+          trial_days: number
+          trial_scan_limit_daily: number | null
+          trial_scan_limit_total: number | null
+          trial_picture_limit_daily: number | null
+          reentry_access_trial: boolean
+          reentry_access_pro: boolean
+          reentry_access_elite: boolean
+          reentry_access_admin: boolean
+          mentor_note_access_trial: boolean
+          mentor_note_access_pro: boolean
+          mentor_note_access_elite: boolean
+          mentor_note_access_admin: boolean
           updated_at: string
           updated_by: string | null
         }
         Insert: {
-          gemini_api_key?: string | null
-          gemini_model?: string | null
           id?: string
+          maintenance_mode?: boolean
+          publish_mode?: boolean
+          maintenance_access_mode?: string
+          trial_enabled?: boolean
+          trial_days?: number
+          trial_scan_limit_daily?: number | null
+          trial_scan_limit_total?: number | null
+          trial_picture_limit_daily?: number | null
+          reentry_access_trial?: boolean
+          reentry_access_pro?: boolean
+          reentry_access_elite?: boolean
+          reentry_access_admin?: boolean
+          mentor_note_access_trial?: boolean
+          mentor_note_access_pro?: boolean
+          mentor_note_access_elite?: boolean
+          mentor_note_access_admin?: boolean
           updated_at?: string
           updated_by?: string | null
         }
         Update: {
-          gemini_api_key?: string | null
-          gemini_model?: string | null
           id?: string
+          maintenance_mode?: boolean
+          publish_mode?: boolean
+          maintenance_access_mode?: string
+          trial_enabled?: boolean
+          trial_days?: number
+          trial_scan_limit_daily?: number | null
+          trial_scan_limit_total?: number | null
+          trial_picture_limit_daily?: number | null
+          reentry_access_trial?: boolean
+          reentry_access_pro?: boolean
+          reentry_access_elite?: boolean
+          reentry_access_admin?: boolean
+          mentor_note_access_trial?: boolean
+          mentor_note_access_pro?: boolean
+          mentor_note_access_elite?: boolean
+          mentor_note_access_admin?: boolean
           updated_at?: string
           updated_by?: string | null
+        }
+        Relationships: []
+      }
+      market_news: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          id: string
+          impact: string
+          kind: string
+          published: boolean
+          scheduled_for: string | null
+          source_url: string | null
+          summary: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          impact: string
+          kind: string
+          published?: boolean
+          scheduled_for?: string | null
+          source_url?: string | null
+          summary: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          impact?: string
+          kind?: string
+          published?: boolean
+          scheduled_for?: string | null
+          source_url?: string | null
+          summary?: string
+          title?: string
+          updated_at?: string
         }
         Relationships: []
       }
@@ -176,6 +260,39 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+        }
+        Relationships: []
+      }
+      push_subscriptions: {
+        Row: {
+          created_at: string
+          enabled: boolean
+          fcm_token: string
+          id: string
+          last_seen_at: string
+          platform: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          enabled?: boolean
+          fcm_token: string
+          id?: string
+          last_seen_at?: string
+          platform?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          enabled?: boolean
+          fcm_token?: string
+          id?: string
+          last_seen_at?: string
+          platform?: string
+          updated_at?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -273,6 +390,63 @@ export type Database = {
           created_at?: string
           id?: string
           role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+      user_activity: {
+        Row: {
+          action: string
+          actor_user_id: string | null
+          created_at: string
+          id: string
+          metadata: Json
+          target_user_id: string | null
+        }
+        Insert: {
+          action: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          target_user_id?: string | null
+        }
+        Update: {
+          action?: string
+          actor_user_id?: string | null
+          created_at?: string
+          id?: string
+          metadata?: Json
+          target_user_id?: string | null
+        }
+        Relationships: []
+      }
+      user_device_signals: {
+        Row: {
+          fingerprint_hash: string
+          first_seen_at: string
+          id: string
+          ip_address: string | null
+          last_seen_at: string
+          user_agent: string | null
+          user_id: string
+        }
+        Insert: {
+          fingerprint_hash: string
+          first_seen_at?: string
+          id?: string
+          ip_address?: string | null
+          last_seen_at?: string
+          user_agent?: string | null
+          user_id: string
+        }
+        Update: {
+          fingerprint_hash?: string
+          first_seen_at?: string
+          id?: string
+          ip_address?: string | null
+          last_seen_at?: string
+          user_agent?: string | null
           user_id?: string
         }
         Relationships: []

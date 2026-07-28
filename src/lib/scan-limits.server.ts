@@ -68,9 +68,7 @@ export async function checkAndConsumeScanAllowance(
   userId: string,
   _opts: { reserve: boolean } = { reserve: false },
 ): Promise<ScanAllowance> {
-  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   // 1. Admins and super admins are never limited.
   const { data: roles } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId);
@@ -80,9 +78,7 @@ export async function checkAndConsumeScanAllowance(
   }
 
   // 2. Load the profile for plan + manual unlimited-scans flag + trial window.
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const admin = supabaseAdmin as any;
-  const { data: profile } = await admin
+  const { data: profile } = await supabaseAdmin
     .from("profiles")
     .select("plan_code, subscription_status, subscription_expires_at, has_unlimited_scans, trial_started_at, trial_ends_at")
     .eq("id", userId)
@@ -105,12 +101,11 @@ export async function checkAndConsumeScanAllowance(
   }
 
   // 3. Anyone else is on the free trial. Load admin-configurable settings.
-  const { data: settings } = await admin
+  const { data: settings } = await supabaseAdmin
     .from("app_settings")
-    .select("trial_enabled, trial_days, trial_scan_limit_daily, trial_scan_limit_total")
+    .select("trial_enabled, trial_days, trial_scan_limit_daily, trial_scan_limit_total, trial_picture_limit_daily")
     .eq("id", "default")
     .maybeSingle();
-
 
   if (settings && settings.trial_enabled === false) {
     return { allowed: false, limit: 0, used: 0, planCode: "free_trial", reason: "TRIAL_DISABLED", bonusEntitlementId: null };
@@ -170,9 +165,7 @@ export async function checkAndConsumeScanAllowance(
  *  (never for a cached/reused result), when checkAndConsumeScanAllowance
  *  returned a non-null bonusEntitlementId. */
 export async function commitBonusScanUsage(bonusEntitlementId: string): Promise<void> {
-  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: pack } = await supabaseAdmin.from("scan_entitlements").select("scans_used").eq("id", bonusEntitlementId).maybeSingle();
   const nextUsed = ((pack?.scans_used as number | undefined) ?? 0) + 1;
   await supabaseAdmin.from("scan_entitlements").update({ scans_used: nextUsed }).eq("id", bonusEntitlementId);
@@ -184,9 +177,7 @@ export async function commitBonusScanUsage(bonusEntitlementId: string): Promise<
  *  silently block a legitimate user" abuse-prevention rule. */
 export async function recordDeviceSignal(userId: string, fingerprintHash: string, ip: string | null, userAgent: string | null): Promise<void> {
   if (!fingerprintHash) return;
-  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   await supabaseAdmin
     .from("user_device_signals")

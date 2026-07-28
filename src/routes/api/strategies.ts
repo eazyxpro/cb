@@ -15,9 +15,7 @@ export const Route = createFileRoute("/api/strategies")({
         } catch (e) {
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data, error } = await supabaseAdmin
           .from("strategies")
           .select("*")
@@ -39,9 +37,7 @@ export const Route = createFileRoute("/api/strategies")({
           weight?: number;
         };
         if (!body.name?.trim()) return new Response("Name required", { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const w = Math.max(1, Math.min(10, Number(body.weight ?? 1) || 1));
         const { data, error } = await supabaseAdmin
           .from("strategies")
@@ -73,9 +69,7 @@ export const Route = createFileRoute("/api/strategies")({
           weight?: number;
         };
         if (!body.id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const patch: {
           enabled?: boolean;
           name?: string;
@@ -109,9 +103,7 @@ export const Route = createFileRoute("/api/strategies")({
         }
         const { id } = (await request.json()) as { id: string };
         if (!id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { error } = await supabaseAdmin.from("strategies").delete().eq("id", id);
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ ok: true });

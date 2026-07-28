@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const Route = createFileRoute("/legal/disclaimer")({
-  head: () => ({ meta: [{ title: "Risk & AI Disclaimer — RFG AI Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Risk & AI Disclaimer — Rich Forever Global Chart Scanner" }] }),
   component: DisclaimerPage,
 });
 
@@ -11,7 +11,7 @@ function DisclaimerPage() {
     <LegalLayout title="Risk & AI Disclaimer" updated="19 July 2026">
       <h2>Not Financial Advice</h2>
       <p>
-        RFG AI Chart Scanner ("the Service") provides <strong>educational, informational chart
+        Rich Forever Global Chart Scanner ("the Service") provides <strong>educational, informational chart
         analysis only</strong>. Nothing produced by the Service — including verdicts, confidence
         scores, trade grades, entry/exit suggestions, or any other output — constitutes financial,
         investment, trading, or legal advice. We are not a registered investment advisor, broker,

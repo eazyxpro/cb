@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/forgot-password")({
   head: () => ({
     meta: [
-      { title: "Reset password — RFG AI Chart Scanner" },
+      { title: "Reset password — Rich Forever Global Chart Scanner" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -38,20 +38,10 @@ function ForgotPasswordPage() {
       <div className="w-full">
         <Link
           to="/"
-          className="mb-8 flex items-center justify-center gap-2 font-display text-xl font-bold"
+          className="mb-8 flex items-center justify-center font-display text-xl font-black"
         >
-          <span className="relative grid h-11 w-11 place-items-center">
-            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
-            <img
-              src="/frg-logo.png"
-              alt="RFG AI Chart Scanner"
-              className="relative h-11 w-11 object-contain"
-              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8))" }}
-            />
-          </span>
-          <span>
-            RFG <span className="text-primary">AI</span>
-          </span>
+          <span className="text-primary">Rich Forever Global</span>
+          <span className="ml-2">Chart Scanner</span>
         </Link>
 
         <div className="glass rounded-2xl p-6">

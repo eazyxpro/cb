@@ -10,9 +10,6 @@ import {
   Brain,
   History,
   NotebookPen,
-  Newspaper,
-  KeyRound,
-  Bell,
   BarChart3,
   Settings as SettingsIcon,
   Info,
@@ -33,7 +30,7 @@ import { authHeaders } from "@/components/AuthGate";
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
   head: () => ({
     meta: [
-      { title: "RFG Control — RFG AI Chart Scanner" },
+      { title: "RFG Control — Rich Forever Global Chart Scanner" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -127,6 +124,21 @@ interface TelegramSignal {
   published_at: string;
 }
 
+interface Broker {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  description: string;
+  feature_1: string | null;
+  feature_2: string | null;
+  feature_3: string | null;
+  referral_url: string;
+  referral_code: string | null;
+  enabled: boolean;
+  sort_order: number;
+  created_at: string;
+}
+
 interface MarketNewsItem {
   id: string;
   title: string;
@@ -194,13 +206,14 @@ type Section =
   | "signals"
   | "telegram"
   | "journal"
-  | "news"
   | "api"
-  | "notifications"
+  | "brokers"
   | "analytics"
   | "settings"
   | "about"
   | "terms";
+
+function confirmContinue() { return window.confirm("Are you sure you want to continue?"); }
 
 const NAV: Array<{ id: Section; label: string; icon: React.ComponentType<{ className?: string }>; group: string }> = [
   { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
@@ -216,9 +229,8 @@ const NAV: Array<{ id: Section; label: string; icon: React.ComponentType<{ class
   { id: "signals", label: "Signal History", icon: Radio, group: "Telegram" },
   { id: "telegram", label: "Telegram Integration", icon: Send, group: "Telegram" },
   { id: "journal", label: "Trading Journal", icon: NotebookPen, group: "Data" },
-  { id: "news", label: "News Management", icon: Newspaper, group: "Platform" },
-  { id: "api", label: "API Management", icon: KeyRound, group: "Platform" },
-  { id: "notifications", label: "Notifications", icon: Bell, group: "Platform" },
+  { id: "api", label: "API Integration", icon: SettingsIcon, group: "Platform" },
+  { id: "brokers", label: "Recommended Brokers", icon: Trophy, group: "Platform" },
   { id: "analytics", label: "Analytics", icon: BarChart3, group: "Platform" },
   { id: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
   { id: "about", label: "About", icon: Info, group: "System" },
@@ -243,6 +255,8 @@ function AdminPage() {
   const [signalStats, setSignalStats] = useState({ total: 0, winRate: 0, avgConfidence: 0, tp1: 0, tp2: 0, fullTargets: 0, stopLosses: 0 });
   const [telegramStatus, setTelegramStatus] = useState<{ configured: boolean; missing: string[] } | null>(null);
   const [billingAnalytics, setBillingAnalytics] = useState<BillingAnalytics | null>(null);
+  const [brokers, setBrokers] = useState<Broker[]>([]);
+  const [builtinStrategyCount, setBuiltinStrategyCount] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [userQuery, setUserQuery] = useState("");
 
@@ -299,6 +313,20 @@ function AdminPage() {
     const res = await apiFetch("/api/admin-billing");
     if (res.ok) setBillingAnalytics(await res.json());
   }, []);
+  const loadBuiltinStrategies = useCallback(async () => {
+    const res = await apiFetch("/api/strategy-library");
+    if (res.ok) {
+      const data = await res.json();
+      setBuiltinStrategyCount((data.builtin ?? []).length);
+    }
+  }, []);
+  const loadBrokers = useCallback(async () => {
+    const res = await apiFetch("/api/admin-settings?brokers-admin=1");
+    if (res.ok) {
+      const data = await res.json();
+      setBrokers(data.brokers ?? []);
+    }
+  }, []);
 
   useEffect(() => {
     if (!allowed) return;
@@ -309,9 +337,12 @@ function AdminPage() {
     loadTestimonials();
     loadSignals();
     loadBillingAnalytics();
-  }, [allowed, loadStrategies, loadHistory, loadUsers, loadTelegramStatus, loadTestimonials, loadSignals, loadBillingAnalytics]);
+    loadBuiltinStrategies();
+    loadBrokers();
+  }, [allowed, loadStrategies, loadHistory, loadUsers, loadTelegramStatus, loadTestimonials, loadSignals, loadBillingAnalytics, loadBuiltinStrategies, loadBrokers]);
 
   const decideTestimonial = useCallback(async (id: string, action: "approve" | "reject") => {
+    if (!confirmContinue()) return;
     const res = await apiFetch("/api/testimonials", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, action }) });
     if (!res.ok) alert(await res.text());
     await loadTestimonials();
@@ -319,6 +350,7 @@ function AdminPage() {
   }, [loadTestimonials, loadTelegramStatus]);
 
   const sendSignal = useCallback(async (analysisId: string) => {
+    if (!confirmContinue()) return;
     const res = await apiFetch("/api/signals", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ analysisId }) });
     if (!res.ok) alert(await res.text());
     await loadSignals();
@@ -326,14 +358,16 @@ function AdminPage() {
   }, [loadSignals, loadTelegramStatus]);
 
   const updateSignalStatus = useCallback(async (id: string, status: string) => {
+    if (!confirmContinue()) return;
     const res = await apiFetch("/api/signals", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id, status }) });
     if (!res.ok) alert(await res.text());
     await loadSignals();
   }, [loadSignals]);
 
-  const updateUser = useCallback(async (id: string, patch: { status?: AdminUser["status"]; roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean; giftScans?: number; convertToPlan?: "pro" | "elite" }) => {
+  const updateUser = useCallback(async (id: string, patch: { status?: AdminUser["status"]; roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean; giftScans?: number; reduceScans?: number; convertToPlan?: "free_trial" | "pro" | "elite"; deleteUser?: boolean }) => {
+    if (!confirmContinue()) return;
     const res = await apiFetch("/api/admin-users", {
-      method: "PATCH",
+      method: patch.deleteUser ? "DELETE" : "PATCH",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ id, ...patch }),
     });
@@ -348,13 +382,13 @@ function AdminPage() {
     pending: users.filter((u) => u.status === "pending").length,
     active: users.filter((u) => u.status === "approved").length,
     suspended: users.filter((u) => u.status === "suspended").length,
-    strategies: strategies.length,
-    enabledStrategies: strategies.filter((s) => s.enabled).length,
+    strategies: strategies.length + builtinStrategyCount,
+    enabledStrategies: strategies.filter((s) => s.enabled).length + builtinStrategyCount,
     scans: analyses.length,
     trialUsers: users.filter((u) => (u.plan_code ?? "free_trial") === "free_trial").length,
     proSubscribers: users.filter((u) => u.plan_code === "pro" && u.subscription_status === "active").length,
     eliteSubscribers: users.filter((u) => u.plan_code === "elite" && u.subscription_status === "active").length,
-  }), [users, strategies, analyses]);
+  }), [users, strategies, analyses, builtinStrategyCount]);
 
   if (!checked) return <div className="p-20 text-center text-sm text-muted-foreground">Verifying access…</div>;
   if (!allowed) return null;
@@ -480,7 +514,7 @@ function AdminPage() {
             </button>
             <div>
               <h1 className="text-lg font-bold">{NAV.find((n) => n.id === section)?.label ?? "Dashboard"}</h1>
-              <p className="text-xs text-muted-foreground">RFG AI Chart Scanner admin console</p>
+              <p className="text-xs text-muted-foreground">Rich Forever Global Chart Scanner admin console</p>
             </div>
           </div>
           <div className="rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] text-primary">Super Admin</div>
@@ -541,20 +575,19 @@ function AdminPage() {
           {section === "telegram" && <TelegramSettings status={telegramStatus} />}
 
           {section === "scanner" && <LiveScannerView analyses={analyses} onRefresh={loadHistory} onOpenScanner={() => navigate({ to: "/" })} />}
-          {section === "knowledge" && <KnowledgeMapView strategies={strategies} docsByStrategy={docsByStrategy} loadDocs={loadDocs} />}
+          {section === "knowledge" && <KnowledgeMapView strategies={strategies} builtinCount={builtinStrategyCount} docsByStrategy={docsByStrategy} loadDocs={loadDocs} onOpenStrategies={() => setSection("strategies")} />}
           {section === "journal" && <JournalRollupView analyses={analyses} />}
-          {section === "news" && <NewsManagementView />}
           {section === "api" && <IntegrationVerificationView />}
-          {section === "notifications" && <NotificationOperationsView />}
+          {section === "brokers" && <BrokerManagementView brokers={brokers} onChange={loadBrokers} />}
           {section === "analytics" && (
             <BillingAnalyticsView data={billingAnalytics} trialUsers={stats.trialUsers} />
           )}
           {section === "settings" && <TrialSettingsView />}
           {section === "about" && (
             <div className="glass rounded-xl p-6 max-w-3xl">
-              <h2 className="text-xl font-bold mb-2">About RFG AI Chart Scanner</h2>
+              <h2 className="text-xl font-bold mb-2">About Rich Forever Global Chart Scanner</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                RFG AI Chart Scanner is a premium trading assistant that analyzes uploaded chart screenshots against the administrator's proprietary strategy library. It saves traders hours of screen time by delivering a structured plan — entry, stop, targets, and the confluences behind them — using only the rules you've uploaded.
+                Rich Forever Global Chart Scanner is a premium trading assistant that analyzes uploaded chart screenshots against the administrator's proprietary strategy library. It saves traders hours of screen time by delivering a structured plan — entry, stop, targets, and the confluences behind them — using only the rules in the RFG vault.
               </p>
             </div>
           )}
@@ -562,7 +595,7 @@ function AdminPage() {
             <div className="glass rounded-xl p-6 max-w-3xl prose prose-invert prose-sm">
               <h2 className="text-xl font-bold mb-2">Terms & Conditions</h2>
               <p className="text-sm text-muted-foreground">
-                RFG AI Chart Scanner provides educational trading analysis. Signals are generated from the administrator's uploaded strategies and are not financial advice. Users trade at their own risk. By using the platform you agree not to redistribute strategy content or reverse-engineer the analysis engine.
+                Rich Forever Global Chart Scanner provides educational trading analysis. Signals are generated from the administrator's uploaded strategies and are not financial advice. Users trade at their own risk. By using the platform you agree not to redistribute strategy content or reverse-engineer the analysis engine.
               </p>
             </div>
           )}
@@ -679,7 +712,7 @@ function JournalRollupView({ analyses }: { analyses: Analysis[] }) {
   );
 }
 
-function KnowledgeMapView({ strategies, docsByStrategy, loadDocs }: { strategies: Strategy[]; docsByStrategy: Record<string, Doc[]>; loadDocs: (id: string) => void }) {
+function KnowledgeMapView({ strategies, builtinCount, docsByStrategy, loadDocs, onOpenStrategies }: { strategies: Strategy[]; builtinCount: number; docsByStrategy: Record<string, Doc[]>; loadDocs: (id: string) => void; onOpenStrategies: () => void }) {
   useEffect(() => {
     strategies.forEach((strategy) => {
       if (!docsByStrategy[strategy.id]) loadDocs(strategy.id);
@@ -687,13 +720,15 @@ function KnowledgeMapView({ strategies, docsByStrategy, loadDocs }: { strategies
   }, [strategies, docsByStrategy, loadDocs]);
 
   const enabled = strategies.filter((strategy) => strategy.enabled);
+  const totalEnabled = enabled.length + builtinCount;
+  const totalStrategies = strategies.length + builtinCount;
   const documentCount = Object.values(docsByStrategy).reduce((total, documents) => total + documents.length, 0);
   const extractedCount = Object.values(docsByStrategy).flat().filter((document) => Boolean(document.extracted_text?.trim())).length;
 
   return (
     <div className="space-y-5">
-      <div><h2 className="text-xl font-bold">AI knowledge map</h2><p className="mt-1 text-sm text-muted-foreground">Only enabled strategies and their extracted documents are available to the scanner.</p></div>
-      <div className="grid gap-3 sm:grid-cols-3"><MonitorMetric label="Enabled strategies" value={String(enabled.length)} /><MonitorMetric label="Source documents" value={String(documentCount)} /><MonitorMetric label="Extracted for AI" value={String(extractedCount)} /></div>
+      <div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">AI knowledge map</h2><p className="mt-1 text-sm text-muted-foreground">Only enabled strategies and their extracted documents are available to the scanner.</p></div><button type="button" onClick={onOpenStrategies} className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">Upload or approve strategy</button></div>
+      <div className="grid gap-3 sm:grid-cols-3"><MonitorMetric label="Enabled strategies" value={`${totalEnabled}/${totalStrategies}`} /><MonitorMetric label="Source documents" value={String(documentCount)} /><MonitorMetric label="Extracted for AI" value={String(extractedCount)} /></div>
       {strategies.length === 0 ? <div className="glass rounded-xl p-8 text-center text-sm text-muted-foreground">Create and approve a strategy to begin building the scanner knowledge base.</div> : <div className="grid gap-4 xl:grid-cols-2">{strategies.map((strategy) => {
         const documents = docsByStrategy[strategy.id] ?? [];
         return <article key={strategy.id} className={`glass rounded-xl p-5 ${strategy.enabled ? "" : "opacity-60"}`}><div className="flex items-start justify-between gap-3"><div><p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Strategy</p><h3 className="mt-1 font-semibold">{strategy.name}</h3><p className="mt-1 text-xs text-muted-foreground">{strategy.category || "Uncategorized"}{strategy.weight ? ` · Weight ${strategy.weight}` : ""}</p></div><span className={`rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${strategy.enabled ? "border-bull/40 bg-bull/10 text-bull" : "border-border text-muted-foreground"}`}>{strategy.enabled ? "In scanner" : "Disabled"}</span></div>{strategy.description && <p className="mt-3 text-sm text-muted-foreground">{strategy.description}</p>}<div className="mt-4 border-t pt-3"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Knowledge sources</p>{documents.length === 0 ? <p className="mt-2 text-xs text-muted-foreground">No documents attached.</p> : <ul className="mt-2 space-y-2">{documents.map((document) => <li key={document.id} className="flex items-center justify-between gap-3 text-xs"><span className="truncate">{document.title}</span><span className={document.extracted_text?.trim() ? "text-bull" : "text-warn"}>{document.extracted_text?.trim() ? "Extracted" : "Pending text"}</span></li>)}</ul>}</div></article>;
@@ -728,13 +763,67 @@ function NewsManagementView() {
     setForm({ title: item.title, summary: item.summary, kind: item.kind, impact: item.impact, scheduledFor: item.scheduled_for ? item.scheduled_for.slice(0, 16) : "", sourceUrl: item.source_url ?? "", published: item.published });
   };
   const remove = async (id: string) => {
-    if (!confirm("Delete this market item?")) return;
+    if (!confirmContinue()) return;
     const response = await apiFetch("/api/admin-settings?news=1", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
     if (!response.ok) setError(await response.text()); else await load();
   };
   const impactClass = (impact: MarketNewsItem["impact"]) => impact === "high" ? "text-bear border-bear/40 bg-bear/10" : impact === "medium" ? "text-warn border-warn/40 bg-warn/10" : "text-muted-foreground border-border";
 
   return <div className="grid gap-6 xl:grid-cols-[360px_1fr]"><section className="glass h-fit rounded-xl p-5"><div><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Market operations</p><h2 className="mt-1 font-semibold">{editingId ? "Edit market item" : "Add market item"}</h2></div><form onSubmit={submit} className="mt-4 space-y-3"><input value={form.title} onChange={(event) => update("title", event.target.value)} placeholder="Headline or event name" className="w-full rounded-md border bg-background px-3 py-2 text-sm" required maxLength={180} /><textarea value={form.summary} onChange={(event) => update("summary", event.target.value)} placeholder="Context, expected volatility, or key levels" className="w-full resize-none rounded-md border bg-background px-3 py-2 text-sm" rows={5} required maxLength={3000} /><div className="grid grid-cols-2 gap-2"><select value={form.kind} onChange={(event) => update("kind", event.target.value as MarketNewsItem["kind"])} className="rounded-md border bg-background px-2 py-2 text-sm"><option value="market_update">Market update</option><option value="economic_event">Economic event</option></select><select value={form.impact} onChange={(event) => update("impact", event.target.value as MarketNewsItem["impact"])} className="rounded-md border bg-background px-2 py-2 text-sm"><option value="low">Low impact</option><option value="medium">Medium impact</option><option value="high">High impact</option></select></div><input type="datetime-local" value={form.scheduledFor} onChange={(event) => update("scheduledFor", event.target.value)} className="w-full rounded-md border bg-background px-3 py-2 text-sm" /><input type="url" value={form.sourceUrl} onChange={(event) => update("sourceUrl", event.target.value)} placeholder="Source URL (optional)" className="w-full rounded-md border bg-background px-3 py-2 text-sm" /><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.published} onChange={(event) => update("published", event.target.checked)} /> Publish to the member feed</label>{error && <p className="text-xs text-destructive">{error}</p>}<div className="flex gap-2"><button disabled={busy} className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Saving..." : editingId ? "Save changes" : "Add item"}</button>{editingId && <button type="button" onClick={() => { setEditingId(null); setForm(blank); }} className="rounded-md border px-3 py-2 text-xs">Cancel</button>}</div></form></section><section className="space-y-3"><div className="flex items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Economic calendar and market updates</h2><p className="mt-1 text-sm text-muted-foreground">Manage the items that are ready for the member news feed.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Refresh</button></div>{items.length === 0 ? <div className="glass rounded-xl p-8 text-center text-sm text-muted-foreground">No market items have been created.</div> : items.map((item) => <article key={item.id} className="glass rounded-xl p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex flex-wrap items-center gap-2"><span className="rounded-md bg-accent px-2 py-1 text-[10px] font-semibold uppercase tracking-wider">{item.kind.replace("_", " ")}</span><span className={`rounded-md border px-2 py-1 text-[10px] font-semibold uppercase tracking-wider ${impactClass(item.impact)}`}>{item.impact}</span>{item.published && <span className="rounded-md border border-bull/40 bg-bull/10 px-2 py-1 text-[10px] font-semibold uppercase tracking-wider text-bull">Published</span>}</div><h3 className="mt-3 font-semibold">{item.title}</h3><p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">{item.summary}</p></div><div className="flex gap-2"><button onClick={() => edit(item)} className="rounded-md border px-2.5 py-1.5 text-xs">Edit</button><button onClick={() => void remove(item.id)} className="rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs text-destructive">Delete</button></div></div><div className="mt-4 flex flex-wrap gap-x-4 gap-y-1 border-t pt-3 text-xs text-muted-foreground">{item.scheduled_for && <span>Scheduled: {new Date(item.scheduled_for).toLocaleString()}</span>}{item.source_url && <a href={item.source_url} target="_blank" rel="noreferrer" className="text-primary hover:underline">Source</a>}</div></article>)}</section></div>;
+}
+
+function BrokerManagementView({ brokers, onChange }: { brokers: Broker[]; onChange: () => void }) {
+  const blank = { name: "", logo_url: "", description: "", feature_1: "", feature_2: "", feature_3: "", referral_url: "", referral_code: "", enabled: true, sort_order: 0 };
+  const [form, setForm] = useState(blank);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const update = <K extends keyof typeof form>(key: K, value: typeof form[K]) => setForm((current) => ({ ...current, [key]: value }));
+  const edit = (broker: Broker) => {
+    setEditingId(broker.id);
+    setForm({
+      name: broker.name, logo_url: broker.logo_url ?? "", description: broker.description,
+      feature_1: broker.feature_1 ?? "", feature_2: broker.feature_2 ?? "", feature_3: broker.feature_3 ?? "",
+      referral_url: broker.referral_url, referral_code: broker.referral_code ?? "", enabled: broker.enabled, sort_order: broker.sort_order ?? 0,
+    });
+  };
+  const reset = () => { setEditingId(null); setForm(blank); setError(null); };
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setError(null);
+    const res = await apiFetch("/api/admin-settings?brokers-admin=1", {
+      method: editingId ? "PATCH" : "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...form, id: editingId, sort_order: Number(form.sort_order) || 0 }),
+    });
+    if (!res.ok) setError(await res.text());
+    else { reset(); await onChange(); }
+    setBusy(false);
+  };
+  const remove = async (id: string) => {
+    if (!confirmContinue()) return;
+    const res = await apiFetch("/api/admin-settings?brokers-admin=1", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id }) });
+    if (!res.ok) setError(await res.text()); else await onChange();
+  };
+  return <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
+    <section className="glass h-fit rounded-xl p-5">
+      <div><p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Broker referrals</p><h2 className="mt-1 font-semibold">{editingId ? "Edit broker" : "Add broker"}</h2></div>
+      <form onSubmit={submit} className="mt-4 space-y-3">
+        <input value={form.name} onChange={(e) => update("name", e.target.value)} placeholder="Broker name" className="w-full rounded-md border bg-background px-3 py-2 text-sm" required />
+        <input value={form.logo_url} onChange={(e) => update("logo_url", e.target.value)} placeholder="Logo URL (optional)" className="w-full rounded-md border bg-background px-3 py-2 text-sm" />
+        <textarea value={form.description} onChange={(e) => update("description", e.target.value)} placeholder="Short description" rows={3} className="w-full rounded-md border bg-background px-3 py-2 text-sm" required />
+        <div className="grid gap-2 sm:grid-cols-3"><input value={form.feature_1} onChange={(e) => update("feature_1", e.target.value)} placeholder="Feature 1" className="rounded-md border bg-background px-3 py-2 text-sm" /><input value={form.feature_2} onChange={(e) => update("feature_2", e.target.value)} placeholder="Feature 2" className="rounded-md border bg-background px-3 py-2 text-sm" /><input value={form.feature_3} onChange={(e) => update("feature_3", e.target.value)} placeholder="Feature 3" className="rounded-md border bg-background px-3 py-2 text-sm" /></div>
+        <input value={form.referral_url} onChange={(e) => update("referral_url", e.target.value)} placeholder="Referral URL" className="w-full rounded-md border bg-background px-3 py-2 text-sm" required />
+        <div className="grid gap-2 sm:grid-cols-2"><input value={form.referral_code} onChange={(e) => update("referral_code", e.target.value)} placeholder="Partner code" className="rounded-md border bg-background px-3 py-2 text-sm" /><input type="number" value={form.sort_order} onChange={(e) => update("sort_order", Number(e.target.value))} placeholder="Sort order" className="rounded-md border bg-background px-3 py-2 text-sm" /></div>
+        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={form.enabled} onChange={(e) => update("enabled", e.target.checked)} /> Enabled</label>
+        {error && <p className="text-xs text-destructive">{error}</p>}
+        <div className="flex gap-2"><button disabled={busy} className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground">{busy ? "Saving..." : editingId ? "Save broker" : "Add broker"}</button>{editingId && <button type="button" onClick={reset} className="rounded-md border px-3 py-2 text-xs">Cancel</button>}</div>
+      </form>
+    </section>
+    <section className="space-y-3"><div><h2 className="text-xl font-bold">Recommended Brokers</h2><p className="mt-1 text-sm text-muted-foreground">These power the public recommended broker popup. Users can dismiss it without blocking scanner access.</p></div>
+      {brokers.length === 0 ? <div className="glass rounded-xl p-8 text-sm text-muted-foreground">No brokers configured yet. Add Weltrade and XM here or run the repair SQL seed.</div> : brokers.map((broker) => <article key={broker.id} className="glass rounded-xl p-5"><div className="flex flex-wrap items-start justify-between gap-3"><div><div className="flex items-center gap-2"><h3 className="font-semibold">{broker.name}</h3><span className={`rounded-full border px-2 py-0.5 text-[10px] ${broker.enabled ? "text-bull border-bull/40" : "text-muted-foreground"}`}>{broker.enabled ? "Enabled" : "Disabled"}</span></div><p className="mt-1 text-sm text-muted-foreground">{broker.description}</p><p className="mt-2 font-mono text-xs text-primary">{broker.referral_code || "No code"}</p></div><div className="flex gap-2"><button onClick={() => edit(broker)} className="rounded-md border px-2.5 py-1.5 text-xs">Edit</button><button onClick={() => void remove(broker.id)} className="rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs text-destructive">Delete</button></div></div></article>)}
+    </section>
+  </div>;
 }
 
 function IntegrationVerificationView() {
@@ -747,69 +836,7 @@ function IntegrationVerificationView() {
     setLoading(false);
   }, []);
   useEffect(() => { void load(); }, [load]);
-  return <div className="space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Integration verification</h2><p className="mt-1 text-sm text-muted-foreground">Configuration checks only. Values and credentials are never exposed in the dashboard.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Run checks</button></div>{loading ? <div className="glass rounded-xl p-6 text-sm text-muted-foreground">Checking configured services...</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <div key={item.name} className="glass rounded-xl p-4"><p className="text-sm font-semibold">{item.name}</p><p className={`mt-2 text-xs font-medium ${item.configured ? "text-bull" : "text-warn"}`}>{item.configured ? "Configured" : "Needs configuration"}</p>{item.detail && <p className="mt-1 text-xs text-muted-foreground">{item.detail}</p>}</div>)}</div>}<GeminiKeyManager /></div>;
-}
-
-function GeminiKeyManager() {
-  const [status, setStatus] = useState<{ hasDbKey: boolean; hasEnvKey: boolean; model: string; source: string } | null>(null);
-  const [key, setKey] = useState("");
-  const [model, setModel] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [message, setMessage] = useState<string | null>(null);
-  const load = useCallback(async () => {
-    const response = await apiFetch("/api/admin-settings?ai=1");
-    if (response.ok) {
-      const json = await response.json();
-      setStatus(json.ai);
-      setModel(json.ai?.model ?? "");
-    }
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-  const save = async (opts: { clear?: boolean } = {}) => {
-    setSaving(true);
-    setMessage(null);
-    const body: Record<string, unknown> = {};
-    if (opts.clear) body.clear = true;
-    else if (key.trim()) body.gemini_api_key = key.trim();
-    if (model.trim()) body.gemini_model = model.trim();
-    const response = await apiFetch("/api/admin-settings?ai=1", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-    if (response.ok) {
-      const json = await response.json();
-      setStatus(json.ai);
-      setKey("");
-      setMessage(opts.clear ? "Saved key removed. Scanner will fall back to the environment variable if set." : "Gemini key saved. The scanner will use it on the next scan.");
-    } else {
-      setMessage(await response.text() || "Save failed.");
-    }
-    setSaving(false);
-  };
-  return (
-    <div className="glass rounded-xl p-5">
-      <h3 className="text-sm font-bold">Gemini AI configuration</h3>
-      <p className="mt-1 text-xs text-muted-foreground">Paste an <span className="font-semibold">AI Studio</span> Gemini API key (from <a className="underline" href="https://aistudio.google.com/apikey" target="_blank" rel="noreferrer">aistudio.google.com/apikey</a>). If Google returns 403 Forbidden during a scan, the key is usually a Vertex AI key or the <em>Generative Language API</em> is not enabled on that Google Cloud project.</p>
-      <div className="mt-3 grid gap-3 sm:grid-cols-[2fr,1fr]">
-        <input type="password" value={key} onChange={(e) => setKey(e.target.value)} placeholder={status?.hasDbKey ? "Key stored — paste a new one to replace" : "Paste Gemini API key"} className="rounded-md border bg-transparent px-3 py-2 text-sm" />
-        <input type="text" value={model} onChange={(e) => setModel(e.target.value)} placeholder="gemini-2.5-flash" className="rounded-md border bg-transparent px-3 py-2 text-sm" />
-      </div>
-      <div className="mt-3 flex flex-wrap items-center gap-2">
-        <button onClick={() => void save()} disabled={saving || (!key.trim() && !model.trim())} className="rounded-md bg-bull/20 px-3 py-2 text-xs font-semibold text-bull border border-bull/40 disabled:opacity-50">{saving ? "Saving..." : "Save"}</button>
-        {status?.hasDbKey && <button onClick={() => void save({ clear: true })} disabled={saving} className="rounded-md border px-3 py-2 text-xs">Remove saved key</button>}
-        <span className="text-[10px] uppercase tracking-wider text-muted-foreground">Source: {status?.source ?? "…"} · Model: {status?.model ?? "…"}</span>
-      </div>
-      {message && <p className="mt-2 text-xs text-muted-foreground">{message}</p>}
-    </div>
-  );
-}
-
-
-function NotificationOperationsView() {
-  const [status, setStatus] = useState<{ enabledSubscriptions: number; latestEnabledAt: string | null } | null>(null);
-  const load = useCallback(async () => {
-    const response = await apiFetch("/api/admin-settings?push=1");
-    if (response.ok) setStatus(await response.json());
-  }, []);
-  useEffect(() => { void load(); }, [load]);
-  return <div className="space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Browser notification operations</h2><p className="mt-1 text-sm text-muted-foreground">Users opt in from Account. This panel reports active browser subscriptions without exposing device tokens.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Refresh</button></div><div className="grid gap-3 sm:grid-cols-2"><MonitorMetric label="Active browser subscriptions" value={status ? String(status.enabledSubscriptions) : "..."} /><div className="glass rounded-xl p-4"><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Latest opt-in</p><p className="mt-2 text-sm font-semibold">{status?.latestEnabledAt ? new Date(status.latestEnabledAt).toLocaleString() : "No active subscriptions"}</p></div></div><div className="glass rounded-xl p-5 text-sm text-muted-foreground">Firebase browser delivery is enabled from each user&apos;s Account page. Sending targeted campaigns requires Firebase Admin server credentials, which are intentionally separate from browser Web Push settings.</div></div>;
+  return <div className="space-y-5"><div className="flex flex-wrap items-end justify-between gap-3"><div><h2 className="text-xl font-bold">Integration verification</h2><p className="mt-1 text-sm text-muted-foreground">Configuration checks only. Values and credentials are never exposed in the dashboard.</p></div><button onClick={() => void load()} className="rounded-md border px-3 py-2 text-xs">Run checks</button></div>{loading ? <div className="glass rounded-xl p-6 text-sm text-muted-foreground">Checking configured services...</div> : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{items.map((item) => <div key={item.name} className="glass rounded-xl p-4"><p className="text-sm font-semibold">{item.name}</p><p className={`mt-2 text-xs font-medium ${item.configured ? "text-bull" : "text-warn"}`}>{item.configured ? "Configured" : "Needs configuration"}</p>{item.detail && <p className="mt-1 text-xs text-muted-foreground">{item.detail}</p>}</div>)}</div>}</div>;
 }
 
 function BillingAnalyticsView({ data, trialUsers }: { data: BillingAnalytics | null; trialUsers: number }) {
@@ -856,7 +883,7 @@ function UsersView({
   userQuery: string;
   setUserQuery: (q: string) => void;
   onStatus: (id: string, status: AdminUser["status"]) => void;
-  onUserPatch: (id: string, patch: { roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean; giftScans?: number; convertToPlan?: "pro" | "elite" }) => void;
+  onUserPatch: (id: string, patch: { roleAction?: "grant_admin" | "revoke_admin"; unlimitedScans?: boolean; giftScans?: number; reduceScans?: number; convertToPlan?: "free_trial" | "pro" | "elite"; deleteUser?: boolean }) => void;
   title: string;
   emptyText: string;
 }) {
@@ -915,10 +942,10 @@ function UsersView({
                           <button onClick={() => onStatus(u.id, "rejected")} className="rounded-md border border-destructive/50 px-2.5 py-1 text-[11px] text-destructive hover:bg-destructive/10">Reject</button>
                         )}
                         {u.status === "approved" && (
-                          <button onClick={() => onStatus(u.id, "suspended")} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">Suspend</button>
+                          <button onClick={() => onStatus(u.id, "suspended")} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">Ban</button>
                         )}
                         {u.status === "suspended" && (
-                          <button onClick={() => onStatus(u.id, "approved")} className="rounded-md border border-primary/50 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Reactivate</button>
+                          <button onClick={() => onStatus(u.id, "approved")} className="rounded-md border border-primary/50 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Unban</button>
                         )}
                         {u.roles.includes("admin") ? (
                           <button onClick={() => onUserPatch(u.id, { roleAction: "revoke_admin" })} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">Remove admin</button>
@@ -926,13 +953,18 @@ function UsersView({
                           <button onClick={() => onUserPatch(u.id, { roleAction: "grant_admin" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Make admin</button>
                         )}
                         <button onClick={() => onUserPatch(u.id, { unlimitedScans: !u.has_unlimited_scans })} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">{u.has_unlimited_scans ? "Limit scans" : "Unlimited scans"}</button>
+                        {u.plan_code !== "free_trial" && (
+                          <button onClick={() => onUserPatch(u.id, { convertToPlan: "free_trial" })} className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent">Downgrade to Trial</button>
+                        )}
                         {u.plan_code !== "pro" && (
-                          <button onClick={() => onUserPatch(u.id, { convertToPlan: "pro" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Convert to Pro</button>
+                          <button onClick={() => onUserPatch(u.id, { convertToPlan: "pro" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Upgrade to Pro</button>
                         )}
                         {u.plan_code !== "elite" && (
-                          <button onClick={() => onUserPatch(u.id, { convertToPlan: "elite" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Convert to Elite</button>
+                          <button onClick={() => onUserPatch(u.id, { convertToPlan: "elite" })} className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10">Upgrade to Elite</button>
                         )}
                         <GiftScansControl userId={u.id} onGift={(amount) => onUserPatch(u.id, { giftScans: amount })} />
+                        <ReduceScansControl userId={u.id} onReduce={(amount) => onUserPatch(u.id, { reduceScans: amount })} />
+                        <button onClick={() => { onUserPatch(u.id, { deleteUser: true }); }} className="rounded-md border border-destructive/40 px-2.5 py-1 text-[11px] text-destructive hover:bg-destructive/10">Delete</button>
                       </div>
                     </td>
                   </tr>
@@ -947,10 +979,23 @@ function UsersView({
 }
 
 type TrialSettings = {
+  maintenance_mode?: boolean;
+  publish_mode?: boolean;
+  maintenance_access_mode?: "everyone" | "paid" | "trial" | "admins";
   trial_enabled: boolean;
   trial_days: number;
   trial_scan_limit_daily: number | null;
   trial_scan_limit_total: number | null;
+  trial_picture_limit_daily: number | null;
+  reentry_access_trial?: boolean;
+  reentry_access_pro?: boolean;
+  reentry_access_elite?: boolean;
+  reentry_access_admin?: boolean;
+  mentor_note_access_trial?: boolean;
+  mentor_note_access_pro?: boolean;
+  mentor_note_access_elite?: boolean;
+  mentor_note_access_admin?: boolean;
+  setup_required?: boolean;
 };
 
 function TrialSettingsView() {
@@ -958,16 +1003,22 @@ function TrialSettingsView() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setLoading(true);
-    const auth = await authHeaders();
-    const res = await fetch("/api/admin-settings", { headers: auth });
-    if (res.ok) {
+    setError(null);
+    try {
+      const auth = await authHeaders();
+      const res = await fetch("/api/admin-settings", { headers: auth });
+      if (!res.ok) throw new Error(await res.text());
       const data = await res.json();
       setSettings(data.settings);
+    } catch (loadError) {
+      setError((loadError as Error).message || "Unable to load trial settings.");
+    } finally {
+      setLoading(false);
     }
-    setLoading(false);
   }, []);
 
   useEffect(() => {
@@ -977,23 +1028,32 @@ function TrialSettingsView() {
   const save = async (patch: Partial<TrialSettings>) => {
     setSaving(true);
     setSaved(false);
-    const auth = await authHeaders();
-    const res = await fetch("/api/admin-settings", {
-      method: "PATCH",
-      headers: { "content-type": "application/json", ...auth },
-      body: JSON.stringify(patch),
-    });
-    if (res.ok) {
+    setError(null);
+    try {
+      const auth = await authHeaders();
+      const res = await fetch("/api/admin-settings", {
+        method: "PATCH",
+        headers: { "content-type": "application/json", ...auth },
+        body: JSON.stringify(patch),
+      });
+      if (!res.ok) throw new Error(await res.text());
       const data = await res.json();
       setSettings(data.settings);
       setSaved(true);
       setTimeout(() => setSaved(false), 2000);
+    } catch (saveError) {
+      setError((saveError as Error).message || "Unable to save trial settings.");
+    } finally {
+      setSaving(false);
     }
-    setSaving(false);
   };
 
-  if (loading || !settings) {
+  if (loading) {
     return <div className="glass rounded-xl p-6 max-w-2xl text-sm text-muted-foreground">Loading trial settings…</div>;
+  }
+
+  if (!settings) {
+    return <div className="glass rounded-xl p-6 max-w-2xl text-sm text-destructive">{error ?? "Trial settings could not be loaded."}</div>;
   }
 
   return (
@@ -1003,6 +1063,27 @@ function TrialSettingsView() {
         <p className="text-sm text-muted-foreground">
           Controls the trial every new registered user gets automatically. Changes apply immediately to everyone still inside their trial window — no code change or redeploy needed.
         </p>
+      </div>
+
+      {settings.setup_required && (
+        <div className="rounded-lg border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-warn">
+          Supabase setup is incomplete: the <code>app_settings</code> table is missing. The scanner uses safe defaults, but saving trial settings needs the database migration applied.
+        </div>
+      )}
+
+      <div className="grid gap-3 sm:grid-cols-2">
+        <ModeToggle label="Maintenance Mode" note="Show a professional maintenance page to users while admins keep Control access." enabled={settings.maintenance_mode === true} onToggle={() => save({ maintenance_mode: !(settings.maintenance_mode === true) })} />
+        <ModeToggle label="Publish Mode" note="When off, public access is paused until you are ready to launch." enabled={settings.publish_mode !== false} onToggle={() => save({ publish_mode: !(settings.publish_mode !== false) })} />
+      </div>
+      <div className="rounded-lg border p-4">
+        <label className="text-sm font-semibold">Maintenance access</label>
+        <p className="mt-1 text-xs text-muted-foreground">Choose who can still use the site while Maintenance Mode is on.</p>
+        <select value={settings.maintenance_access_mode ?? "admins"} onChange={(event) => save({ maintenance_access_mode: event.target.value as TrialSettings["maintenance_access_mode"] })} className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm">
+          <option value="everyone">Everyone</option>
+          <option value="paid">Paid Members Only</option>
+          <option value="trial">Trial Users Only</option>
+          <option value="admins">Admins Only</option>
+        </select>
       </div>
 
       <div className="flex items-center justify-between rounded-lg border p-4">
@@ -1038,15 +1119,63 @@ function TrialSettingsView() {
           allowNull
         />
         <SettingField
-          label="Total scans (whole trial)"
-          value={settings.trial_scan_limit_total}
-          onSave={(v) => save({ trial_scan_limit_total: v })}
+          label="Maximum picture uploads per day"
+          value={settings.trial_picture_limit_daily}
+          onSave={(v) => save({ trial_picture_limit_daily: v })}
           min={1}
-          max={5000}
-          allowNull
+          max={50}
         />
       </div>
-      <p className="text-xs text-muted-foreground">Leave "Total scans" blank for no overall cap — only the daily limit applies. {saved && <span className="text-bull">Saved.</span>}</p>
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <section className="rounded-lg border p-4">
+          <h3 className="text-sm font-semibold">Re-entry Scanner access</h3>
+          <p className="mt-1 text-xs text-muted-foreground">Choose which plan types can see and use the Break-even + Re-entry Scanner.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+            {([
+              ["Trial", "reentry_access_trial"],
+              ["Pro", "reentry_access_pro"],
+              ["Elite", "reentry_access_elite"],
+              ["Admins", "reentry_access_admin"],
+            ] as const).map(([label, key]) => (
+              <button key={key} onClick={() => save({ [key]: !(settings[key] ?? (key === "reentry_access_elite" || key === "reentry_access_admin")) } as Partial<TrialSettings>)} className={`rounded-md border px-3 py-2 text-left ${settings[key] ?? (key === "reentry_access_elite" || key === "reentry_access_admin") ? "border-primary/50 bg-primary/10 text-primary" : "text-muted-foreground"}`}>
+                {label}: {settings[key] ?? (key === "reentry_access_elite" || key === "reentry_access_admin") ? "On" : "Off"}
+              </button>
+            ))}
+          </div>
+        </section>
+        <section className="rounded-lg border p-4">
+          <h3 className="text-sm font-semibold">Optional note access</h3>
+          <p className="mt-1 text-xs text-muted-foreground">Choose who can see the Optional note / mentor context box under the scanner.</p>
+          <div className="mt-3 grid grid-cols-2 gap-2 text-xs">
+            {([
+              ["Trial", "mentor_note_access_trial"],
+              ["Pro", "mentor_note_access_pro"],
+              ["Elite", "mentor_note_access_elite"],
+              ["Admins", "mentor_note_access_admin"],
+            ] as const).map(([label, key]) => (
+              <button key={key} onClick={() => save({ [key]: !(settings[key] ?? true) } as Partial<TrialSettings>)} className={`rounded-md border px-3 py-2 text-left ${settings[key] ?? true ? "border-primary/50 bg-primary/10 text-primary" : "text-muted-foreground"}`}>
+                {label}: {settings[key] ?? true ? "On" : "Off"}
+              </button>
+            ))}
+          </div>
+        </section>
+      </div>
+
+      {error && <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
+      <p className="text-xs text-muted-foreground">Trial settings apply platform-wide. Scans per day limits successful analyses; picture uploads per day limits how many chart images trial users can analyze each day. {saved && <span className="text-bull">Saved.</span>}</p>
+    </div>
+  );
+}
+
+function ModeToggle({ label, note, enabled, onToggle }: { label: string; note: string; enabled: boolean; onToggle: () => void }) {
+  return (
+    <div className="flex items-center justify-between rounded-lg border p-4">
+      <div>
+        <div className="font-medium text-sm">{label}</div>
+        <div className="text-xs text-muted-foreground">{note}</div>
+      </div>
+      <button onClick={onToggle} className={`rounded-md px-4 py-2 text-xs font-semibold ${enabled ? "bg-primary/20 text-primary border border-primary/50" : "bg-muted text-muted-foreground border"}`}>{enabled ? "On" : "Off"}</button>
     </div>
   );
 }
@@ -1119,6 +1248,16 @@ function GiftScansControl({ userId, onGift }: { userId: string; onGift: (amount:
   );
 }
 
+function ReduceScansControl({ userId, onReduce }: { userId: string; onReduce: (amount: number) => void }) {
+  const [value, setValue] = useState("1");
+  return (
+    <div className="flex items-center gap-1">
+      <input type="number" min={1} max={1000} value={value} onChange={(e) => setValue(e.target.value)} aria-label={`Reduce scans for user ${userId}`} className="w-14 rounded-md border bg-background px-1.5 py-1 text-[11px]" />
+      <button onClick={() => { const amount = Math.floor(Number(value)); if (Number.isFinite(amount) && amount > 0) onReduce(amount); }} className="rounded-md border border-warn/40 px-2.5 py-1 text-[11px] text-warn hover:bg-warn/10">Reduce scans</button>
+    </div>
+  );
+}
+
 function StatusBadge({ status }: { status: AdminUser["status"] }) {
   const map: Record<AdminUser["status"], string> = {
     pending: "border-yellow-500/50 bg-yellow-500/10 text-yellow-500",
@@ -1127,26 +1266,6 @@ function StatusBadge({ status }: { status: AdminUser["status"] }) {
     suspended: "border-muted-foreground/40 bg-muted text-muted-foreground",
   };
   return <span className={`rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize ${map[status]}`}>{status}</span>;
-}
-
-function ComingSoon({ title, note, action }: { title: string; note: string; action?: { label: string; onClick: () => void } }) {
-  return (
-    <div className="glass rounded-xl p-10 text-center max-w-2xl mx-auto">
-      <div className="mx-auto mb-3 grid h-12 w-12 place-items-center rounded-full bg-primary/10 text-primary">
-        <SettingsIcon className="h-5 w-5" />
-      </div>
-      <h2 className="text-lg font-bold">{title}</h2>
-      <p className="mt-2 text-sm text-muted-foreground">{note}</p>
-      <div className="mt-4 inline-block rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] uppercase tracking-widest text-primary">
-        In Development
-      </div>
-      {action && (
-        <div className="mt-5">
-          <button onClick={action.onClick} className="rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground">{action.label}</button>
-        </div>
-      )}
-    </div>
-  );
 }
 
 /* ---------- Existing strategy + history views ---------- */
@@ -1261,7 +1380,7 @@ function StrategiesView({
                   </button>
                   <button
                     onClick={async () => {
-                      if (!confirm(`Delete "${s.name}" and all its documents?`)) return;
+                      if (!confirmContinue()) return;
                       await apiFetch("/api/strategies", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: s.id }) });
                       loadStrategies();
                     }}
@@ -1285,6 +1404,7 @@ function StrategyIntakePanel({ intakes, onChange }: { intakes: StrategyIntake[];
   const [file, setFile] = useState<File | null>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [editing, setEditing] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [category, setCategory] = useState("");
@@ -1295,27 +1415,32 @@ function StrategyIntakePanel({ intakes, onChange }: { intakes: StrategyIntake[];
   const upload = async (event: React.FormEvent) => {
     event.preventDefault();
     if (!file) { setError("Choose a strategy PDF first."); return; }
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setStatus(null);
     try {
       const form = new FormData();
       form.set("file", file);
       form.set("intake", "true");
       const response = await apiFetch("/api/documents", { method: "POST", body: form });
       if (!response.ok) throw new Error(await response.text());
-      setFile(null); onChange();
+      setFile(null);
+      setStatus("Strategy extracted. Review it below, then approve it into the library.");
+      onChange();
     } catch (uploadError) {
       setError((uploadError as Error).message || "Unable to extract this strategy.");
     } finally { setBusy(false); }
   };
 
   const review = async (intake: StrategyIntake, action: "approve" | "reject") => {
-    setBusy(true); setError(null);
+    setBusy(true); setError(null); setStatus(null);
     try {
+      if (!confirmContinue()) return;
       const response = action === "approve"
         ? await apiFetch("/api/documents", { method: "PATCH", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: intake.id, action: "approve_intake", name, category, description, weight }) })
         : await apiFetch("/api/documents", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: intake.id, action: "reject_intake" }) });
       if (!response.ok) throw new Error(await response.text());
-      setEditing(null); onChange();
+      setEditing(null);
+      setStatus(action === "approve" ? "Strategy approved and added to the scanner library." : "Strategy intake rejected and deleted.");
+      onChange();
     } catch (reviewError) {
       setError((reviewError as Error).message || "Unable to update strategy intake.");
     } finally { setBusy(false); }
@@ -1340,7 +1465,9 @@ function StrategyIntakePanel({ intakes, onChange }: { intakes: StrategyIntake[];
         <input type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="w-full rounded-md border bg-background px-3 py-2 text-xs" disabled={busy} />
         <button disabled={busy || !file} className="glow-primary w-full rounded-md bg-primary py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50">{busy ? "Reading strategy…" : "Extract for review"}</button>
       </form>
+
       {error && <p className="rounded-md border border-destructive/40 bg-destructive/10 px-3 py-2 text-xs text-destructive">{error}</p>}
+      {status && <p className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs text-primary">{status}</p>}
       <div className="border-t pt-4">
         <div className="flex items-center justify-between"><h3 className="text-xs font-semibold">Pending review</h3><span className="mono text-[10px] text-muted-foreground">{pending.length}</span></div>
         <div className="mt-3 space-y-3">
@@ -1711,7 +1838,7 @@ function DocsPanel({ strategyId, docs, onChange }: { strategyId: string; docs: D
                 )}
                 <button
                   onClick={async () => {
-                    if (!confirm("Delete this document?")) return;
+                    if (!confirmContinue()) return;
                     await apiFetch("/api/documents", { method: "DELETE", headers: { "content-type": "application/json" }, body: JSON.stringify({ id: d.id }) });
                     onChange();
                   }}

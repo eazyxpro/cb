@@ -12,7 +12,7 @@ For a fresh Supabase project, run the migrations under `supabase/migrations/` in
 ## 2. AI — Gemini
 1. Get a Gemini key at https://aistudio.google.com/apikey.
 2. Set `GEMINI_API_KEY` in Vercel for Production and Preview.
-3. Optional: set `GEMINI_MODEL`; default is `gemini-2.5-flash`.
+3. Optional: set `GEMINI_MODEL`; default is `gemini-2.0-flash`.
 
 ## 3. Google OAuth
 1. Google Cloud Console → new OAuth 2.0 Web client.

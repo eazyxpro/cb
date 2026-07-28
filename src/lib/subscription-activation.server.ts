@@ -5,9 +5,7 @@
 
 export async function activateSubscriptionFromReference(reference: string): Promise<{ ok: boolean; message: string }> {
   const { verifyTransaction, PLAN_PRICES_USD } = await import("@/lib/paystack.server");
-  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
   const verified = await verifyTransaction(reference);
   if (!verified.status || !verified.data || verified.data.status !== "success") {
@@ -17,8 +15,8 @@ export async function activateSubscriptionFromReference(reference: string): Prom
   const data = verified.data;
   const metadata = data.metadata ?? {};
   const userId = metadata.user_id as string | undefined;
-  const plan = metadata.plan as "pro" | "elite" | undefined;
-  if (!userId || (plan !== "pro" && plan !== "elite")) {
+  const plan = metadata.plan as "scan_pack" | "pro" | "elite" | undefined;
+  if (!userId || (plan !== "scan_pack" && plan !== "pro" && plan !== "elite")) {
     return { ok: false, message: "Payment verified but missing user/plan metadata" };
   }
 
@@ -54,32 +52,50 @@ export async function activateSubscriptionFromReference(reference: string): Prom
     });
   }
 
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-  await supabaseAdmin
-    .from("profiles")
-    .update({
-      plan_code: plan,
-      subscription_status: "active",
-      subscription_expires_at: expiresAt,
-      retention_delete_after: null, // paying customer — never auto-purged
-    })
-    .eq("id", userId);
+  if (plan === "scan_pack") {
+    await supabaseAdmin.from("scan_entitlements").insert({
+      user_id: userId,
+      email: data.customer.email,
+      entitlement_type: "scan_pack",
+      scans_total: 20,
+      scans_used: 0,
+      active: true,
+    });
 
-  await supabaseAdmin.from("user_activity").insert({
-    actor_user_id: userId,
-    target_user_id: userId,
-    action: "subscription_activated",
-    metadata: { plan, reference, amount_usd: amountUsd },
-  });
+    await supabaseAdmin.from("user_activity").insert({
+      actor_user_id: userId,
+      target_user_id: userId,
+      action: "scan_pack_purchased",
+      metadata: { plan, reference, amount_usd: amountUsd, scans_total: 20 },
+    });
+  } else {
+    const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    await supabaseAdmin
+      .from("profiles")
+      .update({
+        plan_code: plan,
+        subscription_status: "active",
+        subscription_expires_at: expiresAt,
+        retention_delete_after: null, // paying customer — never auto-purged
+      })
+      .eq("id", userId);
+
+    await supabaseAdmin.from("user_activity").insert({
+      actor_user_id: userId,
+      target_user_id: userId,
+      action: "subscription_activated",
+      metadata: { plan, reference, amount_usd: amountUsd },
+    });
+  }
 
   try {
     const { getTelegramConfig, sendTelegramMessage, escapeHtml } = await import("@/lib/telegram.server");
     const cfg = getTelegramConfig();
     if (cfg.adminGroupChatId) {
-      const label = plan === "elite" ? "Elite ($99/mo)" : "Pro ($14.99/mo)";
+      const label = plan === "scan_pack" ? "Scan Pack ($20)" : plan === "elite" ? "Elite ($199/mo)" : "Pro ($45/mo)";
       await sendTelegramMessage(
         cfg.adminGroupChatId,
-        `💳 <b>New subscription</b>\n${escapeHtml(data.customer.email)} upgraded to <b>${label}</b>.\nReference: <code>${escapeHtml(reference)}</code>`,
+        `💳 <b>New Paystack payment</b>\n${escapeHtml(data.customer.email)} purchased <b>${label}</b>.\nReference: <code>${escapeHtml(reference)}</code>`,
       );
     }
   } catch (e) {

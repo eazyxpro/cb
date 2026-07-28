@@ -5,7 +5,7 @@ import { authHeaders } from "@/components/AuthGate";
 export const Route = createFileRoute("/_authenticated/history")({
   head: () => ({
     meta: [
-      { title: "Trading Journal — RFG AI Chart Scanner" },
+      { title: "Trading Journal — Rich Forever Global Chart Scanner" },
       { name: "robots", content: "noindex" },
     ],
   }),

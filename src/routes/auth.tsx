@@ -7,7 +7,7 @@ export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Sign in — RFG Chart Scanner" },
+      { title: "Sign in — Rich Forever Global Chart Scanner" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -21,7 +21,9 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [trialPlan, setTrialPlan] = useState<"pro" | "elite">("pro");
+  const [trialPlan, setTrialPlan] = useState<"free_trial" | "pro" | "elite">("free_trial");
+  const [trialDays, setTrialDays] = useState(3);
+  const [trialEnabled, setTrialEnabled] = useState(true);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState<string | null>(null);
   const [err, setErr] = useState<string | null>(null);
@@ -35,6 +37,19 @@ function AuthPage() {
       setErr(`Sign-in is misconfigured: ${(e as Error).message}`);
     }
   }, [navigate]);
+
+  useEffect(() => {
+    fetch("/api/admin-settings?trial-public=1")
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        if (typeof data?.trial_days === "number") setTrialDays(data.trial_days);
+        if (typeof data?.trial_enabled === "boolean") {
+          setTrialEnabled(data.trial_enabled);
+          if (!data.trial_enabled) setTrialPlan("pro");
+        }
+      })
+      .catch(() => { /* keep default */ });
+  }, []);
 
   const google = async () => {
     setErr(null);
@@ -72,13 +87,13 @@ function AuthPage() {
           password,
           options: {
             emailRedirectTo: window.location.origin,
-            data: { full_name: fullName, trial_selected_plan: trialPlan, device_fingerprint: deviceFingerprint },
+            data: { full_name: fullName, trial_selected_plan: trialPlan === "free_trial" ? "pro" : trialPlan, device_fingerprint: deviceFingerprint },
           },
         });
         if (error) {
           setErr(error.message);
         } else {
-          setMsg(`Account created. Your 3-day ${trialPlan === "elite" ? "Elite" : "Pro"} trial is ready when you sign in. Choose your subscription through Paystack before the trial ends to keep access.`);
+          setMsg(`Account created. Your ${trialDays}-day free trial is ready when you sign in. Choose a plan through Paystack before the trial ends to keep access.`);
         }
       } else {
         const { error } = await supabase.auth.signInWithPassword({ email, password });
@@ -97,17 +112,8 @@ function AuthPage() {
   return (
     <main className="mx-auto flex min-h-[80vh] max-w-md items-center px-6 py-12">
       <div className="w-full">
-        <Link to="/" className="flex items-center justify-center gap-2 font-display font-bold text-xl mb-8">
-          <span className="relative grid h-11 w-11 place-items-center">
-            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
-            <img
-              src="/frg-logo.png"
-              alt="RFG AI Chart Scanner"
-              className="relative h-11 w-11 object-contain"
-              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8))" }}
-            />
-          </span>
-          <span>RFG <span className="text-primary">AI</span></span>
+        <Link to="/" className="mb-8 flex items-center justify-center font-display text-xl font-black">
+          <span className="text-primary">Rich Forever Global</span><span className="ml-2">Chart Scanner</span>
         </Link>
 
         <div className="glass rounded-2xl p-6">
@@ -158,16 +164,23 @@ function AuthPage() {
                 />
               </div>
               <fieldset>
-                <legend className="text-xs font-medium text-muted-foreground">Try free for 3 days</legend>
-                <div className="mt-1 grid grid-cols-2 gap-2">
-                  {(["pro", "elite"] as const).map((plan) => (
-                    <button key={plan} type="button" onClick={() => setTrialPlan(plan)} className={`rounded-md border px-3 py-2 text-left text-sm transition ${trialPlan === plan ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent"}`}>
-                      <span className="block font-semibold capitalize">{plan}</span>
-                      <span className="block text-[11px] text-muted-foreground">{plan === "pro" ? "$14.99/mo after trial" : "$99/mo after trial"}</span>
+                <legend className="text-xs font-medium text-muted-foreground">Choose your access</legend>
+                <div className="mt-1 grid grid-cols-3 gap-2">
+                  {(trialEnabled ? [
+                    { id: "free_trial", label: `Try free for ${trialDays} days`, sub: "No payment today" },
+                    { id: "pro", label: "Pro", sub: "$45/mo after trial" },
+                    { id: "elite", label: "Elite", sub: "$199/mo after trial" },
+                  ] : [
+                    { id: "pro", label: "Pro", sub: "$45/mo" },
+                    { id: "elite", label: "Elite", sub: "$199/mo" },
+                  ] as const).map((plan) => (
+                    <button key={plan.id} type="button" onClick={() => setTrialPlan(plan.id as typeof trialPlan)} className={`rounded-md border px-3 py-2 text-left text-sm transition ${trialPlan === plan.id ? "border-primary bg-primary/10 text-primary" : "hover:bg-accent"}`}>
+                      <span className="block font-semibold">{plan.label}</span>
+                      <span className="block text-[11px] text-muted-foreground">{plan.sub}</span>
                     </button>
                   ))}
                 </div>
-                <p className="mt-2 text-[11px] text-muted-foreground">No charge today. Subscribe through Paystack before your trial ends to keep access, and cancel renewal any time.</p>
+                <p className="mt-2 text-[11px] text-muted-foreground">{trialEnabled ? "Trial length follows Admin Settings. Subscribe through Paystack before your trial ends to keep access." : "Free trial is currently off. Choose a paid plan to continue."}</p>
               </fieldset>
               </>
             )}

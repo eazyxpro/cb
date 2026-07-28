@@ -10,11 +10,11 @@ import { getDeviceFingerprint } from "@/lib/device-fingerprint";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "RFG AI Chart Scanner — Scan Any Chart With Your Own Strategy" },
+      { title: "Rich Forever Global Chart Scanner — Scan Any Chart With the RFG Strategy Vault" },
       {
         name: "description",
         content:
-          "Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Auto-detects pair and timeframe, then scans it strictly through your uploaded strategy.",
+          "Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Auto-detects pair and timeframe, then scans it strictly through the RFG strategy vault.",
       },
     ],
   }),
@@ -33,12 +33,6 @@ interface Slot {
 
 type ScanMode = "new" | "re_entry";
 
-type StrategyOption = {
-  id: string;
-  name: string;
-  category: string | null;
-  description: string | null;
-};
 
 type TrialStatus = {
   isAdmin: boolean;
@@ -50,6 +44,8 @@ type TrialStatus = {
   trialExpired: boolean;
   dailyLimit: number | null;
   usedToday: number;
+  canUseReentry?: boolean;
+  canUseMentorNote?: boolean;
 };
 
 function TrialBanner({ status }: { status: TrialStatus | null }) {
@@ -78,6 +74,7 @@ function TrialBanner({ status }: { status: TrialStatus | null }) {
 }
 
 const STORAGE_KEY = "rfg-scanner-state-v3";
+const TEMP_SCREENSHOT_TTL_MS = 24 * 60 * 60 * 1000;
 
 function readFile(file: File): Promise<string> {
   return new Promise((resolve, reject) => {
@@ -100,10 +97,9 @@ function ScannerPage() {
   const [scanMode, setScanMode] = useState<ScanMode>("new");
   const [reused, setReused] = useState(false);
   const [trialStatus, setTrialStatus] = useState<TrialStatus | null>(null);
-  const [strategies, setStrategies] = useState<StrategyOption[]>([]);
-  const [selectedStrategyId, setSelectedStrategyId] = useState("");
   const [traderThesis, setTraderThesis] = useState("");
   const [reentryNotice, setReentryNotice] = useState<string | null>(null);
+  const [tempCreatedAt, setTempCreatedAt] = useState<number | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -121,20 +117,6 @@ function ScannerPage() {
     };
   }, [result]); // refresh after each scan so the count updates
 
-  useEffect(() => {
-    let cancelled = false;
-    (async () => {
-      try {
-        const auth = await authHeaders();
-        const response = await fetch("/api/analyze", { headers: auth });
-        if (response.ok && !cancelled) setStrategies((await response.json()).strategies ?? []);
-      } catch {
-        // The scanner remains usable with automatic matching.
-      }
-    })();
-    return () => { cancelled = true; };
-  }, []);
-
   // Restore where the user left off
   useEffect(() => {
     try {
@@ -146,12 +128,20 @@ function ScannerPage() {
           analysisId?: string | null;
           priorAnalysisId?: string | null;
           scanMode?: ScanMode;
+          savedAt?: number;
         };
-        if (saved.slots?.length) setSlots(saved.slots);
-        if (saved.result) setResult(saved.result);
-        if (saved.analysisId) setAnalysisId(saved.analysisId);
-        if (saved.priorAnalysisId) setPriorAnalysisId(saved.priorAnalysisId);
-        if (saved.scanMode === "re_entry" || saved.scanMode === "new") setScanMode(saved.scanMode);
+        if (saved.savedAt && Date.now() - saved.savedAt > TEMP_SCREENSHOT_TTL_MS) {
+          localStorage.removeItem(STORAGE_KEY);
+        } else {
+          if (saved.slots?.length) setSlots(saved.slots);
+          if (saved.savedAt) setTempCreatedAt(saved.savedAt);
+          if (saved.result) setResult(saved.result);
+        }
+        if (!(saved.savedAt && Date.now() - saved.savedAt > TEMP_SCREENSHOT_TTL_MS)) {
+          if (saved.analysisId) setAnalysisId(saved.analysisId);
+          if (saved.priorAnalysisId) setPriorAnalysisId(saved.priorAnalysisId);
+          if (saved.scanMode === "re_entry" || saved.scanMode === "new") setScanMode(saved.scanMode);
+        }
       }
       const prior = localStorage.getItem("rfg-continue-analysis-id");
       if (prior) {
@@ -169,16 +159,29 @@ function ScannerPage() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, analysisId, priorAnalysisId, scanMode }));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, analysisId, priorAnalysisId, scanMode, savedAt: tempCreatedAt ?? Date.now() }));
     } catch {
       /* quota — ignore */
     }
-  }, [slots, result, analysisId, priorAnalysisId, scanMode, hydrated]);
+  }, [slots, result, analysisId, priorAnalysisId, scanMode, tempCreatedAt, hydrated]);
+
+  useEffect(() => {
+    if (!tempCreatedAt || slots.length === 0) return;
+    const timer = window.setInterval(() => {
+      if (Date.now() - tempCreatedAt > TEMP_SCREENSHOT_TTL_MS) {
+        setSlots([]);
+        setZoomSrc(null);
+        localStorage.removeItem(STORAGE_KEY);
+      }
+    }, 60_000);
+    return () => window.clearInterval(timer);
+  }, [tempCreatedAt, slots.length]);
 
   const onDrop = useCallback(
     async (files: File[]) => {
       const room = Math.max(0, 10 - slots.length);
       const accepted = files.slice(0, room);
+      if (slots.length === 0) setTempCreatedAt(Date.now());
       const newSlots: Slot[] = await Promise.all(
         accepted.map(async (f) => ({
           id: crypto.randomUUID(),
@@ -217,7 +220,6 @@ function ScannerPage() {
           images: slots.map((s) => ({ dataUrl: s.dataUrl, mime: s.mime })),
           tradingMode: "auto",
           priorAnalysisId: scanMode === "re_entry" ? priorAnalysisId : null,
-          selectedStrategyId: selectedStrategyId || null,
           traderThesis: traderThesis || null,
         }),
       });
@@ -269,6 +271,7 @@ function ScannerPage() {
     setResult(null);
     setError(null);
     setAnalysisId(null);
+    setTempCreatedAt(null);
     setReused(false);
     try {
       localStorage.removeItem(STORAGE_KEY);
@@ -296,12 +299,12 @@ function ScannerPage() {
           <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
           Auto-detects pair · timeframe · trading mode
         </motion.div>
-        <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-5xl">
-          Drop a chart.<br className="sm:hidden" />
-          <span className="bg-gradient-to-r from-primary to-primary/60 bg-clip-text text-transparent"> We do the rest.</span>
+        <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-6xl">
+          Premium AI chart scanning,<br className="hidden sm:block" />
+          <span className="bg-gradient-to-r from-primary via-emerald-300 to-primary/60 bg-clip-text text-transparent"> built for RFG traders.</span>
         </h1>
-        <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Upload any chart screenshot. RFG AI Chart Scanner auto-detects the pair, timeframe and best trading style, then returns a clean plan built strictly from your strategy library.
+        <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
+          Upload your chart screenshot and let the scanner read structure, liquidity, timeframe, entry zones, risk, and continuation context through the RFG knowledge base.
         </p>
       </section>
 
@@ -311,7 +314,7 @@ function ScannerPage() {
           href="/testimonials"
           className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm transition hover:bg-primary/10"
         >
-          <span>⭐ See what traders are saying about RFG AI Chart Scanner</span>
+          <span>⭐ See what traders are saying about Rich Forever Global Chart Scanner</span>
           <span className="text-primary">Read reviews →</span>
         </a>
         {(analysisId || priorAnalysisId) && (
@@ -323,28 +326,32 @@ function ScannerPage() {
                   Keep New scan for fresh charts. Use Re-entry when the market moved your way and you want the next entry from the same setup.
                 </p>
               </div>
-              <div className="inline-flex rounded-lg border bg-background/60 p-1 text-xs">
-                <button
-                  onClick={() => { setScanMode("new"); setPriorAnalysisId(null); }}
-                  className={`rounded-md px-3 py-1.5 font-medium transition ${scanMode === "new" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                >
-                  New scan
-                </button>
-                <button
-                  onClick={() => {
-                    setScanMode("re_entry");
-                    if (!priorAnalysisId && analysisId) setPriorAnalysisId(analysisId);
-                    setSlots([]);
-                    setResult(null);
-                    setReused(false);
-                  }}
-                  disabled={!analysisId && !priorAnalysisId}
-                  className={`rounded-md px-3 py-1.5 font-medium transition disabled:opacity-40 ${scanMode === "re_entry" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
-                  type="button"
-                >
-                  Re-entry upload
-                </button>
-              </div>
+              {trialStatus?.canUseReentry ? (
+                <div className="inline-flex rounded-lg border bg-background/60 p-1 text-xs">
+                  <button
+                    onClick={() => { setScanMode("new"); setPriorAnalysisId(null); setSlots([]); setTempCreatedAt(null); setResult(null); setReused(false); }}
+                    className={`rounded-md px-3 py-1.5 font-medium transition ${scanMode === "new" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                  >
+                    New scan
+                  </button>
+                  <button
+                    onClick={() => {
+                      setScanMode("re_entry");
+                      if (!priorAnalysisId && analysisId) setPriorAnalysisId(analysisId);
+                      setSlots([]);
+                      setResult(null);
+                      setReused(false);
+                    }}
+                    disabled={!analysisId && !priorAnalysisId}
+                    className={`rounded-md px-3 py-1.5 font-medium transition disabled:opacity-40 ${scanMode === "re_entry" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                    type="button"
+                  >
+                    Re-entry upload
+                  </button>
+                </div>
+              ) : (
+                <a href="/subscribe" className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">Upgrade to unlock the Re-entry Scanner</a>
+              )}
             </div>
           </div>
         )}
@@ -472,17 +479,14 @@ function ScannerPage() {
               </div>
             )}
 
-            <section className="glass rounded-2xl p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Mentor context</p>
-                  <p className="mt-1 text-sm text-muted-foreground">Optionally select a strategy or explain what you see. The mentor will still test it against the raw chart and every approved strategy.</p>
-                </div>
-                {strategies.length > 0 && <select value={selectedStrategyId} onChange={(event) => setSelectedStrategyId(event.target.value)} className="max-w-full rounded-md border bg-background px-3 py-2 text-sm"><option value="">Auto-match every strategy</option>{strategies.map((strategy) => <option key={strategy.id} value={strategy.id}>{strategy.name}{strategy.category ? ` · ${strategy.category}` : ""}</option>)}</select>}
-              </div>
-              <textarea value={traderThesis} onChange={(event) => setTraderThesis(event.target.value.slice(0, 1200))} rows={3} maxLength={1200} placeholder="Example: I think price swept lows and is ready to buy after a M15 break of structure." className="mt-3 w-full resize-none rounded-md border bg-background px-3 py-2 text-sm" />
-              <p className="mt-1 text-right text-[10px] text-muted-foreground">{traderThesis.length}/1200</p>
-            </section>
+            {trialStatus?.canUseMentorNote !== false && (
+              <section className="glass rounded-2xl p-4 sm:p-5">
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Optional note</p>
+                <p className="mt-1 text-sm text-muted-foreground">Add what you notice if you want. The AI will still read the chart itself and run the full RFG analysis.</p>
+                <textarea value={traderThesis} onChange={(event) => setTraderThesis(event.target.value.slice(0, 1200))} rows={3} maxLength={1200} placeholder="Optional: tell the AI what you think is happening. Example: price may be breaking structure near a demand zone." className="mt-3 w-full resize-none rounded-md border bg-background px-3 py-2 text-sm" />
+                <p className="mt-1 text-right text-[10px] text-muted-foreground">{traderThesis.length}/1200</p>
+              </section>
+            )}
 
             <div className="glass rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
