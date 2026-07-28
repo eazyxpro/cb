@@ -8,14 +8,13 @@ async function guardAdmin(request: Request) {
   return auth;
 }
 
-import { createAiGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
+import { runAi } from "@/lib/ai-providers.server";
 
 async function extractTextFromFile(
   fileBuffer: ArrayBuffer,
   mime: string,
   filename: string,
 ): Promise<string> {
-  const gateway = createAiGateway();
   const b64 = Buffer.from(fileBuffer).toString("base64");
   const dataUrl = `data:${mime};base64,${b64}`;
 
@@ -40,8 +39,8 @@ async function extractTextFromFile(
     return new TextDecoder().decode(fileBuffer);
   }
 
-  const { text } = await generateText({
-    model: gateway(CHAT_MODEL),
+  const { text } = await runAi({
+    purpose: "document_extraction",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     messages: [{ role: "user", content: contentParts as any }],
   });
@@ -80,11 +79,10 @@ function parseStrategyExtraction(value: string): ExtractedStrategy {
 }
 
 async function extractStrategyForReview(file: File): Promise<{ text: string; extraction: ExtractedStrategy }> {
-  const gateway = createAiGateway();
   const dataUrl = `data:${file.type || "application/pdf"};base64,${Buffer.from(await file.arrayBuffer()).toString("base64")}`;
   const prompt = "Read this entire trading strategy PDF. Preserve every useful rule, definition, example, condition, and instruction in an exhaustive TRANSCRIPT section. Then provide a JSON object with exactly these keys: name, category, description, indicators, entries, exits, confirmations, riskManagement, marketStructure, psychology, timeframes. Each array contains concise strings. Do not invent rules. Return TRANSCRIPT followed by JSON.";
-  const { text } = await generateText({
-    model: gateway(CHAT_MODEL),
+  const { text } = await runAi({
+    purpose: "strategy_intake",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     messages: [{ role: "user", content: [{ type: "text", text: prompt }, { type: "file", data: dataUrl, mediaType: file.type || "application/pdf" }] as any }],
   });

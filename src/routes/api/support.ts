@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { generateText } from "ai";
-import { createAiGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
+import { runAi } from "@/lib/ai-providers.server";
 import { authenticate } from "@/lib/server-auth.server";
 
 const SUPPORT_SYSTEM_PROMPT = `You are the EazyXPro support assistant. Help users navigate the product, sign in, manage their account, subscriptions, scanner uploads, scan history, Telegram contact, and general troubleshooting.
@@ -38,8 +38,8 @@ export const Route = createFileRoute("/api/support")({
         try {
           const content: Array<Record<string, unknown>> = [{ type: "text", text: message }];
           images.forEach((image) => content.push({ type: "image", image }));
-          const { text } = await generateText({
-            model: createAiGateway()(CHAT_MODEL),
+          const { text } = await runAi({
+            purpose: "support_assistant",
             system: SUPPORT_SYSTEM_PROMPT,
             // The provider's multimodal content type is broader than the SDK's public union.
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
