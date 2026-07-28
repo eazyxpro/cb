@@ -49,7 +49,9 @@ export const Route = createFileRoute("/api/admin-billing")({
         const now = Date.now();
         const rows = (isMissingSchema(paymentsError) ? [] : payments ?? []) as PaymentRow[];
         const successfulPayments = rows.filter((payment) => payment.status === "success");
-        const activeProfiles = (isMissingSchema(profilesError) ? [] : profiles ?? []).filter((profile) =>
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const profileRows = (isMissingSchema(profilesError) ? [] : profiles ?? []) as Array<Record<string, any>>;
+        const activeProfiles = profileRows.filter((profile) =>
           (profile.subscription_status === "active" || profile.subscription_status === "cancel_at_period_end") &&
           !!profile.subscription_expires_at &&
           new Date(profile.subscription_expires_at).getTime() > now,

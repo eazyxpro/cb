@@ -57,7 +57,8 @@ export const Route = createFileRoute("/api/admin-users")({
         }
         if (error) return new Response(error.message, { status: 500 });
 
-        const rows = ((profiles ?? []) as Array<Record<string, any>>).map((profile) => ({
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const rows: Array<Record<string, any>> = ((profiles ?? []) as Array<Record<string, any>>).map((profile) => ({
           has_unlimited_scans: false,
           plan_code: "free_trial",
           subscription_status: "none",
