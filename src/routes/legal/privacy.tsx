@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const Route = createFileRoute("/legal/privacy")({
-  head: () => ({ meta: [{ title: "Privacy Policy — Rich Forever Global Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Privacy Policy — EazyXPro" }] }),
   component: PrivacyPage,
 });
 
@@ -10,7 +10,7 @@ function PrivacyPage() {
   return (
     <LegalLayout title="Privacy Policy" updated="19 July 2026">
       <p>
-        This Privacy Policy explains what information Rich Forever Global Chart Scanner ("we," "us") collects,
+        This Privacy Policy explains what information EazyXPro ("we," "us") collects,
         why, and how it's handled. By using the Service you agree to this Policy.
       </p>
 

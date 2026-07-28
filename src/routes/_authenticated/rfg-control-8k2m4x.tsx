@@ -26,11 +26,12 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
+import { AiManagementPanel } from "@/components/admin/AiManagementPanel";
 
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
   head: () => ({
     meta: [
-      { title: "RFG Control — Rich Forever Global Chart Scanner" },
+      { title: "EazyXPro Control — EazyXPro" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -193,6 +194,7 @@ type BillingAnalytics = {
 };
 
 type Section =
+  | "aiManagement"
   | "dashboard"
   | "scanner"
   | "strategies"
@@ -229,6 +231,7 @@ const NAV: Array<{ id: Section; label: string; icon: React.ComponentType<{ class
   { id: "signals", label: "Signal History", icon: Radio, group: "Telegram" },
   { id: "telegram", label: "Telegram Integration", icon: Send, group: "Telegram" },
   { id: "journal", label: "Trading Journal", icon: NotebookPen, group: "Data" },
+  { id: "aiManagement", label: "AI Management", icon: SettingsIcon, group: "Platform" },
   { id: "api", label: "API Integration", icon: SettingsIcon, group: "Platform" },
   { id: "brokers", label: "Recommended Brokers", icon: Trophy, group: "Platform" },
   { id: "analytics", label: "Analytics", icon: BarChart3, group: "Platform" },
@@ -408,7 +411,7 @@ function AdminPage() {
         className={`hidden md:flex flex-col border-r bg-surface/60 backdrop-blur transition-all ${collapsed ? "w-16" : "w-60"}`}
       >
         <div className="flex items-center justify-between px-3 py-4 border-b">
-          {!collapsed && <span className="text-xs font-bold uppercase tracking-widest text-primary">RFG Control</span>}
+          {!collapsed && <span className="text-xs font-bold uppercase tracking-widest text-primary">EazyXPro Control</span>}
           <button
             onClick={() => setCollapsed((c) => !c)}
             className="ml-auto rounded-md p-1 text-muted-foreground hover:bg-accent"
@@ -475,7 +478,7 @@ function AdminPage() {
               transition={{ type: "tween", duration: 0.2 }}
               className="fixed inset-y-0 left-0 z-50 w-64 border-r bg-surface md:hidden overflow-y-auto"
             >
-              <div className="px-3 py-4 border-b text-xs font-bold uppercase tracking-widest text-primary">RFG Control</div>
+              <div className="px-3 py-4 border-b text-xs font-bold uppercase tracking-widest text-primary">EazyXPro Control</div>
               <nav className="p-2 space-y-4">
                 {Object.entries(groups).map(([group, items]) => (
                   <div key={group}>
@@ -514,7 +517,7 @@ function AdminPage() {
             </button>
             <div>
               <h1 className="text-lg font-bold">{NAV.find((n) => n.id === section)?.label ?? "Dashboard"}</h1>
-              <p className="text-xs text-muted-foreground">Rich Forever Global Chart Scanner admin console</p>
+              <p className="text-xs text-muted-foreground">EazyXPro admin console</p>
             </div>
           </div>
           <div className="rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] text-primary">Super Admin</div>
@@ -577,6 +580,7 @@ function AdminPage() {
           {section === "scanner" && <LiveScannerView analyses={analyses} onRefresh={loadHistory} onOpenScanner={() => navigate({ to: "/" })} />}
           {section === "knowledge" && <KnowledgeMapView strategies={strategies} builtinCount={builtinStrategyCount} docsByStrategy={docsByStrategy} loadDocs={loadDocs} onOpenStrategies={() => setSection("strategies")} />}
           {section === "journal" && <JournalRollupView analyses={analyses} />}
+          {section === "aiManagement" && <AiManagementPanel authHeaders={authHeaders} />}
           {section === "api" && <IntegrationVerificationView />}
           {section === "brokers" && <BrokerManagementView brokers={brokers} onChange={loadBrokers} />}
           {section === "analytics" && (
@@ -585,9 +589,9 @@ function AdminPage() {
           {section === "settings" && <TrialSettingsView />}
           {section === "about" && (
             <div className="glass rounded-xl p-6 max-w-3xl">
-              <h2 className="text-xl font-bold mb-2">About Rich Forever Global Chart Scanner</h2>
+              <h2 className="text-xl font-bold mb-2">About EazyXPro</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                Rich Forever Global Chart Scanner is a premium trading assistant that analyzes uploaded chart screenshots against the administrator's proprietary strategy library. It saves traders hours of screen time by delivering a structured plan — entry, stop, targets, and the confluences behind them — using only the rules in the RFG vault.
+                EazyXPro is a premium trading assistant that analyzes uploaded chart screenshots against the administrator's proprietary strategy library. It saves traders hours of screen time by delivering a structured plan — entry, stop, targets, and the confluences behind them — using only the rules in the EazyXPro vault.
               </p>
             </div>
           )}
@@ -595,7 +599,7 @@ function AdminPage() {
             <div className="glass rounded-xl p-6 max-w-3xl prose prose-invert prose-sm">
               <h2 className="text-xl font-bold mb-2">Terms & Conditions</h2>
               <p className="text-sm text-muted-foreground">
-                Rich Forever Global Chart Scanner provides educational trading analysis. Signals are generated from the administrator's uploaded strategies and are not financial advice. Users trade at their own risk. By using the platform you agree not to redistribute strategy content or reverse-engineer the analysis engine.
+                EazyXPro provides educational trading analysis. Signals are generated from the administrator's uploaded strategies and are not financial advice. Users trade at their own risk. By using the platform you agree not to redistribute strategy content or reverse-engineer the analysis engine.
               </p>
             </div>
           )}
@@ -1459,7 +1463,7 @@ function StrategyIntakePanel({ intakes, onChange }: { intakes: StrategyIntake[];
       <div>
         <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">Reviewed ingestion</p>
         <h2 className="mt-1 font-semibold">Upload strategy PDF</h2>
-        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">RFG AI extracts the complete document and its trading concepts. Nothing reaches the scanner until you approve it.</p>
+        <p className="mt-1 text-xs leading-relaxed text-muted-foreground">EazyXPro AI extracts the complete document and its trading concepts. Nothing reaches the scanner until you approve it.</p>
       </div>
       <form onSubmit={upload} className="space-y-3">
         <input type="file" accept="application/pdf,.pdf" onChange={(event) => setFile(event.target.files?.[0] ?? null)} className="w-full rounded-md border bg-background px-3 py-2 text-xs" disabled={busy} />

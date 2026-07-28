@@ -4,7 +4,7 @@ import { KeyRound, MessageCircle, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/account")({
-  head: () => ({ meta: [{ title: "Account - Rich Forever Global Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Account - EazyXPro" }] }),
   component: AccountPage,
 });
 
@@ -62,7 +62,7 @@ function AccountPage() {
     <main className="mx-auto max-w-3xl px-4 py-10 sm:px-6">
       <p className="text-sm font-semibold text-primary">Account</p>
       <h1 className="mt-1 font-display text-3xl font-bold">Profile and security</h1>
-      <p className="mt-2 text-sm text-muted-foreground">Manage your Rich Forever Global Chart Scanner account. Subscription controls and receipts are in Billing.</p>
+      <p className="mt-2 text-sm text-muted-foreground">Manage your EazyXPro account. Subscription controls and receipts are in Billing.</p>
       {error && <div className="mt-6 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>}
       {message && <div className="mt-6 rounded-md border border-primary/40 bg-primary/10 px-4 py-3 text-sm text-primary">{message}</div>}
       <div className="mt-8 grid gap-5 md:grid-cols-2">

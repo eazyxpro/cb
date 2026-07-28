@@ -78,14 +78,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Rich Forever Global Chart Scanner — AI Trading Chart Analysis" },
+      { title: "EazyXPro — AI Trading Chart Analysis" },
       {
         name: "description",
         content:
-          "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis grounded strictly in the RFG strategy library.",
+          "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis grounded strictly in the EazyXPro strategy library.",
       },
-      { name: "author", content: "RFG" },
-      { property: "og:title", content: "Rich Forever Global Chart Scanner" },
+      { name: "author", content: "EazyXPro" },
+      { property: "og:title", content: "EazyXPro" },
       {
         property: "og:description",
         content:
@@ -96,8 +96,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/rfg-favicon.svg", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/rfg-favicon.svg" },
+      { rel: "icon", href: "/eazyxpro-icon.png", type: "image/png" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -177,9 +177,10 @@ function TopBar() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="font-display text-lg font-black tracking-tight">
-          <span className="text-primary">Rich Forever Global</span>
-          <span className="ml-2 text-foreground">Chart Scanner</span>
+        <Link to="/" className="flex items-center gap-2 font-display text-lg font-black tracking-tight">
+          <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-7 w-auto" />
+          <span className="text-primary">EazyXPro</span>
+          <span className="hidden text-foreground sm:inline">Chart Scanner</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {email ? (
@@ -325,12 +326,13 @@ function SiteFooter() {
     <footer className="mt-16 border-t bg-surface/30">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
         <div className="sm:col-span-2">
-          <div className="font-display text-base font-black">
-            <span className="text-primary">Rich Forever Global</span>
+          <div className="flex items-center gap-2 font-display text-base font-black">
+            <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-6 w-auto" />
+            <span className="text-primary">EazyXPro</span>
             <span className="ml-2 text-foreground">Chart Scanner</span>
           </div>
           <p className="mt-3 max-w-sm text-xs text-muted-foreground leading-relaxed">
-            Grounded strictly in the RFG strategy vault. Educational analysis, not financial advice.
+            Grounded strictly in the EazyXPro strategy vault. Educational analysis, not financial advice.
           </p>
         </div>
         <div>
@@ -363,7 +365,7 @@ function SiteFooter() {
       </div>
       <div className="border-t">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-muted-foreground">
-          <span>© {new Date().getFullYear()} Rich Forever Global · Chart Scanner</span>
+          <span>© {new Date().getFullYear()} EazyXPro · Chart Scanner</span>
           <span>@richforeverglobal</span>
         </div>
       </div>
@@ -389,8 +391,8 @@ function AppStatusGate({ children }: { children: ReactNode }) {
   }, []);
 
   if (!status || pathname.startsWith("/rfg-control-8k2m4x")) return <>{children}</>;
-  if (status.maintenance_mode && status.allowed === false) return <StatusPage title="Maintenance Mode" message="Rich Forever Global Chart Scanner is temporarily offline for your access level while admins complete updates. Please check back shortly." />;
-  if (!status.publish_mode && pathname !== "/auth") return <StatusPage title="Launch Paused" message="Rich Forever Global Chart Scanner is not publicly available right now. Admins can re-enable Publish Mode from Control Settings." />;
+  if (status.maintenance_mode && status.allowed === false) return <StatusPage title="Maintenance Mode" message="EazyXPro is temporarily offline for your access level while admins complete updates. Please check back shortly." />;
+  if (!status.publish_mode && pathname !== "/auth") return <StatusPage title="Launch Paused" message="EazyXPro is not publicly available right now. Admins can re-enable Publish Mode from Control Settings." />;
   return <>{children}</>;
 }
 

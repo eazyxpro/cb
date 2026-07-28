@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const Route = createFileRoute("/legal/terms")({
-  head: () => ({ meta: [{ title: "Terms of Service — Rich Forever Global Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Terms of Service — EazyXPro" }] }),
   component: TermsPage,
 });
 
@@ -10,16 +10,16 @@ function TermsPage() {
   return (
     <LegalLayout title="Terms of Service" updated="19 July 2026">
       <p>
-        These Terms of Service ("Terms") govern your access to and use of Rich Forever Global Chart Scanner
-        (the "Service"), operated by Rich Forever Global ("RFG," "we," "us," or "our"). By creating
+        These Terms of Service ("Terms") govern your access to and use of EazyXPro
+        (the "Service"), operated by EazyXPro ("EazyXPro," "we," "us," or "our"). By creating
         an account or using the Service, you agree to these Terms. If you do not agree, do not use
         the Service.
       </p>
 
       <h2>1. The Service</h2>
       <p>
-        Rich Forever Global Chart Scanner analyzes trading chart images you upload and returns an AI-generated,
-        educational assessment based on proprietary strategy documents maintained by RFG. The
+        EazyXPro analyzes trading chart images you upload and returns an AI-generated,
+        educational assessment based on proprietary strategy documents maintained by EazyXPro. The
         Service is a decision-support and learning tool. It is not a licensed financial advisory
         service, and it does not execute trades or manage funds on your behalf.
       </p>
@@ -57,7 +57,7 @@ function TermsPage() {
       <p>
         Purchased scan credits or tokens that have been used are not refundable. Where purchased
         scan credits or tokens have not been used, a refund may be considered in accordance with
-        RFG's applicable business rules. You must explicitly accept this policy before Paystack
+        EazyXPro's applicable business rules. You must explicitly accept this policy before Paystack
         checkout begins. This policy does not limit any non-excludable rights available under
         applicable law.
       </p>
@@ -65,10 +65,10 @@ function TermsPage() {
       <h2>6. Intellectual Property</h2>
       <p>
         The Service, including its AI prompts, strategy knowledge base, branding, and underlying
-        software, is the property of RFG and its licensors. Nothing in these Terms grants you
+        software, is the property of EazyXPro and its licensors. Nothing in these Terms grants you
         ownership of any part of the Service. Analysis results generated for your own uploaded
         charts are yours to use personally; the strategy logic and prompts that produced them remain
-        RFG's proprietary property.
+        EazyXPro's proprietary property.
       </p>
 
       <h2>7. No Financial Advice</h2>
@@ -89,7 +89,7 @@ function TermsPage() {
       <h2>9. Disclaimers and Limitation of Liability</h2>
       <p>
         The Service is provided "as is" and "as available," without warranties of any kind, express
-        or implied. To the maximum extent permitted by law, RFG shall not be liable for any indirect,
+        or implied. To the maximum extent permitted by law, EazyXPro shall not be liable for any indirect,
         incidental, special, consequential, or punitive damages, including trading losses, arising
         from your use of the Service.
       </p>

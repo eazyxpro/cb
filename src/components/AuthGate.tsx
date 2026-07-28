@@ -111,7 +111,7 @@ function RecommendedBrokerPopup() {
         <div className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">★ Recommended Broker</div>
         <div className="mt-5 flex items-center gap-3">
           {broker.logo_url ? <img src={broker.logo_url} alt="" className="h-12 w-12 rounded-xl border object-cover" /> : <div className="grid h-12 w-12 place-items-center rounded-xl border bg-primary/10 font-black text-primary">{broker.name[0]}</div>}
-          <div><h3 className="text-xl font-black">{broker.name}</h3><p className="text-xs text-muted-foreground">Officially recommended by Rich Forever Global Chart Scanner</p></div>
+          <div><h3 className="text-xl font-black">{broker.name}</h3><p className="text-xs text-muted-foreground">Officially recommended by EazyXPro</p></div>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">{broker.description}</p>
         {features.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-3">{features.map((feature) => <div key={feature} className="rounded-lg border px-2 py-2 text-center text-[11px]">{feature}</div>)}</div>}
@@ -144,7 +144,7 @@ function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pt-24">
           <div className="mx-auto inline-flex items-center gap-2 rounded-full border bg-surface/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            AI Chart Scanner · Built on the RFG strategy vault
+            AI Chart Scanner · Built on the EazyXPro strategy vault
           </div>
           <h1 className="mt-6 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
             Trade Smarter.<br />
@@ -153,7 +153,7 @@ function LandingPage() {
             </span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Rich Forever Global Chart Scanner reads it through the RFG strategy vault and returns a full trading plan in seconds.
+            Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. EazyXPro reads it through the EazyXPro strategy vault and returns a full trading plan in seconds.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/auth" className="glow-primary rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
@@ -173,7 +173,7 @@ function LandingPage() {
               <span className="ml-3 text-[11px] text-muted-foreground">rfg-ai · live-scan</span>
             </div>
             <pre className="mono overflow-x-auto p-4 text-left text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
-{`# Chart screenshot  →  RFG strategy match
+{`# Chart screenshot  →  EazyXPro strategy match
 POST /api/analyze
 { "images": [ "chart.png" ], "mode": "auto" }
 
@@ -206,7 +206,7 @@ POST /api/analyze
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { i: ScanLine, t: "Multi-chart Scanner", d: "Upload up to 10 charts at once. Pair, timeframe and mode are auto-detected — no manual toggles." },
-            { i: Brain, t: "Strategy Vault", d: "Every scan runs strictly through the RFG strategy vault. Zero generic AI opinions." },
+            { i: Brain, t: "Strategy Vault", d: "Every scan runs strictly through the EazyXPro strategy vault. Zero generic AI opinions." },
             { i: LineChart, t: "Structured Trade Plans", d: "Entry, stop, TP1/TP2/TP3 and every confluence — copy-ready with one tap." },
             { i: Zap, t: "Progress Tracking", d: "Re-upload the same setup later. The AI tracks your trade instead of stacking new entries." },
             { i: ShieldCheck, t: "Secure Accounts", d: "Create an account and access the scanner immediately while your history stays tied to your login." },
@@ -231,7 +231,7 @@ POST /api/analyze
         <div className="grid gap-4 md:grid-cols-3">
           {[
             { n: "01", t: "Upload a chart", d: "Drop up to 10 screenshots. Any pair, any timeframe. Pair and timeframe are auto-detected." },
-            { n: "02", t: "AI reads it", d: "The engine cross-checks the chart against every approved RFG strategy — never merging rules." },
+            { n: "02", t: "AI reads it", d: "The engine cross-checks the chart against every approved EazyXPro strategy — never merging rules." },
             { n: "03", t: "Get the plan", d: "Entry zone, stop, targets, and every confluence behind the call — in plain language." },
           ].map((s) => (
             <div key={s.n} className="relative overflow-hidden rounded-2xl border bg-surface/40 p-6">
@@ -244,12 +244,12 @@ POST /api/analyze
       </Section>
 
       {/* Why choose */}
-      <Section title="Why traders choose RFG" subtitle="Built to save you hours — without cutting corners.">
+      <Section title="Why traders choose EazyXPro" subtitle="Built to save you hours — without cutting corners.">
         <div className="grid gap-3 sm:grid-cols-2">
           {[
             "No more staring at charts waiting for a setup.",
             "Every signal is explained with the confluences behind it.",
-            "The RFG strategy vault stays private — internal names never leak.",
+            "The EazyXPro strategy vault stays private — internal names never leak.",
             "Works across Forex, Gold, Indices, Crypto, and Stocks.",
             "Mobile-first — feels like a native app on your phone.",
             "Simple UI for beginners, deep enough for veterans.",
@@ -266,11 +266,11 @@ POST /api/analyze
       <Section title="Frequently Asked Questions">
         <div className="mx-auto max-w-3xl space-y-2">
           {[
-            { q: "Do I need trading experience to use Rich Forever Global Chart Scanner?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can dig into the confluence breakdown for deeper insight." },
+            { q: "Do I need trading experience to use EazyXPro?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can dig into the confluence breakdown for deeper insight." },
             { q: "What markets does it support?", a: "Forex, Gold, Indices, Crypto, and Stocks. Anything with a chart screenshot works." },
             { q: "Where does the AI's knowledge come from?", a: "Strictly from strategy documents uploaded to the vault. It never invents rules." },
             { q: "Do I need to wait for approval?", a: "No. Approval is paused for now, so any signed-in user can access the scanner immediately." },
-            { q: "Is this financial advice?", a: "No. RFG provides educational analysis. All trading decisions and risk are yours." },
+            { q: "Is this financial advice?", a: "No. EazyXPro provides educational analysis. All trading decisions and risk are yours." },
           ].map((f, i) => (
             <FaqItem key={i} q={f.q} a={f.a} />
           ))}
@@ -286,7 +286,7 @@ POST /api/analyze
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5">
             <div className="flex items-center gap-2 text-sm font-bold text-amber-400">⚠ Risk Warning</div>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-              <strong className="text-foreground">Trading involves substantial risk of loss.</strong> Rich Forever Global Chart Scanner is an educational analysis tool and does not guarantee profits. Past performance does not indicate future results. Only trade with capital you can afford to lose. Consult a licensed financial advisor before trading.
+              <strong className="text-foreground">Trading involves substantial risk of loss.</strong> EazyXPro is an educational analysis tool and does not guarantee profits. Past performance does not indicate future results. Only trade with capital you can afford to lose. Consult a licensed financial advisor before trading.
             </p>
           </div>
         </div>
@@ -295,7 +295,7 @@ POST /api/analyze
       {/* Terms */}
       <Section title="Terms & Conditions" subtitle="The short version.">
         <div className="mx-auto max-w-3xl space-y-3 text-sm text-muted-foreground leading-relaxed">
-          <p><strong className="text-foreground">1. Educational use only.</strong> RFG provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice.</p>
+          <p><strong className="text-foreground">1. Educational use only.</strong> EazyXPro provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice.</p>
           <p><strong className="text-foreground">2. Your risk, your decision.</strong> All trades and outcomes are your responsibility.</p>
           <p><strong className="text-foreground">3. Account access.</strong> Sign in to use the scanner. Access rules may change if the platform needs extra protection later.</p>
           <p><strong className="text-foreground">4. No guarantees.</strong> Confidence scores are AI estimates, not certainties.</p>
@@ -308,7 +308,7 @@ POST /api/analyze
       {/* Socials strip — actual footer lives in root layout */}
       <section className="border-t bg-surface/20">
         <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-8 sm:flex-row sm:justify-between">
-          <div className="text-xs text-muted-foreground">Follow Rich Forever Global</div>
+          <div className="text-xs text-muted-foreground">Follow EazyXPro</div>
           <div className="flex gap-2">
             {SOCIALS.map((s) => {
               const Icon = s.icon;
@@ -447,7 +447,7 @@ function ReviewsSection() {
   };
 
   return (
-    <Section title="What Traders Say" subtitle="Approved testimonials from the RFG community.">
+    <Section title="What Traders Say" subtitle="Approved testimonials from the EazyXPro community.">
       <div className="mx-auto max-w-4xl">
         {reviews.length > 0 && (
           <div className="mb-8 flex snap-x gap-4 overflow-x-auto pb-3">
@@ -459,10 +459,10 @@ function ReviewsSection() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <div className="truncate font-semibold text-sm">{r.display_name || "RFG Trader"}</div>
+                      <div className="truncate font-semibold text-sm">{r.display_name || "EazyXPro Trader"}</div>
                       <span className="text-base">{r.country_flag || "🌍"}</span>
                     </div>
-                    <div className="text-[11px] text-muted-foreground">{r.country_name || "RFG Community"} · {new Date(r.created_at).toLocaleDateString()}</div>
+                    <div className="text-[11px] text-muted-foreground">{r.country_name || "EazyXPro Community"} · {new Date(r.created_at).toLocaleDateString()}</div>
                   </div>
                 </div>
                 <div className="mt-3 text-sm text-primary">{"★".repeat(Math.max(1, Math.min(5, r.rating ?? 5)))}<span className="text-muted-foreground">{"★".repeat(5 - Math.max(1, Math.min(5, r.rating ?? 5)))}</span></div>
@@ -508,7 +508,7 @@ function ReviewsSection() {
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="How has Rich Forever Global Chart Scanner helped you?"
+            placeholder="How has EazyXPro helped you?"
             maxLength={400}
             rows={3}
             className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"

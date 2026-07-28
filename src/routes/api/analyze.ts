@@ -1,6 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { generateText } from "ai";
-import { createAiGateway, CHAT_MODEL } from "@/lib/ai-gateway.server";
+import { AnalyzeChart, AiUnavailableError } from "@/lib/ai-providers.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
 import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 import { authenticate } from "@/lib/server-auth.server";
@@ -267,19 +266,20 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
 
         let raw = "";
         try {
-          const gateway = createAiGateway();
-          const { text } = await generateText({
-            model: gateway(CHAT_MODEL),
+          const { text } = await AnalyzeChart({
+            userId,
             system: SYSTEM_PROMPT,
             temperature: 0,
             messages: [
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               { role: "user", content: userContent as any },
             ],
-            maxRetries: 0,
           });
           raw = text;
         } catch (e) {
+          if (e instanceof AiUnavailableError) {
+            return new Response(e.message, { status: e.status >= 400 && e.status < 600 ? e.status : 503 });
+          }
           const err = e as { statusCode?: number; message?: string; lastError?: { statusCode?: number; responseBody?: string } };
           const statusCode = err.statusCode ?? err.lastError?.statusCode;
           const responseBody = err.lastError?.responseBody ?? "";

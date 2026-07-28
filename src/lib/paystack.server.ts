@@ -2,7 +2,7 @@
 // top-level scope that ships to the client — call from inside server
 // handlers only, same pattern as every other *.server.ts file here.
 //
-// Paystack pricing note: current RFG pricing is expressed in USD and
+// Paystack pricing note: current EazyXPro pricing is expressed in USD and
 // charged through Paystack in PAYSTACK_CURRENCY (ZAR by default). The ZAR
 // amount is USD price × USD_TO_ZAR_RATE. Keep the rate configurable in
 // Vercel because exchange rates move.

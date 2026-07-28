@@ -76,30 +76,30 @@ export async function sendTelegramPhotos(chatId: string, imageDataUrls: string[]
 
 export function testimonialCaption(t: { display_name?: string | null; plan_label?: string | null; email?: string | null; comment?: string | null }) {
   return [
-    "<b>New RFG Testimonial Pending Review</b>",
+    "<b>New EazyXPro Testimonial Pending Review</b>",
     `Name: ${escapeHtml(t.display_name || "Not provided")}`,
     `Plan: ${escapeHtml(t.plan_label || "Unknown")}`,
     `Email: ${escapeHtml(t.email || "Unknown")}`,
     t.comment ? `Comment: ${escapeHtml(t.comment)}` : null,
     "",
-    "Approve or reject this inside RFG Control → Pending Testimonials.",
+    "Approve or reject this inside EazyXPro Control → Pending Testimonials.",
   ].filter(Boolean).join("\n");
 }
 
 export function publicTestimonialCaption(t: { display_name?: string | null; plan_label?: string | null; comment?: string | null }) {
   return [
-    "<b>RICH FOREVER GLOBAL TESTIMONIAL</b>",
+    "<b>EAZYXPRO TESTIMONIAL</b>",
     t.display_name ? `From: ${escapeHtml(t.display_name)}` : null,
-    `Plan: ${escapeHtml(t.plan_label || "RFG User")}`,
+    `Plan: ${escapeHtml(t.plan_label || "EazyXPro User")}`,
     t.comment ? `\n${escapeHtml(t.comment)}` : null,
     "",
-    "Powered by Rich Forever Global.",
+    "Powered by EazyXPro.",
   ].filter(Boolean).join("\n");
 }
 
 export function signalText(s: Record<string, unknown>) {
   return [
-    "🚨 RICH FOREVER GLOBAL AI",
+    "🚨 EAZYXPRO AI",
     `📈 Pair: ${escapeHtml(String(s.pair || "Unknown"))}`,
     `🕒 Timeframe: ${escapeHtml(String(s.timeframe || "Auto"))}`,
     `📊 Direction: ${escapeHtml(String(s.direction || "WAIT"))}`,
@@ -114,7 +114,7 @@ export function signalText(s: Record<string, unknown>) {
     s.explanation ? `📝 AI Explanation: ${escapeHtml(String(s.explanation))}` : null,
     "",
     "⚠️ Manage your risk. This is AI-assisted market analysis and not financial advice.",
-    "Powered by Rich Forever Global.",
+    "Powered by EazyXPro.",
   ].filter(Boolean).join("\n");
 }
 

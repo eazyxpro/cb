@@ -10,11 +10,11 @@ import { getDeviceFingerprint } from "@/lib/device-fingerprint";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Rich Forever Global Chart Scanner — Scan Any Chart With the RFG Strategy Vault" },
+      { title: "EazyXPro — Scan Any Chart With the EazyXPro Strategy Vault" },
       {
         name: "description",
         content:
-          "Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Auto-detects pair and timeframe, then scans it strictly through the RFG strategy vault.",
+          "Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Auto-detects pair and timeframe, then scans it strictly through the EazyXPro strategy vault.",
       },
     ],
   }),
@@ -301,10 +301,10 @@ function ScannerPage() {
         </motion.div>
         <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-6xl">
           Premium AI chart scanning,<br className="hidden sm:block" />
-          <span className="bg-gradient-to-r from-primary via-emerald-300 to-primary/60 bg-clip-text text-transparent"> built for RFG traders.</span>
+          <span className="bg-gradient-to-r from-primary via-emerald-300 to-primary/60 bg-clip-text text-transparent"> built for EazyXPro traders.</span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Upload your chart screenshot and let the scanner read structure, liquidity, timeframe, entry zones, risk, and continuation context through the RFG knowledge base.
+          Upload your chart screenshot and let the scanner read structure, liquidity, timeframe, entry zones, risk, and continuation context through the EazyXPro knowledge base.
         </p>
       </section>
 
@@ -314,7 +314,7 @@ function ScannerPage() {
           href="/testimonials"
           className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm transition hover:bg-primary/10"
         >
-          <span>⭐ See what traders are saying about Rich Forever Global Chart Scanner</span>
+          <span>⭐ See what traders are saying about EazyXPro</span>
           <span className="text-primary">Read reviews →</span>
         </a>
         {(analysisId || priorAnalysisId) && (
@@ -482,7 +482,7 @@ function ScannerPage() {
             {trialStatus?.canUseMentorNote !== false && (
               <section className="glass rounded-2xl p-4 sm:p-5">
                 <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Optional note</p>
-                <p className="mt-1 text-sm text-muted-foreground">Add what you notice if you want. The AI will still read the chart itself and run the full RFG analysis.</p>
+                <p className="mt-1 text-sm text-muted-foreground">Add what you notice if you want. The AI will still read the chart itself and run the full EazyXPro analysis.</p>
                 <textarea value={traderThesis} onChange={(event) => setTraderThesis(event.target.value.slice(0, 1200))} rows={3} maxLength={1200} placeholder="Optional: tell the AI what you think is happening. Example: price may be breaking structure near a demand zone." className="mt-3 w-full resize-none rounded-md border bg-background px-3 py-2 text-sm" />
                 <p className="mt-1 text-right text-[10px] text-muted-foreground">{traderThesis.length}/1200</p>
               </section>

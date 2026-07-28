@@ -9,7 +9,7 @@ self.addEventListener("message", (event) => {
   messaging = firebase.messaging();
   messaging.onBackgroundMessage((payload) => {
     const notification = payload.notification ?? {};
-    self.registration.showNotification(notification.title ?? "Rich Forever Global Chart Scanner", {
+    self.registration.showNotification(notification.title ?? "EazyXPro", {
       body: notification.body ?? "You have a new update.",
       data: payload.data ?? {},
     });

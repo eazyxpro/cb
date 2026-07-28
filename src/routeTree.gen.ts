@@ -40,6 +40,7 @@ import { Route as ApiCancelSubscriptionRouteImport } from './routes/api/cancel-s
 import { Route as ApiBillingSummaryRouteImport } from './routes/api/billing-summary'
 import { Route as ApiAppStatusRouteImport } from './routes/api/app-status'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
+import { Route as ApiAiProvidersRouteImport } from './routes/api/ai-providers'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin-users'
 import { Route as ApiAdminSettingsRouteImport } from './routes/api/admin-settings'
 import { Route as ApiAdminBillingRouteImport } from './routes/api/admin-billing'
@@ -202,6 +203,11 @@ const ApiAnalyzeRoute = ApiAnalyzeRouteImport.update({
   path: '/api/analyze',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAiProvidersRoute = ApiAiProvidersRouteImport.update({
+  id: '/api/ai-providers',
+  path: '/api/ai-providers',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   id: '/api/admin-users',
   path: '/api/admin-users',
@@ -254,6 +260,7 @@ export interface FileRoutesByFullPath {
   '/api/admin-billing': typeof ApiAdminBillingRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
+  '/api/ai-providers': typeof ApiAiProvidersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/app-status': typeof ApiAppStatusRoute
   '/api/billing-summary': typeof ApiBillingSummaryRoute
@@ -293,6 +300,7 @@ export interface FileRoutesByTo {
   '/api/admin-billing': typeof ApiAdminBillingRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
+  '/api/ai-providers': typeof ApiAiProvidersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/app-status': typeof ApiAppStatusRoute
   '/api/billing-summary': typeof ApiBillingSummaryRoute
@@ -334,6 +342,7 @@ export interface FileRoutesById {
   '/api/admin-billing': typeof ApiAdminBillingRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
+  '/api/ai-providers': typeof ApiAiProvidersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
   '/api/app-status': typeof ApiAppStatusRoute
   '/api/billing-summary': typeof ApiBillingSummaryRoute
@@ -375,6 +384,7 @@ export interface FileRouteTypes {
     | '/api/admin-billing'
     | '/api/admin-settings'
     | '/api/admin-users'
+    | '/api/ai-providers'
     | '/api/analyze'
     | '/api/app-status'
     | '/api/billing-summary'
@@ -414,6 +424,7 @@ export interface FileRouteTypes {
     | '/api/admin-billing'
     | '/api/admin-settings'
     | '/api/admin-users'
+    | '/api/ai-providers'
     | '/api/analyze'
     | '/api/app-status'
     | '/api/billing-summary'
@@ -454,6 +465,7 @@ export interface FileRouteTypes {
     | '/api/admin-billing'
     | '/api/admin-settings'
     | '/api/admin-users'
+    | '/api/ai-providers'
     | '/api/analyze'
     | '/api/app-status'
     | '/api/billing-summary'
@@ -491,6 +503,7 @@ export interface RootRouteChildren {
   ApiAdminBillingRoute: typeof ApiAdminBillingRoute
   ApiAdminSettingsRoute: typeof ApiAdminSettingsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
+  ApiAiProvidersRoute: typeof ApiAiProvidersRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
   ApiAppStatusRoute: typeof ApiAppStatusRoute
   ApiBillingSummaryRoute: typeof ApiBillingSummaryRoute
@@ -735,6 +748,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAnalyzeRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/ai-providers': {
+      id: '/api/ai-providers'
+      path: '/api/ai-providers'
+      fullPath: '/api/ai-providers'
+      preLoaderRoute: typeof ApiAiProvidersRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin-users': {
       id: '/api/admin-users'
       path: '/api/admin-users'
@@ -816,6 +836,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminBillingRoute: ApiAdminBillingRoute,
   ApiAdminSettingsRoute: ApiAdminSettingsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
+  ApiAiProvidersRoute: ApiAiProvidersRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
   ApiAppStatusRoute: ApiAppStatusRoute,
   ApiBillingSummaryRoute: ApiBillingSummaryRoute,

@@ -4,7 +4,7 @@ import { CreditCard, ReceiptText, ShieldCheck } from "lucide-react";
 import { authHeaders } from "@/components/AuthGate";
 
 export const Route = createFileRoute("/_authenticated/billing")({
-  head: () => ({ meta: [{ title: "Billing - Rich Forever Global Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Billing - EazyXPro" }] }),
   component: BillingPage,
 });
 
@@ -84,7 +84,7 @@ function BillingPage() {
         <div>
           <p className="text-sm font-semibold text-primary">Account</p>
           <h1 className="mt-1 font-display text-3xl font-bold">Billing and subscription</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Manage your Rich Forever Global Chart Scanner access and review every Paystack payment.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Manage your EazyXPro access and review every Paystack payment.</p>
         </div>
         <a href="/subscribe" className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
           <CreditCard className="h-4 w-4" /> Change plan
@@ -108,7 +108,7 @@ function BillingPage() {
           <div className="rounded-lg border bg-surface/50 p-5">
             <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Payment protection</p>
             <div className="mt-2 flex items-center gap-2 text-lg font-bold"><ShieldCheck className="h-5 w-5 text-primary" /> Paystack secured</div>
-            <p className="mt-1 text-sm text-muted-foreground">Payments are processed by Paystack. RFG does not store card details.</p>
+            <p className="mt-1 text-sm text-muted-foreground">Payments are processed by Paystack. EazyXPro does not store card details.</p>
           </div>
         </section>
 
@@ -126,7 +126,7 @@ function BillingPage() {
 
         <section className="mt-6 rounded-lg border bg-surface/50 p-5">
           <h2 className="font-semibold">Refund policy</h2>
-          <p className="mt-2 text-sm text-muted-foreground">Used purchased scan credits or tokens are not refundable. Unused purchased credits or tokens may be considered for a refund according to the RFG business rules. Refund-policy acceptance is required before payment.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Used purchased scan credits or tokens are not refundable. Unused purchased credits or tokens may be considered for a refund according to the EazyXPro business rules. Refund-policy acceptance is required before payment.</p>
           <a href="/legal/terms" className="mt-3 inline-flex text-sm font-medium text-primary hover:underline">Read full terms</a>
         </section>
       </>}
