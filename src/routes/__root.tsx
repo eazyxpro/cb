@@ -177,9 +177,10 @@ function TopBar() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="font-display text-lg font-black tracking-tight">
+        <Link to="/" className="flex items-center gap-2 font-display text-lg font-black tracking-tight">
+          <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-7 w-auto" />
           <span className="text-primary">EazyXPro</span>
-          <span className="ml-2 text-foreground">Chart Scanner</span>
+          <span className="hidden text-foreground sm:inline">Chart Scanner</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {email ? (
@@ -325,7 +326,8 @@ function SiteFooter() {
     <footer className="mt-16 border-t bg-surface/30">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
         <div className="sm:col-span-2">
-          <div className="font-display text-base font-black">
+          <div className="flex items-center gap-2 font-display text-base font-black">
+            <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-6 w-auto" />
             <span className="text-primary">EazyXPro</span>
             <span className="ml-2 text-foreground">Chart Scanner</span>
           </div>
