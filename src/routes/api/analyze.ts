@@ -51,7 +51,9 @@ export const Route = createFileRoute("/api/analyze")({
         } catch (error) {
           return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
         }
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const { data, error } = await supabaseAdmin
           .from("strategies")
           .select("id, name, category, description")
@@ -111,7 +113,9 @@ export const Route = createFileRoute("/api/analyze")({
           body.images.map((img) => sha256Hex(`${img.mime ?? "image"}:${img.dataUrl}`)),
         );
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const { data: appSettings } = await supabaseAdmin
           .from("app_settings")
           .select("trial_picture_limit_daily, reentry_access_trial, reentry_access_pro, reentry_access_elite, reentry_access_admin")

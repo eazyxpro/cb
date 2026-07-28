@@ -29,7 +29,9 @@ export const Route = createFileRoute("/api/admin-users")({
         const search = url.searchParams.get("q")?.trim().toLowerCase() ?? "";
         const status = url.searchParams.get("status") as ProfileStatus | "all" | null;
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as {
           from: (table: string) => any;
         };
@@ -129,7 +131,9 @@ export const Route = createFileRoute("/api/admin-users")({
           convertToPlan?: "free_trial" | "pro" | "elite";
         };
         if (!body.id) return new Response("Bad request", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
 
         const { data: actorRoles } = await db
@@ -219,7 +223,9 @@ export const Route = createFileRoute("/api/admin-users")({
         const body = (await request.json().catch(() => ({}))) as { id?: string };
         if (!body.id) return new Response("id required", { status: 400 });
         if (body.id === auth.userId) return new Response("You cannot delete your own admin account", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data: targetRoles } = await db.from("user_roles").select("role").eq("user_id", body.id);
         if (((targetRoles ?? []) as Array<{ role: string }>).some((r) => r.role === "super_admin")) return new Response("Original Super Admin accounts are protected.", { status: 403 });

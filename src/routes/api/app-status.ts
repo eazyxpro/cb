@@ -5,7 +5,9 @@ export const Route = createFileRoute("/api/app-status")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const { data, error } = await supabaseAdmin
           .from("app_settings")
           .select("maintenance_mode, publish_mode, maintenance_access_mode")
