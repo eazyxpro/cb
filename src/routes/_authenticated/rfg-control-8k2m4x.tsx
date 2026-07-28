@@ -194,6 +194,7 @@ type BillingAnalytics = {
 };
 
 type Section =
+  | "aiManagement"
   | "dashboard"
   | "scanner"
   | "strategies"
