@@ -14,6 +14,54 @@ export type Database = {
   }
   public: {
     Tables: {
+      ai_logs: {
+        Row: {
+          attempt: number
+          created_at: string
+          estimated_cost: number | null
+          failure_reason: string | null
+          id: string
+          input_tokens: number | null
+          model: string | null
+          output_tokens: number | null
+          provider: string | null
+          purpose: string | null
+          response_ms: number | null
+          success: boolean
+          user_id: string | null
+        }
+        Insert: {
+          attempt?: number
+          created_at?: string
+          estimated_cost?: number | null
+          failure_reason?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          provider?: string | null
+          purpose?: string | null
+          response_ms?: number | null
+          success?: boolean
+          user_id?: string | null
+        }
+        Update: {
+          attempt?: number
+          created_at?: string
+          estimated_cost?: number | null
+          failure_reason?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          provider?: string | null
+          purpose?: string | null
+          response_ms?: number | null
+          success?: boolean
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       analyses: {
         Row: {
           analysis_kind: string
@@ -100,6 +148,7 @@ export type Database = {
       }
       app_settings: {
         Row: {
+          ai_providers: Json
           gemini_api_key: string | null
           gemini_model: string | null
           id: string
@@ -107,6 +156,7 @@ export type Database = {
           updated_by: string | null
         }
         Insert: {
+          ai_providers?: Json
           gemini_api_key?: string | null
           gemini_model?: string | null
           id?: string
@@ -114,6 +164,7 @@ export type Database = {
           updated_by?: string | null
         }
         Update: {
+          ai_providers?: Json
           gemini_api_key?: string | null
           gemini_model?: string | null
           id?: string
