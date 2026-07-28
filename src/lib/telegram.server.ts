@@ -88,7 +88,7 @@ export function testimonialCaption(t: { display_name?: string | null; plan_label
 
 export function publicTestimonialCaption(t: { display_name?: string | null; plan_label?: string | null; comment?: string | null }) {
   return [
-    "<b>RICH FOREVER GLOBAL TESTIMONIAL</b>",
+    "<b>EAZYXPRO TESTIMONIAL</b>",
     t.display_name ? `From: ${escapeHtml(t.display_name)}` : null,
     `Plan: ${escapeHtml(t.plan_label || "EazyXPro User")}`,
     t.comment ? `\n${escapeHtml(t.comment)}` : null,
@@ -99,7 +99,7 @@ export function publicTestimonialCaption(t: { display_name?: string | null; plan
 
 export function signalText(s: Record<string, unknown>) {
   return [
-    "🚨 RICH FOREVER GLOBAL AI",
+    "🚨 EAZYXPRO AI",
     `📈 Pair: ${escapeHtml(String(s.pair || "Unknown"))}`,
     `🕒 Timeframe: ${escapeHtml(String(s.timeframe || "Auto"))}`,
     `📊 Direction: ${escapeHtml(String(s.direction || "WAIT"))}`,
