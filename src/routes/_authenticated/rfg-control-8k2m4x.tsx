@@ -26,6 +26,7 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
+import { AiManagementPanel } from "@/components/admin/AiManagementPanel";
 
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
   head: () => ({
@@ -229,6 +230,7 @@ const NAV: Array<{ id: Section; label: string; icon: React.ComponentType<{ class
   { id: "signals", label: "Signal History", icon: Radio, group: "Telegram" },
   { id: "telegram", label: "Telegram Integration", icon: Send, group: "Telegram" },
   { id: "journal", label: "Trading Journal", icon: NotebookPen, group: "Data" },
+  { id: "aiManagement", label: "AI Management", icon: SettingsIcon, group: "Platform" },
   { id: "api", label: "API Integration", icon: SettingsIcon, group: "Platform" },
   { id: "brokers", label: "Recommended Brokers", icon: Trophy, group: "Platform" },
   { id: "analytics", label: "Analytics", icon: BarChart3, group: "Platform" },
@@ -577,6 +579,7 @@ function AdminPage() {
           {section === "scanner" && <LiveScannerView analyses={analyses} onRefresh={loadHistory} onOpenScanner={() => navigate({ to: "/" })} />}
           {section === "knowledge" && <KnowledgeMapView strategies={strategies} builtinCount={builtinStrategyCount} docsByStrategy={docsByStrategy} loadDocs={loadDocs} onOpenStrategies={() => setSection("strategies")} />}
           {section === "journal" && <JournalRollupView analyses={analyses} />}
+          {section === "aiManagement" && <AiManagementPanel authHeaders={authHeaders} />}
           {section === "api" && <IntegrationVerificationView />}
           {section === "brokers" && <BrokerManagementView brokers={brokers} onChange={loadBrokers} />}
           {section === "analytics" && (
