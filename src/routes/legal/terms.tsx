@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const Route = createFileRoute("/legal/terms")({
-  head: () => ({ meta: [{ title: "Terms of Service — RFG AI Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Terms of Service — Rich Forever Global Chart Scanner" }] }),
   component: TermsPage,
 });
 
@@ -10,7 +10,7 @@ function TermsPage() {
   return (
     <LegalLayout title="Terms of Service" updated="19 July 2026">
       <p>
-        These Terms of Service ("Terms") govern your access to and use of RFG AI Chart Scanner
+        These Terms of Service ("Terms") govern your access to and use of Rich Forever Global Chart Scanner
         (the "Service"), operated by Rich Forever Global ("RFG," "we," "us," or "our"). By creating
         an account or using the Service, you agree to these Terms. If you do not agree, do not use
         the Service.
@@ -18,7 +18,7 @@ function TermsPage() {
 
       <h2>1. The Service</h2>
       <p>
-        RFG AI Chart Scanner analyzes trading chart images you upload and returns an AI-generated,
+        Rich Forever Global Chart Scanner analyzes trading chart images you upload and returns an AI-generated,
         educational assessment based on proprietary strategy documents maintained by RFG. The
         Service is a decision-support and learning tool. It is not a licensed financial advisory
         service, and it does not execute trades or manage funds on your behalf.

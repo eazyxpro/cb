@@ -4,7 +4,7 @@ import { CreditCard, ReceiptText, ShieldCheck } from "lucide-react";
 import { authHeaders } from "@/components/AuthGate";
 
 export const Route = createFileRoute("/_authenticated/billing")({
-  head: () => ({ meta: [{ title: "Billing - RFG AI Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Billing - Rich Forever Global Chart Scanner" }] }),
   component: BillingPage,
 });
 
@@ -84,7 +84,7 @@ function BillingPage() {
         <div>
           <p className="text-sm font-semibold text-primary">Account</p>
           <h1 className="mt-1 font-display text-3xl font-bold">Billing and subscription</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Manage your RFG AI Scanner access and review every Paystack payment.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Manage your Rich Forever Global Chart Scanner access and review every Paystack payment.</p>
         </div>
         <a href="/subscribe" className="inline-flex items-center gap-2 rounded-md bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground hover:opacity-90">
           <CreditCard className="h-4 w-4" /> Change plan

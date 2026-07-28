@@ -52,8 +52,8 @@ export const Route = createFileRoute("/api/analyze")({
           return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
         }
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const { data, error } = await supabaseAdmin
           .from("strategies")
           .select("id, name, category, description")
@@ -114,8 +114,35 @@ export const Route = createFileRoute("/api/analyze")({
         );
 
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
+        const { data: appSettings } = await supabaseAdmin
+          .from("app_settings")
+          .select("trial_picture_limit_daily, reentry_access_trial, reentry_access_pro, reentry_access_elite, reentry_access_admin")
+          .eq("id", "default")
+          .maybeSingle();
+
+        if (allowance.planCode === "free_trial") {
+          const pictureLimit = (appSettings?.trial_picture_limit_daily as number | null | undefined) ?? 1;
+          if (pictureLimit != null) {
+            const start = new Date();
+            const startOfTodayUtc = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())).toISOString();
+            const { data: todayRows } = await supabaseAdmin
+              .from("analyses")
+              .select("image_count")
+              .eq("user_id", userId)
+              .gte("created_at", startOfTodayUtc);
+            const usedPictures = ((todayRows ?? []) as Array<{ image_count: number | null }>).reduce((sum, row) => sum + (Number(row.image_count) || 0), 0);
+            if (usedPictures + body.images.length > pictureLimit) {
+              return Response.json({
+                error: `Daily picture upload limit reached. You can analyze ${pictureLimit} chart image${pictureLimit === 1 ? "" : "s"} per day on trial.`,
+                code: "PICTURE_LIMIT",
+                limit: pictureLimit,
+                used: usedPictures,
+              }, { status: 403 });
+            }
+          }
+        }
 
         if (parentAnalysisId) {
           const { data: profile, error: profileError } = await supabaseAdmin
@@ -124,8 +151,14 @@ export const Route = createFileRoute("/api/analyze")({
             .eq("id", userId)
             .maybeSingle();
           if (profileError) return new Response(profileError.message, { status: 500 });
-          const reentryEligible = (profile?.plan_code === "pro" || profile?.plan_code === "elite") && profile.subscription_status === "active";
-          if (!reentryEligible) {
+          const plan = allowance.planCode === "admin" ? "admin" : ((profile?.plan_code as string | undefined) ?? allowance.planCode);
+          const active = profile?.subscription_status === "active" || profile?.subscription_status === "cancel_at_period_end" || plan === "admin";
+          const allowed =
+            (plan === "admin" && appSettings?.reentry_access_admin !== false) ||
+            (plan === "elite" && active && appSettings?.reentry_access_elite !== false) ||
+            (plan === "pro" && active && appSettings?.reentry_access_pro === true) ||
+            (plan === "free_trial" && appSettings?.reentry_access_trial === true);
+          if (!allowed) {
             parentAnalysisId = null;
             reentryUnavailable = true;
           }
@@ -214,44 +247,61 @@ export const Route = createFileRoute("/api/analyze")({
         const strategyPreference = selectedStrategy
           ? `\n\nUSER-SELECTED STRATEGY (unverified preference): ${selectedStrategy.name} (id: ${selectedStrategy.id}). Evaluate it rigorously alongside every enabled strategy. If its required confirmations are absent or another strategy contradicts it, say so and do not force a trade.`
           : "";
-        const userText = `You will receive ${body.images.length} chart screenshot(s). Before evaluating any strategy, inspect the raw charts for trend, market structure, BOS/CHoCH, liquidity, support/resistance, visible indicators, drawings, labels, arrows, zones, and every annotation already on the chart. Annotations are analyst claims, not proof: record and validate them against price action. Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${strategyPreference}${traderContext}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 5+ confluences plus multi-strategy directional agreement = straight BUY_NOW/SELL_NOW/BUY_LIMIT/SELL_LIMIT/BUY_STOP/SELL_STOP. Missing minor confirmations never delay a valid scalping/day signal. For market entries, use BUY_NOW or SELL_NOW, never plain BUY or plain SELL. Use WAIT only when direction genuinely cannot be decided from the uploaded structure. Keep the same exact judgment for the same screenshots. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
+        const workflowInstruction = parentAnalysisId
+          ? "THIS IS A RE-ENTRY SCAN. Generate a fresh continuation trade from the NEW screenshot. Never reuse the original entry. Use break_even_level instead of stop_loss for the new trade."
+          : "THIS IS AN INITIAL SCAN. Include a break_even_area telling the trader when Trade 1 should be protected and when to return for Re-entry.";
+        const userText = `${workflowInstruction}
+
+You will receive ${body.images.length} chart screenshot(s). Before evaluating any strategy, inspect the raw charts for trend, market structure, BOS/CHoCH, liquidity, support/resistance, visible indicators, drawings, labels, arrows, zones, and every annotation already on the chart. Annotations are analyst claims, not proof: record and validate them against price action. Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${strategyPreference}${traderContext}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 5+ confluences plus multi-strategy directional agreement = straight BUY_NOW/SELL_NOW/BUY_LIMIT/SELL_LIMIT/BUY_STOP/SELL_STOP. Missing minor confirmations never delay a valid scalping/day signal. For market entries, use BUY_NOW or SELL_NOW, never plain BUY or plain SELL. Use WAIT only when direction genuinely cannot be decided from the uploaded structure. Keep the same exact judgment for the same screenshots. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
 
 
 
         const userContent: Array<Record<string, unknown>> = [{ type: "text", text: userText }];
         for (const img of body.images) {
-          userContent.push({ type: "image", image: img.dataUrl });
+          userContent.push({
+            type: "file",
+            data: img.dataUrl,
+            mediaType: img.mime || "image/png",
+          });
         }
 
         let raw = "";
         try {
-          const { provider, model } = await createAiGateway();
+          const gateway = createAiGateway();
           const { text } = await generateText({
-            model: provider(model),
+            model: gateway(CHAT_MODEL),
             system: SYSTEM_PROMPT,
             temperature: 0,
             messages: [
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               { role: "user", content: userContent as any },
             ],
+            maxRetries: 0,
           });
           raw = text;
         } catch (e) {
-          const err = e as { statusCode?: number; message?: string };
-          if (err.statusCode === 429)
-            return new Response("Rate limit. Please retry shortly.", { status: 429 });
-          if (err.statusCode === 402)
-            return new Response("AI provider billing is not active. Check the Gemini API key billing/quota in Google AI Studio.", { status: 402 });
-          if (err.statusCode === 403) {
-            return new Response(
-              "Google refused the Gemini API key (403 Forbidden). The most common causes: (1) the key is a Vertex AI key — the scanner needs an AI Studio key from https://aistudio.google.com/apikey; (2) the 'Generative Language API' is not enabled on the Google Cloud project the key belongs to; (3) the key has HTTP-referrer restrictions that block server calls; (4) billing is not linked. Paste a fresh AI Studio key in Admin → Gemini AI Configuration and try again.",
-              { status: 403 },
-            );
+          const err = e as { statusCode?: number; message?: string; lastError?: { statusCode?: number; responseBody?: string } };
+          const statusCode = err.statusCode ?? err.lastError?.statusCode;
+          const responseBody = err.lastError?.responseBody ?? "";
+          if (statusCode === 429) {
+            const message = responseBody.includes("prepayment credits are depleted")
+              ? "Gemini credits are depleted. Add credits or replace GEMINI_API_KEY with a funded Google AI Studio key, then redeploy."
+              : "Gemini rate limit reached. Please wait and try again shortly.";
+            return new Response(message, { status: 429 });
           }
+          if (statusCode === 402)
+            return new Response("AI provider billing is not active. Check the Gemini API key billing/quota in Google AI Studio.", {
+              status: 402,
+            });
           console.error("analyze error", e);
+          if (statusCode === 404) {
+            return new Response("Gemini model is unavailable for this API key. The app now defaults to gemini-2.0-flash; redeploy or remove any stale GEMINI_MODEL value.", { status: 500 });
+          }
+          if (statusCode === 400 || statusCode === 401) {
+            return new Response("Gemini rejected the AI request. Check that GEMINI_API_KEY is a valid Google AI Studio API key for Gemini, then redeploy.", { status: 500 });
+          }
           return new Response(err.message || "AI error", { status: 500 });
         }
-
 
         const cleaned = raw
           .trim()

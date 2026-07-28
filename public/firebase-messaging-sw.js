@@ -9,9 +9,8 @@ self.addEventListener("message", (event) => {
   messaging = firebase.messaging();
   messaging.onBackgroundMessage((payload) => {
     const notification = payload.notification ?? {};
-    self.registration.showNotification(notification.title ?? "RFG AI Chart Scanner", {
+    self.registration.showNotification(notification.title ?? "Rich Forever Global Chart Scanner", {
       body: notification.body ?? "You have a new update.",
-      icon: "/favicon.ico",
       data: payload.data ?? {},
     });
   });

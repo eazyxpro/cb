@@ -1,5 +1,6 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
+import { motion } from "framer-motion";
 import { Instagram, Facebook, Youtube, Music2, ScanLine, Brain, ShieldCheck, Zap, Clock, LineChart, ChevronDown } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -65,6 +66,63 @@ export function AuthGate({ children }: { children: ReactNode }) {
 
 /* ---------------- Landing ---------------- */
 
+type Broker = {
+  id: string;
+  name: string;
+  logo_url?: string | null;
+  description: string;
+  feature_1?: string | null;
+  feature_2?: string | null;
+  feature_3?: string | null;
+  referral_url: string;
+  referral_code?: string | null;
+};
+
+function RecommendedBrokerPopup() {
+  const [broker, setBroker] = useState<Broker | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (localStorage.getItem("rfg-broker-dismissed") === "1") return;
+    fetch("/api/admin-settings?brokers=1")
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => {
+        const first = data?.brokers?.[0] as Broker | undefined;
+        if (first) { setBroker(first); setOpen(true); }
+      })
+      .catch(() => { /* broker popup is optional */ });
+  }, []);
+
+  if (!open || !broker) return null;
+  const features = [broker.feature_1, broker.feature_2, broker.feature_3].filter(Boolean) as string[];
+  const dismiss = () => { localStorage.setItem("rfg-broker-dismissed", "1"); setOpen(false); };
+  const openBroker = () => {
+    void fetch("/api/admin-settings?broker-click=1", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brokerId: broker.id }) });
+    window.open(broker.referral_url, "_blank", "noopener,noreferrer");
+  };
+  const copyCode = async () => {
+    if (broker.referral_code) await navigator.clipboard?.writeText(broker.referral_code);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-sm">
+      <div className="relative w-full max-w-md rounded-3xl border border-primary/30 bg-black p-6 shadow-[0_0_80px_-20px] shadow-primary/60">
+        <button onClick={dismiss} className="absolute right-4 top-4 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground" aria-label="Close">×</button>
+        <div className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">★ Recommended Broker</div>
+        <div className="mt-5 flex items-center gap-3">
+          {broker.logo_url ? <img src={broker.logo_url} alt="" className="h-12 w-12 rounded-xl border object-cover" /> : <div className="grid h-12 w-12 place-items-center rounded-xl border bg-primary/10 font-black text-primary">{broker.name[0]}</div>}
+          <div><h3 className="text-xl font-black">{broker.name}</h3><p className="text-xs text-muted-foreground">Officially recommended by Rich Forever Global Chart Scanner</p></div>
+        </div>
+        <p className="mt-4 text-sm text-muted-foreground">{broker.description}</p>
+        {features.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-3">{features.map((feature) => <div key={feature} className="rounded-lg border px-2 py-2 text-center text-[11px]">{feature}</div>)}</div>}
+        {broker.referral_code && <button onClick={copyCode} className="mt-4 w-full rounded-lg border px-3 py-2 text-xs text-muted-foreground hover:text-primary">Copy partner code: <span className="font-mono text-primary">{broker.referral_code}</span></button>}
+        <button onClick={openBroker} className="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">Open {broker.name} Account ↗</button>
+        <button onClick={dismiss} className="mt-3 w-full text-xs text-muted-foreground hover:text-foreground">Maybe later</button>
+      </div>
+    </div>
+  );
+}
+
 const SOCIALS = [
   { name: "Instagram", url: "https://instagram.com/richforeverglobal", icon: Instagram, label: "Follow" },
   { name: "Facebook", url: "https://facebook.com/richforeverglobal", icon: Facebook, label: "Follow" },
@@ -75,6 +133,7 @@ const SOCIALS = [
 function LandingPage() {
   return (
     <div className="bg-background">
+      <RecommendedBrokerPopup />
       {/* Hero */}
       <section className="relative overflow-hidden border-b">
         <div aria-hidden className="pointer-events-none absolute inset-0 -z-10">
@@ -85,7 +144,7 @@ function LandingPage() {
         <div className="mx-auto max-w-6xl px-4 pb-20 pt-16 text-center sm:pt-24">
           <div className="mx-auto inline-flex items-center gap-2 rounded-full border bg-surface/60 px-3 py-1 text-xs text-muted-foreground backdrop-blur">
             <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />
-            AI Chart Scanner · Built on your private strategy library
+            AI Chart Scanner · Built on the RFG strategy vault
           </div>
           <h1 className="mt-6 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
             Trade Smarter.<br />
@@ -94,7 +153,7 @@ function LandingPage() {
             </span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. RFG AI Chart Scanner reads it through your strategy library and returns a full trading plan in seconds.
+            Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Rich Forever Global Chart Scanner reads it through the RFG strategy vault and returns a full trading plan in seconds.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
             <Link to="/auth" className="glow-primary rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
@@ -147,7 +206,7 @@ POST /api/analyze
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
             { i: ScanLine, t: "Multi-chart Scanner", d: "Upload up to 10 charts at once. Pair, timeframe and mode are auto-detected — no manual toggles." },
-            { i: Brain, t: "Strategy Vault", d: "Every scan runs strictly through your uploaded strategy library. Zero generic AI opinions." },
+            { i: Brain, t: "Strategy Vault", d: "Every scan runs strictly through the RFG strategy vault. Zero generic AI opinions." },
             { i: LineChart, t: "Structured Trade Plans", d: "Entry, stop, TP1/TP2/TP3 and every confluence — copy-ready with one tap." },
             { i: Zap, t: "Progress Tracking", d: "Re-upload the same setup later. The AI tracks your trade instead of stacking new entries." },
             { i: ShieldCheck, t: "Secure Accounts", d: "Create an account and access the scanner immediately while your history stays tied to your login." },
@@ -172,7 +231,7 @@ POST /api/analyze
         <div className="grid gap-4 md:grid-cols-3">
           {[
             { n: "01", t: "Upload a chart", d: "Drop up to 10 screenshots. Any pair, any timeframe. Pair and timeframe are auto-detected." },
-            { n: "02", t: "AI reads it", d: "The engine cross-checks the chart against every strategy in your vault — never merging rules." },
+            { n: "02", t: "AI reads it", d: "The engine cross-checks the chart against every approved RFG strategy — never merging rules." },
             { n: "03", t: "Get the plan", d: "Entry zone, stop, targets, and every confluence behind the call — in plain language." },
           ].map((s) => (
             <div key={s.n} className="relative overflow-hidden rounded-2xl border bg-surface/40 p-6">
@@ -190,7 +249,7 @@ POST /api/analyze
           {[
             "No more staring at charts waiting for a setup.",
             "Every signal is explained with the confluences behind it.",
-            "Your strategy library stays private — internal names never leak.",
+            "The RFG strategy vault stays private — internal names never leak.",
             "Works across Forex, Gold, Indices, Crypto, and Stocks.",
             "Mobile-first — feels like a native app on your phone.",
             "Simple UI for beginners, deep enough for veterans.",
@@ -207,7 +266,7 @@ POST /api/analyze
       <Section title="Frequently Asked Questions">
         <div className="mx-auto max-w-3xl space-y-2">
           {[
-            { q: "Do I need trading experience to use RFG AI Chart Scanner?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can dig into the confluence breakdown for deeper insight." },
+            { q: "Do I need trading experience to use Rich Forever Global Chart Scanner?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can dig into the confluence breakdown for deeper insight." },
             { q: "What markets does it support?", a: "Forex, Gold, Indices, Crypto, and Stocks. Anything with a chart screenshot works." },
             { q: "Where does the AI's knowledge come from?", a: "Strictly from strategy documents uploaded to the vault. It never invents rules." },
             { q: "Do I need to wait for approval?", a: "No. Approval is paused for now, so any signed-in user can access the scanner immediately." },
@@ -227,7 +286,7 @@ POST /api/analyze
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5">
             <div className="flex items-center gap-2 text-sm font-bold text-amber-400">⚠ Risk Warning</div>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-              <strong className="text-foreground">Trading involves substantial risk of loss.</strong> RFG AI Chart Scanner is an educational analysis tool and does not guarantee profits. Past performance does not indicate future results. Only trade with capital you can afford to lose. Consult a licensed financial advisor before trading.
+              <strong className="text-foreground">Trading involves substantial risk of loss.</strong> Rich Forever Global Chart Scanner is an educational analysis tool and does not guarantee profits. Past performance does not indicate future results. Only trade with capital you can afford to lose. Consult a licensed financial advisor before trading.
             </p>
           </div>
         </div>
@@ -302,14 +361,35 @@ interface Review {
   plan_label: string;
   comment: string | null;
   image_urls: string[];
+  country_code?: string | null;
+  country_name?: string | null;
+  country_flag?: string | null;
+  rating?: number | null;
   created_at: string;
 }
 
-function fileToDataUrl(file: File): Promise<string> {
+const COUNTRY_CODES = "AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI KH CM CA CV KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW".split(" ");
+const countryNames = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new (Intl as any).DisplayNames(["en"], { type: "region" }) : null;
+function flagFromCode(code: string) { return code.toUpperCase().replace(/./g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0))); }
+function countryName(code: string) { return countryNames?.of(code) ?? code; }
+
+function compressImage(file: File, maxSize = 1280, quality = 0.78): Promise<string> {
   return new Promise((resolve, reject) => {
+    const image = new Image();
     const reader = new FileReader();
-    reader.onload = () => resolve(reader.result as string);
+    reader.onload = () => { image.src = String(reader.result); };
     reader.onerror = reject;
+    image.onload = () => {
+      const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(image.width * scale));
+      canvas.height = Math.max(1, Math.round(image.height * scale));
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return reject(new Error("Unable to compress image"));
+      ctx.drawImage(image, 0, 0, canvas.width, canvas.height);
+      resolve(canvas.toDataURL("image/jpeg", quality));
+    };
+    image.onerror = reject;
     reader.readAsDataURL(file);
   });
 }
@@ -320,6 +400,8 @@ function ReviewsSection() {
   const [email, setEmail] = useState("");
   const [files, setFiles] = useState<File[]>([]);
   const [comment, setComment] = useState("");
+  const [country, setCountry] = useState("ZA");
+  const [rating, setRating] = useState(5);
   const [submitting, setSubmitting] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
@@ -334,7 +416,7 @@ function ReviewsSection() {
     setSubmitting(true);
     setStatus(null);
     try {
-      const images = await Promise.all(files.slice(0, 4).map(fileToDataUrl));
+      const images = await Promise.all(files.slice(0, 6).map((file) => compressImage(file)));
       const res = await fetch("/api/testimonials", {
         method: "POST",
         headers: { "content-type": "application/json" },
@@ -343,6 +425,10 @@ function ReviewsSection() {
           email: email.trim() || null,
           comment: comment.trim() || null,
           plan_label: "Free Trial",
+          country_code: country,
+          country_name: countryName(country),
+          country_flag: flagFromCode(country),
+          rating,
           images,
         }),
       });
@@ -350,7 +436,7 @@ function ReviewsSection() {
         setStatus(await res.text());
       } else {
         await res.json();
-        setName(""); setEmail(""); setComment(""); setFiles([]);
+        setName(""); setEmail(""); setComment(""); setFiles([]); setRating(5);
         setStatus("Thanks — your testimonial was sent for admin approval.");
       }
     } catch (e) {
@@ -364,24 +450,25 @@ function ReviewsSection() {
     <Section title="What Traders Say" subtitle="Approved testimonials from the RFG community.">
       <div className="mx-auto max-w-4xl">
         {reviews.length > 0 && (
-          <div className="grid gap-3 sm:grid-cols-2 mb-8">
-            {reviews.slice(0, 6).map((r) => (
-              <div key={r.id} className="glass rounded-xl p-4">
+          <div className="mb-8 flex snap-x gap-4 overflow-x-auto pb-3">
+            {reviews.slice(0, 12).map((r) => (
+              <motion.article key={r.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="glass min-w-[290px] snap-start rounded-2xl p-5 sm:min-w-[380px]">
                 <div className="flex items-center gap-3">
-                  <div className="grid h-10 w-10 place-items-center rounded-full bg-primary/15 text-primary font-semibold">
+                  <div className="grid h-12 w-12 place-items-center rounded-full bg-primary/15 text-lg font-black text-primary ring-1 ring-primary/30">
                     {r.display_name?.[0]?.toUpperCase() ?? "R"}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <div className="truncate font-semibold text-sm">{r.display_name || "RFG User"}</div>
-                      <span className="rounded-full border border-primary/40 bg-primary/10 px-1.5 py-0.5 text-[10px] text-primary">{r.plan_label}</span>
+                      <div className="truncate font-semibold text-sm">{r.display_name || "RFG Trader"}</div>
+                      <span className="text-base">{r.country_flag || "🌍"}</span>
                     </div>
-                    <div className="text-[10px] text-muted-foreground">{new Date(r.created_at).toLocaleDateString()}</div>
+                    <div className="text-[11px] text-muted-foreground">{r.country_name || "RFG Community"} · {new Date(r.created_at).toLocaleDateString()}</div>
                   </div>
                 </div>
-                {r.image_urls?.[0] && <img src={r.image_urls[0]} alt="testimonial result" className="mt-3 h-36 w-full rounded-lg border object-cover" />}
-                {r.comment && <p className="mt-3 text-sm text-muted-foreground leading-relaxed">"{r.comment}"</p>}
-              </div>
+                <div className="mt-3 text-sm text-primary">{"★".repeat(Math.max(1, Math.min(5, r.rating ?? 5)))}<span className="text-muted-foreground">{"★".repeat(5 - Math.max(1, Math.min(5, r.rating ?? 5)))}</span></div>
+                {r.comment && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">“{r.comment}”</p>}
+                {!!r.image_urls?.length && <div className="mt-4 flex snap-x gap-2 overflow-x-auto pb-1">{r.image_urls.slice(0, 6).map((url, index) => <img key={`${r.id}-${index}`} src={url} alt="testimonial result" className="h-36 w-52 shrink-0 snap-start rounded-xl border object-cover" />)}</div>}
+              </motion.article>
             ))}
           </div>
         )}
@@ -403,23 +490,31 @@ function ReviewsSection() {
               className="rounded-md border bg-background px-3 py-2 text-sm"
             />
           </div>
+          <div className="mt-3 grid gap-3 sm:grid-cols-2">
+            <select value={country} onChange={(e) => setCountry(e.target.value)} className="rounded-md border bg-background px-3 py-2 text-sm">
+              {COUNTRY_CODES.map((code) => <option key={code} value={code}>{flagFromCode(code)} {countryName(code)}</option>)}
+            </select>
+            <select value={rating} onChange={(e) => setRating(Number(e.target.value))} className="rounded-md border bg-background px-3 py-2 text-sm">
+              {[5,4,3,2,1].map((value) => <option key={value} value={value}>{"★".repeat(value)}{"☆".repeat(5 - value)}</option>)}
+            </select>
+          </div>
           <input
             type="file"
             accept="image/*"
             multiple
-            onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 4))}
+            onChange={(e) => setFiles(Array.from(e.target.files ?? []).slice(0, 6))}
             className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
           />
           <textarea
             value={comment}
             onChange={(e) => setComment(e.target.value)}
-            placeholder="How has RFG AI Chart Scanner helped you?"
+            placeholder="How has Rich Forever Global Chart Scanner helped you?"
             maxLength={400}
             rows={3}
             className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
           />
           <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="text-[11px] text-muted-foreground">Upload up to 4 screenshots. Submissions go to admin approval first and are never published automatically.</div>
+            <div className="text-[11px] text-muted-foreground">Upload up to 6 compressed screenshots. Submissions go to admin approval first and are never published automatically.</div>
             <button
               onClick={submit}
               disabled={submitting || files.length === 0}

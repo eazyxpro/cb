@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
     meta: [
-      { title: "Set new password — RFG AI Chart Scanner" },
+      { title: "Set new password — Rich Forever Global Chart Scanner" },
       { name: "robots", content: "noindex" },
     ],
   }),
@@ -22,20 +22,44 @@ function ResetPasswordPage() {
   const [done, setDone] = useState(false);
 
   useEffect(() => {
-    // Supabase parses the recovery hash on load; we just wait for a session.
-    let unsub: (() => void) | undefined;
-    supabase.auth.getSession().then(({ data }) => {
-      if (data.session) setReady(true);
-    });
+    let cancelled = false;
+    const markReady = () => { if (!cancelled) setReady(true); };
+    const fail = (message: string) => { if (!cancelled) setErr(message); };
+
+    async function establishRecoverySession() {
+      const url = new URL(window.location.href);
+      const code = url.searchParams.get("code");
+      if (code) {
+        const { error } = await supabase.auth.exchangeCodeForSession(code);
+        if (error) fail(error.message || "Reset link could not be verified. Request a new reset email.");
+        else markReady();
+        window.history.replaceState({}, document.title, "/reset-password");
+        return;
+      }
+
+      const hash = new URLSearchParams(window.location.hash.replace(/^#/, ""));
+      const accessToken = hash.get("access_token");
+      const refreshToken = hash.get("refresh_token");
+      if (accessToken && refreshToken) {
+        const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
+        if (error) fail(error.message || "Reset link could not be verified. Request a new reset email.");
+        else markReady();
+        window.history.replaceState({}, document.title, "/reset-password");
+        return;
+      }
+
+      const { data } = await supabase.auth.getSession();
+      if (data.session) markReady();
+      else fail("Reset link expired or missing session. Request a new password reset email.");
+    }
+
     const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") setReady(true);
+      if (event === "PASSWORD_RECOVERY" || event === "SIGNED_IN") markReady();
     });
-    unsub = () => sub.subscription.unsubscribe();
-    // Give a fallback in case the hash isn't recognized
-    const t = setTimeout(() => setReady((r) => r || false), 1500);
+    void establishRecoverySession();
     return () => {
-      unsub?.();
-      clearTimeout(t);
+      cancelled = true;
+      sub.subscription.unsubscribe();
     };
   }, []);
 
@@ -69,20 +93,10 @@ function ResetPasswordPage() {
       <div className="w-full">
         <Link
           to="/"
-          className="mb-8 flex items-center justify-center gap-2 font-display text-xl font-bold"
+          className="mb-8 flex items-center justify-center font-display text-xl font-black"
         >
-          <span className="relative grid h-11 w-11 place-items-center">
-            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
-            <img
-              src="/frg-logo.png"
-              alt="RFG AI Chart Scanner"
-              className="relative h-11 w-11 object-contain"
-              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8))" }}
-            />
-          </span>
-          <span>
-            RFG <span className="text-primary">AI</span>
-          </span>
+          <span className="text-primary">Rich Forever Global</span>
+          <span className="ml-2">Chart Scanner</span>
         </Link>
 
         <div className="glass rounded-2xl p-6">
@@ -95,9 +109,14 @@ function ResetPasswordPage() {
             <div className="mt-5 rounded-md border border-primary/40 bg-primary/10 p-3 text-sm text-primary">
               Password updated. Redirecting…
             </div>
-          ) : !ready ? (
+          ) : !ready && !err ? (
             <div className="mt-5 text-center text-sm text-muted-foreground">
               Verifying reset link…
+            </div>
+          ) : !ready && err ? (
+            <div className="mt-5 space-y-3">
+              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">{err}</div>
+              <Link to="/forgot-password" className="block rounded-md border px-4 py-2 text-center text-sm hover:bg-accent">Request a new reset link</Link>
             </div>
           ) : (
             <form onSubmit={submit} className="mt-5 space-y-3">

@@ -2,26 +2,28 @@
 // top-level scope that ships to the client — call from inside server
 // handlers only, same pattern as every other *.server.ts file here.
 //
-// Paystack pricing note: this project lists prices in USD ($14.99 Pro /
-// $99 Elite) but charges through Paystack in PAYSTACK_CURRENCY (ZAR by
-// default, since the account is South Africa-based). The ZAR amount is
-// USD price × USD_TO_ZAR_RATE — both are plain environment variables, not
-// hardcoded, so you can update the rate or prices without a code change.
+// Paystack pricing note: current RFG pricing is expressed in USD and
+// charged through Paystack in PAYSTACK_CURRENCY (ZAR by default). The ZAR
+// amount is USD price × USD_TO_ZAR_RATE. Keep the rate configurable in
+// Vercel because exchange rates move.
 
-export const PLAN_PRICES_USD: Record<"pro" | "elite", number> = {
-  pro: 14.99,
-  elite: 99,
+export type PaystackProduct = "scan_pack" | "pro" | "elite";
+
+export const PLAN_PRICES_USD: Record<PaystackProduct, number> = {
+  scan_pack: 20,
+  pro: 45,
+  elite: 199,
 };
 
 export function getCurrency(): string {
   return process.env.PAYSTACK_CURRENCY || "ZAR";
 }
 
-function requireTestSecretKey(): string {
-  const secretKey = process.env.PAYSTACK_SECRET_KEY;
-  if (!secretKey) throw new Error("PAYSTACK_SECRET_KEY is not set");
-  if (!secretKey.startsWith("sk_test_")) {
-    throw new Error("Paystack test mode requires a sk_test_ secret key");
+function requireSecretKey(): string {
+  const secretKey = process.env.PAYSTACK_SECRET_KEY || process.env.PAYSTACK_SECRET_KEY_TEST;
+  if (!secretKey) throw new Error("PAYSTACK_SECRET_KEY or PAYSTACK_SECRET_KEY_TEST is not set");
+  if (!secretKey.startsWith("sk_test_") && !secretKey.startsWith("sk_live_")) {
+    throw new Error("Paystack secret key must start with sk_test_ or sk_live_");
   }
   return secretKey;
 }
@@ -35,9 +37,9 @@ export function getZarRate(): number {
 }
 
 /** Amount to actually charge, in the smallest currency unit (e.g. cents). */
-export function getChargeAmountMinorUnits(plan: "pro" | "elite"): { amount: number; currency: string } {
+export function getChargeAmountMinorUnits(product: PaystackProduct): { amount: number; currency: string } {
   const currency = getCurrency();
-  const usd = PLAN_PRICES_USD[plan];
+  const usd = PLAN_PRICES_USD[product];
   if (currency === "USD") {
     return { amount: Math.round(usd * 100), currency };
   }
@@ -58,14 +60,14 @@ type PaystackInitResponse = {
 
 export async function initializeTransaction(params: {
   email: string;
-  plan: "pro" | "elite";
+  product: PaystackProduct;
   reference: string;
   callbackUrl: string;
   metadata: Record<string, unknown>;
 }): Promise<PaystackInitResponse> {
-  const secretKey = requireTestSecretKey();
+  const secretKey = requireSecretKey();
 
-  const { amount, currency } = getChargeAmountMinorUnits(params.plan);
+  const { amount, currency } = getChargeAmountMinorUnits(params.product);
 
   const res = await fetch("https://api.paystack.co/transaction/initialize", {
     method: "POST",
@@ -99,7 +101,7 @@ type PaystackVerifyResponse = {
 };
 
 export async function verifyTransaction(reference: string): Promise<PaystackVerifyResponse> {
-  const secretKey = requireTestSecretKey();
+  const secretKey = requireSecretKey();
   const res = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
     headers: { Authorization: `Bearer ${secretKey}` },
   });
@@ -113,19 +115,22 @@ export async function verifyTransaction(reference: string): Promise<PaystackVeri
  *  what Paystack's own docs describe. */
 export async function verifyWebhookSignature(rawBody: string, signatureHeader: string | null): Promise<boolean> {
   if (!signatureHeader) return false;
-  const key = process.env.PAYSTACK_WEBHOOK_SECRET || process.env.PAYSTACK_SECRET_KEY;
-  if (!key) return false;
+  const keys = [process.env.PAYSTACK_WEBHOOK_SECRET, process.env.PAYSTACK_SECRET_KEY, process.env.PAYSTACK_SECRET_KEY_TEST]
+    .map((key) => key?.trim())
+    .filter((key): key is string => Boolean(key));
+  if (keys.length === 0) return false;
 
   const enc = new TextEncoder();
-  const cryptoKey = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
-  const sigBuffer = await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(rawBody));
-  const computed = Array.from(new Uint8Array(sigBuffer))
-    .map((b) => b.toString(16).padStart(2, "0"))
-    .join("");
-
-  // constant-time-ish compare
-  if (computed.length !== signatureHeader.length) return false;
-  let diff = 0;
-  for (let i = 0; i < computed.length; i++) diff |= computed.charCodeAt(i) ^ signatureHeader.charCodeAt(i);
-  return diff === 0;
+  for (const key of keys) {
+    const cryptoKey = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
+    const sigBuffer = await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(rawBody));
+    const computed = Array.from(new Uint8Array(sigBuffer))
+      .map((b) => b.toString(16).padStart(2, "0"))
+      .join("");
+    if (computed.length !== signatureHeader.length) continue;
+    let diff = 0;
+    for (let i = 0; i < computed.length; i++) diff |= computed.charCodeAt(i) ^ signatureHeader.charCodeAt(i);
+    if (diff === 0) return true;
+  }
+  return false;
 }

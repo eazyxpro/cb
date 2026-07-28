@@ -1,7 +1,7 @@
 # Deploying to Vercel
 
-This project builds for Lovable/Cloudflare Workers by default. Vercel support
-is opt-in via an environment variable so Lovable builds are never affected.
+This project builds for the previous builder/Cloudflare Workers by default. Vercel support
+is opt-in via an environment variable so previous builder builds are never affected.
 
 ## One-time setup on Vercel
 
@@ -28,7 +28,7 @@ is opt-in via an environment variable so Lovable builds are never affected.
 DEPLOY_TARGET=vercel bun run build
 ```
 
-The default `bun run build` still targets Cloudflare Workers (Lovable hosting).
+The default `bun run build` still targets Cloudflare Workers (previous hosting).
 
 ## Notes
 

@@ -6,7 +6,7 @@ import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/subscribe")({
   head: () => ({
-    meta: [{ title: "Upgrade — RFG AI Chart Scanner" }],
+    meta: [{ title: "Upgrade — Rich Forever Global Chart Scanner" }],
   }),
   component: () => (
     <AuthGate>
@@ -17,16 +17,22 @@ export const Route = createFileRoute("/subscribe")({
 
 const PLANS = [
   {
+    id: "scan_pack" as const,
+    name: "Scan Pack",
+    price: "$20 one-time",
+    features: ["20 AI scans", "Pay as you go", "Scanner and re-entry access", "No monthly subscription"],
+  },
+  {
     id: "pro" as const,
     name: "Pro",
-    price: "$14.99/mo",
-    features: ["20 scans per day", "Full AI analysis", "Saved analysis history", "Priority processing over free users", "Full dashboard access"],
+    price: "$45/mo",
+    features: ["Full user dashboard", "Saved analysis history", "Multi-image uploads", "Priority processing", "Configurable daily scan allowance"],
   },
   {
     id: "elite" as const,
     name: "Elite",
-    price: "$99/mo",
-    features: ["Unlimited scans", "Highest-priority processing", "Advanced AI analysis", "Unlimited saved history", "Early access to new features", "Premium support"],
+    price: "$199/mo",
+    features: ["Highest scan limits", "Full dashboard access", "Priority support", "All premium features", "Early access to future features"],
     featured: true,
   },
 ];
@@ -34,9 +40,9 @@ const PLANS = [
 function statusMessage(status: string | null): { text: string; tone: "success" | "error" | "info" } | null {
   if (!status) return null;
   if (status === "success") return { text: "Payment confirmed — your plan is now active.", tone: "success" };
-  if (status === "failed") return { text: "Payment could not be verified. If you were charged, contact support.", tone: "error" };
+  if (status === "failed") return { text: "Payment could not be verified. If you were charged, contact us on Telegram.", tone: "error" };
   if (status === "missing_reference") return { text: "Something went wrong starting the checkout. Please try again.", tone: "error" };
-  return { text: "Something went wrong. Please try again or contact support.", tone: "error" };
+  return { text: "Something went wrong. Please try again or contact us on Telegram.", tone: "error" };
 }
 
 function SubscribePage() {
@@ -50,7 +56,7 @@ function SubscribePage() {
     setStatus(params.get("status"));
   }, []);
 
-  const subscribe = async (plan: "pro" | "elite") => {
+  const subscribe = async (plan: "scan_pack" | "pro" | "elite") => {
     setError(null);
     if (!refundPolicyAccepted) {
       setError("Accept the refund policy before continuing to payment.");
@@ -99,7 +105,7 @@ function SubscribePage() {
         <div className="mx-auto mt-6 max-w-2xl rounded-lg border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</div>
       )}
 
-      <div className="mx-auto mt-10 grid max-w-3xl gap-6 sm:grid-cols-2">
+      <div className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-3">
         {PLANS.map((plan) => (
           <div
             key={plan.id}
@@ -120,7 +126,7 @@ function SubscribePage() {
               disabled={busyPlan !== null}
               className="w-full rounded-md bg-primary py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90 disabled:opacity-50"
             >
-              {busyPlan === plan.id ? "Redirecting to Paystack…" : `Subscribe to ${plan.name}`}
+              {busyPlan === plan.id ? "Redirecting to Paystack…" : `${plan.id === "scan_pack" ? "Buy" : "Subscribe to"} ${plan.name}`}
             </button>
           </div>
         ))}

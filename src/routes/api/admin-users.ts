@@ -7,6 +7,13 @@ async function guard(request: Request) {
   return auth;
 }
 
+
+function isMissingSchema(error: unknown) {
+  const value = error as { code?: string; message?: string } | null;
+  const message = value?.message ?? "";
+  return value?.code === "42703" || value?.code === "42P01" || value?.code === "PGRST205" || message.includes("schema cache") || message.includes("does not exist");
+}
+
 type ProfileStatus = "pending" | "approved" | "rejected" | "suspended";
 
 export const Route = createFileRoute("/api/admin-users")({
@@ -23,8 +30,8 @@ export const Route = createFileRoute("/api/admin-users")({
         const status = url.searchParams.get("status") as ProfileStatus | "all" | null;
 
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as {
           from: (table: string) => any;
         };
@@ -35,10 +42,28 @@ export const Route = createFileRoute("/api/admin-users")({
           .limit(500);
         if (status && status !== "all") q = q.eq("status", status);
         if (search) q = q.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
-        const { data: profiles, error } = await q;
+        let { data: profiles, error } = await q;
+        if (error && isMissingSchema(error)) {
+          let fallback = db
+            .from("profiles")
+            .select("id, email, full_name, avatar_url, status, created_at, updated_at")
+            .order("created_at", { ascending: false })
+            .limit(500);
+          if (status && status !== "all") fallback = fallback.eq("status", status);
+          if (search) fallback = fallback.or(`email.ilike.%${search}%,full_name.ilike.%${search}%`);
+          const result = await fallback;
+          profiles = result.data;
+          error = result.error;
+        }
         if (error) return new Response(error.message, { status: 500 });
 
-        const rows = (profiles ?? []) as Array<Record<string, any>>;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const rows: Array<Record<string, any>> = ((profiles ?? []) as Array<Record<string, any>>).map((profile) => ({
+          has_unlimited_scans: false,
+          plan_code: "free_trial",
+          subscription_status: "none",
+          ...profile,
+        }));
         const ids = rows.map((p) => p.id as string);
         let rolesById: Record<string, string[]> = {};
         if (ids.length) {
@@ -103,12 +128,13 @@ export const Route = createFileRoute("/api/admin-users")({
           roleAction?: "grant_admin" | "revoke_admin";
           unlimitedScans?: boolean;
           giftScans?: number;
-          convertToPlan?: "pro" | "elite";
+          reduceScans?: number;
+          convertToPlan?: "free_trial" | "pro" | "elite";
         };
         if (!body.id) return new Response("Bad request", { status: 400 });
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
 
         const { data: actorRoles } = await db
@@ -116,6 +142,10 @@ export const Route = createFileRoute("/api/admin-users")({
           .select("role")
           .eq("user_id", auth.userId);
         const isSuperAdmin = ((actorRoles ?? []) as Array<{ role: string }>).some((r) => r.role === "super_admin");
+        const { data: targetRoles } = await db.from("user_roles").select("role").eq("user_id", body.id);
+        const targetIsSuperAdmin = ((targetRoles ?? []) as Array<{ role: string }>).some((r) => r.role === "super_admin");
+        const destructiveAgainstSuperAdmin = targetIsSuperAdmin && (body.status === "suspended" || body.status === "rejected" || body.roleAction === "revoke_admin" || body.unlimitedScans === false || body.convertToPlan === "free_trial");
+        if (destructiveAgainstSuperAdmin || (targetIsSuperAdmin && !isSuperAdmin)) return new Response("Original Super Admin accounts are protected.", { status: 403 });
 
         if (body.status) {
           if (!["pending", "approved", "rejected", "suspended"].includes(body.status)) return new Response("Bad request", { status: 400 });
@@ -148,12 +178,28 @@ export const Route = createFileRoute("/api/admin-users")({
           await db.from("user_activity").insert({ actor_user_id: auth.userId, target_user_id: body.id, action: "gift_scans", metadata: { amount } });
         }
 
+        if (typeof body.reduceScans === "number") {
+          let remainingToRemove = Math.floor(body.reduceScans);
+          if (!Number.isFinite(remainingToRemove) || remainingToRemove <= 0 || remainingToRemove > 1000) return new Response("reduceScans must be a whole number between 1 and 1000", { status: 400 });
+          const { data: packs } = await db.from("scan_entitlements").select("id, scans_total, scans_used").eq("user_id", body.id).eq("entitlement_type", "scan_pack").eq("active", true).order("created_at", { ascending: false });
+          for (const pack of (packs ?? []) as Array<{ id: string; scans_total: number | null; scans_used: number }>) {
+            if (remainingToRemove <= 0) break;
+            if (pack.scans_total == null) continue;
+            const remaining = Math.max(0, pack.scans_total - pack.scans_used);
+            const remove = Math.min(remaining, remainingToRemove);
+            if (remove > 0) {
+              await db.from("scan_entitlements").update({ scans_used: pack.scans_used + remove }).eq("id", pack.id);
+              remainingToRemove -= remove;
+            }
+          }
+          await db.from("user_activity").insert({ actor_user_id: auth.userId, target_user_id: body.id, action: "reduce_scans", metadata: { amount: body.reduceScans } });
+        }
+
         if (body.convertToPlan) {
-          const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString();
-          const { error } = await db
-            .from("profiles")
-            .update({ plan_code: body.convertToPlan, subscription_status: "active", subscription_expires_at: expiresAt, retention_delete_after: null })
-            .eq("id", body.id);
+          const patch = body.convertToPlan === "free_trial"
+            ? { plan_code: "free_trial", subscription_status: "none", subscription_expires_at: null, retention_delete_after: null, has_unlimited_scans: false }
+            : { plan_code: body.convertToPlan, subscription_status: "active", subscription_expires_at: new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString(), retention_delete_after: null };
+          const { error } = await db.from("profiles").update(patch).eq("id", body.id);
           if (error) return new Response(error.message, { status: 500 });
           await db.from("user_activity").insert({ actor_user_id: auth.userId, target_user_id: body.id, action: "manual_plan_conversion", metadata: { plan: body.convertToPlan } });
         }
@@ -170,6 +216,24 @@ export const Route = createFileRoute("/api/admin-users")({
           await db.from("user_activity").insert({ actor_user_id: auth.userId, target_user_id: body.id, action: body.roleAction, metadata: {} });
         }
 
+        return Response.json({ ok: true });
+      },
+      DELETE: async ({ request }) => {
+        let auth;
+        try { auth = await guard(request); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
+        const body = (await request.json().catch(() => ({}))) as { id?: string };
+        if (!body.id) return new Response("id required", { status: 400 });
+        if (body.id === auth.userId) return new Response("You cannot delete your own admin account", { status: 400 });
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        const supabaseAdmin = _saRaw as any;
+        const db = supabaseAdmin as unknown as { from: (table: string) => any };
+        const { data: targetRoles } = await db.from("user_roles").select("role").eq("user_id", body.id);
+        if (((targetRoles ?? []) as Array<{ role: string }>).some((r) => r.role === "super_admin")) return new Response("Original Super Admin accounts are protected.", { status: 403 });
+        await db.from("user_activity").insert({ actor_user_id: auth.userId, target_user_id: body.id, action: "delete_user", metadata: {} });
+        const { error: profileError } = await db.from("profiles").delete().eq("id", body.id);
+        if (profileError) return new Response(profileError.message, { status: 500 });
+        try { await supabaseAdmin.auth.admin.deleteUser(body.id); } catch { /* profile delete is the critical app-side cleanup */ }
         return Response.json({ ok: true });
       },
     },

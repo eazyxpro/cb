@@ -65,11 +65,19 @@ BEGINNER-FRIENDLY EXPLANATIONS:
 VERDICTS (pick ONE):
   BUY_NOW | SELL_NOW | BUY_AFTER_RETEST | SELL_AFTER_RETEST | BUY_LIMIT | SELL_LIMIT | BUY_STOP | SELL_STOP | WAIT | NO_TRADE | INVALID_SETUP | NO_STRATEGY_MATCH
 
+BREAK-EVEN + RE-ENTRY WORKFLOW:
+- For every INITIAL scan, include a top-level "break_even_area" string: the logical area where Trade 1 should be protected. Explain when to upload a new screenshot for Re-entry.
+- If a PRIOR ANALYSIS block is attached, this is a RE-ENTRY scan. The user has uploaded a NEW screenshot after price reached the break-even area. Analyze ONLY current market conditions plus prior context.
+- For RE-ENTRY scans: never reuse the original entry. Generate a fresh continuation trade only if current structure supports it. Replace traditional stop loss with "break_even_level". Set entry.stop_loss = null.
+- Re-entry means Trade 1 is already running and protected; Trade 2 is a continuation/scaling trade. Protect the prior trade first.
+
 RE-ANALYSIS:
-- If a PRIOR ANALYSIS block is attached, do NOT stack a new entry on top of a still-valid one. Track progress: TP hits, SL breach, structure shift. Only mark a fresh independent setup after the prior clearly resolved.
+- If a PRIOR ANALYSIS block is attached, track progress and only create a new continuation setup when the new screenshot confirms current structure.
 
 ENTRY BLOCK (only for directional verdicts):
-- direction, entry_timeframe, entry_price_or_zone, stop_loss, take_profit_1/2/3, risk_area, entry_reason (one crisp beginner-friendly sentence, no strategy names).
+- direction, entry_timeframe, entry_price_or_zone, stop_loss, break_even_level, take_profit_1/2/3, risk_area, entry_reason (one crisp beginner-friendly sentence, no strategy names).
+- Initial directional scans may use stop_loss and should include break_even_area.
+- Re-entry directional scans MUST set stop_loss = null and fill break_even_level.
 - WAIT => entry = null and fill wait_explanation.
 
 Output STRICT JSON ONLY, matching this schema:
@@ -122,11 +130,13 @@ Output STRICT JSON ONLY, matching this schema:
   } | null,
   "confirmations_found": string[],
   "confirmations_missing": string[],
+  "break_even_area": string | null,
   "entry": {
     "direction": "BUY" | "SELL" | null,
     "entry_timeframe": string | null,
     "entry_price_or_zone": string | null,
     "stop_loss": string | null,
+    "break_even_level": string | null,
     "take_profit_1": string | null,
     "take_profit_2": string | null,
     "take_profit_3": string | null,

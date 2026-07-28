@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 import { getTelegramConfig, publicTestimonialCaption, sendTelegramPhotos, testimonialCaption } from "@/lib/telegram.server";
 
-const MAX_IMAGES = 4;
+const MAX_IMAGES = 6;
 
 async function tryAuth(request: Request) {
   try { return await authenticate(request); } catch { return null; }
@@ -19,13 +19,11 @@ export const Route = createFileRoute("/api/testimonials")({
         if (auth) {
           try { await requireAdmin(auth); isAdmin = true; } catch { /* public */ }
         }
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         let q = db
           .from("testimonials")
-          .select("id, user_id, display_name, plan_label, comment, image_urls, status, email, created_at, reviewed_at")
+          .select("id, user_id, display_name, plan_label, comment, image_urls, status, email, created_at, reviewed_at, country_code, country_name, country_flag, rating")
           .order("created_at", { ascending: false })
           .limit(100);
         if (isAdmin && status) q = q.eq("status", status);
@@ -75,6 +73,10 @@ export const Route = createFileRoute("/api/testimonials")({
           plan_label?: string;
           email?: string;
           images?: string[];
+          country_code?: string;
+          country_name?: string;
+          country_flag?: string;
+          rating?: number;
         };
         if (!body) return new Response("bad body", { status: 400 });
         const images = Array.isArray(body.images) ? body.images.filter((x) => typeof x === "string" && x.startsWith("data:image/")).slice(0, MAX_IMAGES) : [];
@@ -86,14 +88,16 @@ export const Route = createFileRoute("/api/testimonials")({
           user_id: auth?.userId ?? null,
           email,
           display_name: (body.display_name ?? "").toString().trim().slice(0, 40) || null,
-          comment: (body.comment ?? "").toString().trim().slice(0, 500) || null,
+          comment: (body.comment ?? "").toString().trim().slice(0, 800) || null,
           plan_label: (body.plan_label ?? "Free Trial").toString().trim().slice(0, 40) || "Free Trial",
+          country_code: (body.country_code ?? "").toString().trim().slice(0, 2).toUpperCase() || null,
+          country_name: (body.country_name ?? "").toString().trim().slice(0, 80) || null,
+          country_flag: (body.country_flag ?? "").toString().trim().slice(0, 8) || null,
+          rating: Math.max(1, Math.min(5, Math.floor(Number(body.rating) || 5))),
           image_urls: images,
           status: "pending",
         };
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data, error } = await db.from("testimonials").insert(row).select("*").single();
         if (error) return new Response(error.message, { status: 500 });
@@ -113,9 +117,7 @@ export const Route = createFileRoute("/api/testimonials")({
         try { auth = await authenticate(request); await requireAdmin(auth); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const body = (await request.json().catch(() => null)) as null | { id?: string; action?: "approve" | "reject" };
         if (!body?.id || !body.action) return new Response("id and action required", { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data: current, error: loadError } = await db.from("testimonials").select("*").eq("id", body.id).single();
         if (loadError) return new Response(loadError.message, { status: 500 });
@@ -137,9 +139,7 @@ export const Route = createFileRoute("/api/testimonials")({
         try { const auth = await authenticate(request); await requireAdmin(auth); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { error } = await db.from("testimonials").delete().eq("id", id);
         if (error) return new Response(error.message, { status: 500 });

@@ -14,9 +14,11 @@ import { Route as SubscribeRouteImport } from './routes/subscribe'
 import { Route as ResetPasswordRouteImport } from './routes/reset-password'
 import { Route as ForgotPasswordRouteImport } from './routes/forgot-password'
 import { Route as AuthRouteImport } from './routes/auth'
+import { Route as AboutRouteImport } from './routes/about'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as LegalTermsRouteImport } from './routes/legal/terms'
+import { Route as LegalRefundRouteImport } from './routes/legal/refund'
 import { Route as LegalPrivacyRouteImport } from './routes/legal/privacy'
 import { Route as LegalDisclaimerRouteImport } from './routes/legal/disclaimer'
 import { Route as ApiTrialStatusRouteImport } from './routes/api/trial-status'
@@ -36,6 +38,7 @@ import { Route as ApiHistoryRouteImport } from './routes/api/history'
 import { Route as ApiDocumentsRouteImport } from './routes/api/documents'
 import { Route as ApiCancelSubscriptionRouteImport } from './routes/api/cancel-subscription'
 import { Route as ApiBillingSummaryRouteImport } from './routes/api/billing-summary'
+import { Route as ApiAppStatusRouteImport } from './routes/api/app-status'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin-users'
 import { Route as ApiAdminSettingsRouteImport } from './routes/api/admin-settings'
@@ -70,6 +73,11 @@ const AuthRoute = AuthRouteImport.update({
   path: '/auth',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AboutRoute = AboutRouteImport.update({
+  id: '/about',
+  path: '/about',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
@@ -82,6 +90,11 @@ const IndexRoute = IndexRouteImport.update({
 const LegalTermsRoute = LegalTermsRouteImport.update({
   id: '/legal/terms',
   path: '/legal/terms',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LegalRefundRoute = LegalRefundRouteImport.update({
+  id: '/legal/refund',
+  path: '/legal/refund',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LegalPrivacyRoute = LegalPrivacyRouteImport.update({
@@ -179,6 +192,11 @@ const ApiBillingSummaryRoute = ApiBillingSummaryRouteImport.update({
   path: '/api/billing-summary',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAppStatusRoute = ApiAppStatusRouteImport.update({
+  id: '/api/app-status',
+  path: '/api/app-status',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAnalyzeRoute = ApiAnalyzeRouteImport.update({
   id: '/api/analyze',
   path: '/api/analyze',
@@ -223,6 +241,7 @@ const AuthenticatedAccountRoute = AuthenticatedAccountRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -236,6 +255,7 @@ export interface FileRoutesByFullPath {
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
+  '/api/app-status': typeof ApiAppStatusRoute
   '/api/billing-summary': typeof ApiBillingSummaryRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -255,10 +275,12 @@ export interface FileRoutesByFullPath {
   '/api/trial-status': typeof ApiTrialStatusRoute
   '/legal/disclaimer': typeof LegalDisclaimerRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/refund': typeof LegalRefundRoute
   '/legal/terms': typeof LegalTermsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -272,6 +294,7 @@ export interface FileRoutesByTo {
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
+  '/api/app-status': typeof ApiAppStatusRoute
   '/api/billing-summary': typeof ApiBillingSummaryRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -291,12 +314,14 @@ export interface FileRoutesByTo {
   '/api/trial-status': typeof ApiTrialStatusRoute
   '/legal/disclaimer': typeof LegalDisclaimerRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/refund': typeof LegalRefundRoute
   '/legal/terms': typeof LegalTermsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/about': typeof AboutRoute
   '/auth': typeof AuthRoute
   '/forgot-password': typeof ForgotPasswordRoute
   '/reset-password': typeof ResetPasswordRoute
@@ -310,6 +335,7 @@ export interface FileRoutesById {
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
+  '/api/app-status': typeof ApiAppStatusRoute
   '/api/billing-summary': typeof ApiBillingSummaryRoute
   '/api/cancel-subscription': typeof ApiCancelSubscriptionRoute
   '/api/documents': typeof ApiDocumentsRoute
@@ -329,12 +355,14 @@ export interface FileRoutesById {
   '/api/trial-status': typeof ApiTrialStatusRoute
   '/legal/disclaimer': typeof LegalDisclaimerRoute
   '/legal/privacy': typeof LegalPrivacyRoute
+  '/legal/refund': typeof LegalRefundRoute
   '/legal/terms': typeof LegalTermsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/about'
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
@@ -348,6 +376,7 @@ export interface FileRouteTypes {
     | '/api/admin-settings'
     | '/api/admin-users'
     | '/api/analyze'
+    | '/api/app-status'
     | '/api/billing-summary'
     | '/api/cancel-subscription'
     | '/api/documents'
@@ -367,10 +396,12 @@ export interface FileRouteTypes {
     | '/api/trial-status'
     | '/legal/disclaimer'
     | '/legal/privacy'
+    | '/legal/refund'
     | '/legal/terms'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/about'
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
@@ -384,6 +415,7 @@ export interface FileRouteTypes {
     | '/api/admin-settings'
     | '/api/admin-users'
     | '/api/analyze'
+    | '/api/app-status'
     | '/api/billing-summary'
     | '/api/cancel-subscription'
     | '/api/documents'
@@ -403,11 +435,13 @@ export interface FileRouteTypes {
     | '/api/trial-status'
     | '/legal/disclaimer'
     | '/legal/privacy'
+    | '/legal/refund'
     | '/legal/terms'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
+    | '/about'
     | '/auth'
     | '/forgot-password'
     | '/reset-password'
@@ -421,6 +455,7 @@ export interface FileRouteTypes {
     | '/api/admin-settings'
     | '/api/admin-users'
     | '/api/analyze'
+    | '/api/app-status'
     | '/api/billing-summary'
     | '/api/cancel-subscription'
     | '/api/documents'
@@ -440,12 +475,14 @@ export interface FileRouteTypes {
     | '/api/trial-status'
     | '/legal/disclaimer'
     | '/legal/privacy'
+    | '/legal/refund'
     | '/legal/terms'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
+  AboutRoute: typeof AboutRoute
   AuthRoute: typeof AuthRoute
   ForgotPasswordRoute: typeof ForgotPasswordRoute
   ResetPasswordRoute: typeof ResetPasswordRoute
@@ -455,6 +492,7 @@ export interface RootRouteChildren {
   ApiAdminSettingsRoute: typeof ApiAdminSettingsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
+  ApiAppStatusRoute: typeof ApiAppStatusRoute
   ApiBillingSummaryRoute: typeof ApiBillingSummaryRoute
   ApiCancelSubscriptionRoute: typeof ApiCancelSubscriptionRoute
   ApiDocumentsRoute: typeof ApiDocumentsRoute
@@ -474,6 +512,7 @@ export interface RootRouteChildren {
   ApiTrialStatusRoute: typeof ApiTrialStatusRoute
   LegalDisclaimerRoute: typeof LegalDisclaimerRoute
   LegalPrivacyRoute: typeof LegalPrivacyRoute
+  LegalRefundRoute: typeof LegalRefundRoute
   LegalTermsRoute: typeof LegalTermsRoute
 }
 
@@ -514,6 +553,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/about': {
+      id: '/about'
+      path: '/about'
+      fullPath: '/about'
+      preLoaderRoute: typeof AboutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated': {
       id: '/_authenticated'
       path: ''
@@ -533,6 +579,13 @@ declare module '@tanstack/react-router' {
       path: '/legal/terms'
       fullPath: '/legal/terms'
       preLoaderRoute: typeof LegalTermsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/legal/refund': {
+      id: '/legal/refund'
+      path: '/legal/refund'
+      fullPath: '/legal/refund'
+      preLoaderRoute: typeof LegalRefundRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/legal/privacy': {
@@ -668,6 +721,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiBillingSummaryRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/app-status': {
+      id: '/api/app-status'
+      path: '/api/app-status'
+      fullPath: '/api/app-status'
+      preLoaderRoute: typeof ApiAppStatusRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/analyze': {
       id: '/api/analyze'
       path: '/api/analyze'
@@ -747,6 +807,7 @@ const AuthenticatedRouteRouteWithChildren =
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
+  AboutRoute: AboutRoute,
   AuthRoute: AuthRoute,
   ForgotPasswordRoute: ForgotPasswordRoute,
   ResetPasswordRoute: ResetPasswordRoute,
@@ -756,6 +817,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiAdminSettingsRoute: ApiAdminSettingsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
+  ApiAppStatusRoute: ApiAppStatusRoute,
   ApiBillingSummaryRoute: ApiBillingSummaryRoute,
   ApiCancelSubscriptionRoute: ApiCancelSubscriptionRoute,
   ApiDocumentsRoute: ApiDocumentsRoute,
@@ -775,6 +837,7 @@ const rootRouteChildren: RootRouteChildren = {
   ApiTrialStatusRoute: ApiTrialStatusRoute,
   LegalDisclaimerRoute: LegalDisclaimerRoute,
   LegalPrivacyRoute: LegalPrivacyRoute,
+  LegalRefundRoute: LegalRefundRoute,
   LegalTermsRoute: LegalTermsRoute,
 }
 export const routeTree = rootRouteImport

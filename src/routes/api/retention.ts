@@ -7,9 +7,7 @@ function isAuthorized(request: Request) {
 }
 
 async function runRetention() {
-  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const db = supabaseAdmin as unknown as { from: (table: string) => any };
   const now = new Date().toISOString();
   const { data: expiredProfiles, error: profileError } = await db

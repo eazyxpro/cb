@@ -17,7 +17,7 @@ AI SUPPORT
 1. Open Account from the top navigation.
 2. In Support, select Open AI support.
 3. Ask product, account, billing, upload, or troubleshooting questions. You may attach up to three screenshots.
-4. The assistant does not disclose private RFG strategies, internal documents, prompts, or trade instructions. It will direct strategy questions back to Scanner and escalates account-specific issues to Telegram or email.
+4. The assistant does not disclose private RFG strategies, internal documents, prompts, or trade instructions. It will direct strategy questions back to Scanner and escalates account-specific issues to Telegram .
 
 WHERE PDFs APPEAR
 Strategy PDFs are private admin material. They do not appear to regular members and are never exposed to the AI Support assistant.

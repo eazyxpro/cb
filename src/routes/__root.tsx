@@ -13,10 +13,6 @@ import { useEffect, useState, type ReactNode } from "react";
 import appCss from "../styles.css?url";
 import { reportClientError } from "../lib/error-reporting";
 
-const logoAsset = {
-  url: "/frg-logo.png",
-};
-
 function NotFoundComponent() {
   return (
     <div className="flex min-h-screen items-center justify-center px-4">
@@ -82,14 +78,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "RFG AI Chart Scanner — AI Trading Chart Analysis" },
+      { title: "Rich Forever Global Chart Scanner — AI Trading Chart Analysis" },
       {
         name: "description",
         content:
           "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis grounded strictly in the RFG strategy library.",
       },
       { name: "author", content: "RFG" },
-      { property: "og:title", content: "RFG AI Chart Scanner" },
+      { property: "og:title", content: "Rich Forever Global Chart Scanner" },
       {
         property: "og:description",
         content:
@@ -100,7 +96,8 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/favicon.ico", type: "image/x-icon" },
+      { rel: "icon", href: "/rfg-favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/rfg-favicon.svg" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -180,18 +177,9 @@ function TopBar() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2 font-display font-bold text-lg">
-          <span className="relative grid h-10 w-10 place-items-center">
-            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-xl animate-pulse" />
-            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/20 blur-md" />
-            <img
-              src={logoAsset.url}
-              alt="RFG AI Chart Scanner"
-              className="relative h-10 w-10 object-contain drop-shadow-[0_0_12px_oklch(0.78_0.16_155/0.9)]"
-              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8)) drop-shadow(0 0 16px oklch(0.78 0.16 155 / 0.5))" }}
-            />
-          </span>
-          <span className="hidden sm:inline"><span className="text-primary">RFG AI</span> Chart Scanner</span>
+        <Link to="/" className="font-display text-lg font-black tracking-tight">
+          <span className="text-primary">Rich Forever Global</span>
+          <span className="ml-2 text-foreground">Chart Scanner</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {email ? (
@@ -254,7 +242,6 @@ function TopBar() {
 
 function MobileBottomNav() {
   const [isAuthed, setIsAuthed] = useState(false);
-  const [isAdmin, setIsAdmin] = useState(false);
   useEffect(() => {
     let cancelled = false;
     async function refresh() {
@@ -262,12 +249,6 @@ function MobileBottomNav() {
       const { data } = await supabase.auth.getUser();
       if (cancelled) return;
       setIsAuthed(!!data.user);
-      if (data.user) {
-        const { data: roles } = await supabase.from("user_roles").select("role").eq("user_id", data.user.id);
-        if (!cancelled) setIsAdmin((roles ?? []).some((r) => r.role === "admin" || r.role === "super_admin"));
-      } else {
-        setIsAdmin(false);
-      }
     }
     void refresh();
     let sub: { unsubscribe: () => void } | null = null;
@@ -279,31 +260,43 @@ function MobileBottomNav() {
     });
     return () => { cancelled = true; sub?.unsubscribe(); };
   }, []);
-  if (isAuthed) return null;
   return (
     <nav className="sm:hidden fixed bottom-3 left-3 right-3 z-40 glass rounded-2xl border shadow-lg">
-      <div className="grid grid-cols-3 items-center px-2 py-2 text-[10px]">
-        <Link to="/" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
-          <span>Home</span>
-        </Link>
-        <Link to="/" className="flex flex-col items-center gap-0.5 py-1 -mt-4">
-          <span className="relative grid h-12 w-12 place-items-center rounded-full bg-primary/15 glow-primary shadow-lg">
-            <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-md" />
-            <img
-              src={logoAsset.url}
-              alt="RFG AI Chart Scanner"
-              className="relative h-10 w-10 object-contain"
-              style={{ filter: "drop-shadow(0 0 8px oklch(0.78 0.16 155 / 0.8))" }}
-            />
-          </span>
-          <span className="text-primary font-semibold">Scan</span>
-        </Link>
-        <Link to="/auth" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
-          <span>Sign in</span>
-        </Link>
-      </div>
+      {isAuthed ? (
+        <div className="grid grid-cols-4 items-center px-2 py-2 text-[10px]">
+          <Link to="/" className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 16l3-3 2 2 3-5"/></svg>
+            <span>Scanner</span>
+          </Link>
+          <Link to="/history" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+            <span>History</span>
+          </Link>
+          <a href="/billing" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+            <span>Billing</span>
+          </a>
+          <a href="/account" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+            <span>Settings</span>
+          </a>
+        </div>
+      ) : (
+        <div className="grid grid-cols-3 items-center px-2 py-2 text-[10px]">
+          <Link to="/" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Home</span>
+          </Link>
+          <Link to="/" className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold">
+            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 16l3-3 2 2 3-5"/></svg>
+            <span>Scan</span>
+          </Link>
+          <Link to="/auth" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+            <span>Sign in</span>
+          </Link>
+        </div>
+      )}
     </nav>
   );
 }
@@ -332,22 +325,12 @@ function SiteFooter() {
     <footer className="mt-16 border-t bg-surface/30">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
         <div className="sm:col-span-2">
-          <div className="flex items-center gap-2">
-            <span className="relative grid h-9 w-9 place-items-center">
-              <span aria-hidden className="absolute inset-0 rounded-full bg-primary/30 blur-lg animate-pulse" />
-              <img
-                src={logoAsset.url}
-                alt="RFG AI Chart Scanner"
-                className="relative h-9 w-9 object-contain"
-                style={{ filter: "drop-shadow(0 0 6px oklch(0.78 0.16 155 / 0.8)) drop-shadow(0 0 14px oklch(0.78 0.16 155 / 0.5))" }}
-              />
-            </span>
-            <div className="font-display text-base font-black">
-              <span className="text-primary">RFG AI</span> Chart Scanner
-            </div>
+          <div className="font-display text-base font-black">
+            <span className="text-primary">Rich Forever Global</span>
+            <span className="ml-2 text-foreground">Chart Scanner</span>
           </div>
           <p className="mt-3 max-w-sm text-xs text-muted-foreground leading-relaxed">
-            Grounded strictly in uploaded strategies. Educational analysis, not financial advice.
+            Grounded strictly in the RFG strategy vault. Educational analysis, not financial advice.
           </p>
         </div>
         <div>
@@ -355,34 +338,72 @@ function SiteFooter() {
           <ul className="space-y-2 text-xs">
             <li><Link to="/" className="hover:text-primary">Scanner</Link></li>
             <li><Link to="/history" className="hover:text-primary">Journal</Link></li>
-            <li><Link to="/testimonials" className="hover:text-primary">Reviews</Link></li>
             <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
           </ul>
         </div>
         <div>
-          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Support</div>
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Support & Social</div>
           <ul className="space-y-2 text-xs">
-            <li><a href="https://t.me/rfgaichartscanner" target="_blank" rel="noreferrer" className="hover:text-primary">Telegram updates group</a></li>
             <li><a href="https://t.me/richforeverglobal" target="_blank" rel="noreferrer" className="hover:text-primary">Telegram support</a></li>
-            <li><a href="mailto:rfgcscontact@gmail.com" className="hover:text-primary">rfgcscontact@gmail.com</a></li>
+            <li><a href="https://t.me/rfgaichartscanner" target="_blank" rel="noreferrer" className="hover:text-primary">Telegram updates group</a></li>
+            <li><a href="https://instagram.com/richforeverglobal" target="_blank" rel="noreferrer" className="hover:text-primary">Instagram</a></li>
+            <li><a href="https://tiktok.com/@richforeverglobal" target="_blank" rel="noreferrer" className="hover:text-primary">TikTok</a></li>
           </ul>
         </div>
         <div>
-          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal</div>
+          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal & Company</div>
           <ul className="space-y-2 text-xs">
             <li><Link to="/legal/terms" className="hover:text-primary">Terms</Link></li>
+            <li><Link to="/about" className="hover:text-primary">About us</Link></li>
             <li><Link to="/legal/disclaimer" className="hover:text-primary">Risk warning</Link></li>
             <li><Link to="/legal/privacy" className="hover:text-primary">Privacy</Link></li>
+            <li><Link to="/legal/refund" className="hover:text-primary">Refund Policy</Link></li>
           </ul>
         </div>
       </div>
       <div className="border-t">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-muted-foreground">
-          <span>© {new Date().getFullYear()} Rich Forever Global · RFG AI Chart Scanner</span>
+          <span>© {new Date().getFullYear()} Rich Forever Global · Chart Scanner</span>
           <span>@richforeverglobal</span>
         </div>
       </div>
     </footer>
+  );
+}
+
+
+function AppStatusGate({ children }: { children: ReactNode }) {
+  const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const [status, setStatus] = useState<{ maintenance_mode: boolean; publish_mode: boolean; allowed?: boolean; maintenance_access_mode?: string } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    void import("@/integrations/supabase/client").then(async ({ supabase }) => {
+      const { data } = await supabase.auth.getSession();
+      return fetch("/api/app-status", { headers: data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {} });
+    })
+      .then((response) => response.ok ? response.json() : null)
+      .then((data) => { if (!cancelled && data) setStatus(data); })
+      .catch(() => { if (!cancelled) setStatus({ maintenance_mode: false, publish_mode: true }); });
+    return () => { cancelled = true; };
+  }, []);
+
+  if (!status || pathname.startsWith("/rfg-control-8k2m4x")) return <>{children}</>;
+  if (status.maintenance_mode && status.allowed === false) return <StatusPage title="Maintenance Mode" message="Rich Forever Global Chart Scanner is temporarily offline for your access level while admins complete updates. Please check back shortly." />;
+  if (!status.publish_mode && pathname !== "/auth") return <StatusPage title="Launch Paused" message="Rich Forever Global Chart Scanner is not publicly available right now. Admins can re-enable Publish Mode from Control Settings." />;
+  return <>{children}</>;
+}
+
+function StatusPage({ title, message }: { title: string; message: string }) {
+  return (
+    <main className="grid min-h-[calc(100vh-10rem)] place-items-center px-4">
+      <section className="glass max-w-xl rounded-3xl p-8 text-center">
+        <div className="mx-auto mb-4 h-2 w-24 rounded-full bg-primary" />
+        <h1 className="text-3xl font-black tracking-tight">{title}</h1>
+        <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{message}</p>
+        <a href="https://t.me/richforeverglobal" target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-md border border-primary/40 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10">Telegram support</a>
+      </section>
+    </main>
   );
 }
 
@@ -394,11 +415,13 @@ function RootComponent() {
   return (
     <QueryClientProvider client={queryClient}>
       <TopBar />
-      <div className={isHome ? "pb-24 sm:pb-0" : ""}>
-        <Outlet />
-      </div>
-      {isHome && <MobileBottomNav />}
-      {isHome && <SiteFooter />}
+      <AppStatusGate>
+        <div className={isHome ? "pb-24 sm:pb-0" : ""}>
+          <Outlet />
+        </div>
+        {isHome && <MobileBottomNav />}
+        {isHome && <SiteFooter />}
+      </AppStatusGate>
     </QueryClientProvider>
   );
 }

@@ -1,6 +1,13 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate } from "@/lib/server-auth.server";
 
+
+function isMissingSchema(error: unknown) {
+  const value = error as { code?: string; message?: string } | null;
+  const message = value?.message ?? "";
+  return value?.code === "42703" || value?.code === "42P01" || value?.code === "PGRST205" || message.includes("schema cache") || message.includes("does not exist");
+}
+
 type BillingProfile = {
   email: string;
   plan_code: string;
@@ -33,9 +40,7 @@ export const Route = createFileRoute("/api/billing-summary")({
           return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
         }
 
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as any;
         const [profileResult, paymentsResult] = await Promise.all([
           db
@@ -52,32 +57,49 @@ export const Route = createFileRoute("/api/billing-summary")({
         const { data: profile, error: profileError } = profileResult as { data: BillingProfile | null; error: Error | null };
         const { data: payments, error: paymentsError } = paymentsResult as { data: BillingPayment[] | null; error: Error | null };
 
-        if (profileError || paymentsError) {
-          console.error("[billing-summary] Failed to load billing data", profileError ?? paymentsError);
+        if (profileError && !isMissingSchema(profileError)) {
+          console.error("[billing-summary] Failed to load profile billing data", profileError);
           return new Response("Unable to load billing information", { status: 500 });
         }
-        if (!profile) return new Response("Account profile not found", { status: 404 });
+        if (paymentsError && !isMissingSchema(paymentsError)) {
+          console.error("[billing-summary] Failed to load payments", paymentsError);
+          return new Response("Unable to load billing information", { status: 500 });
+        }
 
-        const expiresAt = profile.subscription_expires_at ? new Date(profile.subscription_expires_at) : null;
-        const trialEndsAt = profile.trial_ends_at ? new Date(profile.trial_ends_at) : null;
+        let safeProfile = profile;
+        if (!safeProfile && isMissingSchema(profileError)) {
+          const { data: basicProfile } = await db.from("profiles").select("email").eq("id", userId).maybeSingle();
+          safeProfile = {
+            email: basicProfile?.email ?? null,
+            plan_code: "free_trial",
+            subscription_status: "none",
+            subscription_expires_at: null,
+            trial_started_at: null,
+            trial_ends_at: null,
+          } as BillingProfile;
+        }
+        if (!safeProfile) return new Response("Account profile not found", { status: 404 });
+
+        const expiresAt = safeProfile.subscription_expires_at ? new Date(safeProfile.subscription_expires_at) : null;
+        const trialEndsAt = safeProfile.trial_ends_at ? new Date(safeProfile.trial_ends_at) : null;
         const now = Date.now();
         const subscriptionActive =
-          (profile.subscription_status === "active" || profile.subscription_status === "cancel_at_period_end") &&
+          (safeProfile.subscription_status === "active" || safeProfile.subscription_status === "cancel_at_period_end") &&
           !!expiresAt &&
           expiresAt.getTime() > now;
-        const trialActive = profile.plan_code === "free_trial" && !!trialEndsAt && trialEndsAt.getTime() > now;
+        const trialActive = safeProfile.plan_code === "free_trial" && !!trialEndsAt && trialEndsAt.getTime() > now;
 
         return Response.json({
-          email: profile.email,
-          planCode: profile.plan_code,
-          subscriptionStatus: profile.subscription_status,
+          email: safeProfile.email,
+          planCode: safeProfile.plan_code,
+          subscriptionStatus: safeProfile.subscription_status,
           subscriptionActive,
-          subscriptionExpiresAt: profile.subscription_expires_at,
-          nextBillingDate: subscriptionActive ? profile.subscription_expires_at : null,
-          trialStartedAt: profile.trial_started_at,
-          trialEndsAt: profile.trial_ends_at,
+          subscriptionExpiresAt: safeProfile.subscription_expires_at,
+          nextBillingDate: subscriptionActive ? safeProfile.subscription_expires_at : null,
+          trialStartedAt: safeProfile.trial_started_at,
+          trialEndsAt: safeProfile.trial_ends_at,
           trialActive,
-          payments: payments ?? [],
+          payments: isMissingSchema(paymentsError) ? [] : payments ?? [],
         });
       },
     },

@@ -4,7 +4,7 @@ import { authHeaders } from "@/components/AuthGate";
 import { Star, ThumbsUp, ShieldCheck, ImagePlus, X } from "lucide-react";
 
 export const Route = createFileRoute("/testimonials")({
-  head: () => ({ meta: [{ title: "Reviews — RFG AI Chart Scanner" }] }),
+  head: () => ({ meta: [{ title: "Reviews — Rich Forever Global Chart Scanner" }] }),
   component: TestimonialsPage,
 });
 
@@ -58,7 +58,7 @@ function TestimonialsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">What traders are saying</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Real feedback from RFG AI Chart Scanner users.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Real feedback from Rich Forever Global Chart Scanner users.</p>
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}

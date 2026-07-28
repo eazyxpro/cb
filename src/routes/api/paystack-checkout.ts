@@ -16,8 +16,8 @@ export const Route = createFileRoute("/api/paystack-checkout")({
 
         const body = (await request.json()) as { plan?: string; acceptRefundPolicy?: boolean };
         const plan = body.plan;
-        if (plan !== "pro" && plan !== "elite") {
-          return new Response("plan must be 'pro' or 'elite'", { status: 400 });
+        if (plan !== "pro" && plan !== "elite" && plan !== "scan_pack") {
+          return new Response("plan must be 'scan_pack', 'pro', or 'elite'", { status: 400 });
         }
         if (body.acceptRefundPolicy !== true) {
           return new Response("You must accept the refund policy before continuing to payment.", { status: 400 });
@@ -26,15 +26,13 @@ export const Route = createFileRoute("/api/paystack-checkout")({
         // only ever sends which plan, never an amount.
         void PLAN_PRICES_USD[plan];
 
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data: profile } = await supabaseAdmin.from("profiles").select("email").eq("id", userId).maybeSingle();
         const email = profile?.email;
         if (!email) return new Response("No email on file for this account", { status: 400 });
 
-        const appUrl = process.env.VITE_PUBLIC_APP_URL || process.env.APP_URL;
-        if (!appUrl) return new Response("Server misconfigured: VITE_PUBLIC_APP_URL is not set", { status: 500 });
+        const requestUrl = new URL(request.url);
+        const appUrl = (process.env.VITE_PUBLIC_APP_URL || process.env.APP_URL || requestUrl.origin).replace(/\/$/, "");
 
         const reference = `rfg_${plan}_${userId.slice(0, 8)}_${Date.now()}`;
 
@@ -42,9 +40,9 @@ export const Route = createFileRoute("/api/paystack-checkout")({
         try {
           result = await initializeTransaction({
             email,
-            plan,
+            product: plan,
             reference,
-            callbackUrl: `${appUrl.replace(/\/$/, "")}/api/paystack-callback`,
+            callbackUrl: `${appUrl}/api/paystack-callback`,
             metadata: { user_id: userId, plan },
           });
         } catch (e) {

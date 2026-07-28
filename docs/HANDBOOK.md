@@ -67,7 +67,7 @@ Storage bucket: `strategy-docs` (private).
 
 ### Gateway
 - `src/lib/ai-gateway.server.ts` — creates an OpenAI-compatible Gemini client using `GEMINI_API_KEY`.
-- Model: `GEMINI_MODEL` or `gemini-2.5-flash` by default.
+- Model: `GEMINI_MODEL` or `gemini-2.0-flash` by default.
 
 ### Scan flow (`/api/analyze`)
 1. Client `POST`s images + optional context.

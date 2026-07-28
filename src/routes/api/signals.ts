@@ -15,18 +15,21 @@ function pickResultValue(result: Record<string, unknown>, keys: string[]) {
 function signalFromAnalysis(row: { id: string; pair: string | null; verdict: string; confidence_score: number | null; result_json: unknown }) {
   const r = (row.result_json && typeof row.result_json === "object" ? row.result_json : {}) as Record<string, unknown>;
   const targets = Array.isArray(r.targets) ? r.targets : Array.isArray(r.tp) ? r.tp : [];
+  const entry = r.entry && typeof r.entry === "object" ? r.entry as Record<string, unknown> : {};
   return {
     analysis_id: row.id,
     pair: row.pair || pickResultValue(r, ["pair", "symbol"]),
     timeframe: pickResultValue(r, ["timeframe", "tf"]),
     direction: pickResultValue(r, ["direction", "bias", "verdict"]) || row.verdict,
-    entry_zone: pickResultValue(r, ["entry_zone", "entry", "entryZone"]),
-    stop_loss: pickResultValue(r, ["stop_loss", "sl", "stopLoss"]),
-    tp1: pickResultValue(r, ["tp1", "target1"]) || (targets[0] != null ? String(targets[0]) : null),
-    tp2: pickResultValue(r, ["tp2", "target2"]) || (targets[1] != null ? String(targets[1]) : null),
-    tp3: pickResultValue(r, ["tp3", "target3"]) || (targets[2] != null ? String(targets[2]) : null),
+    entry_zone: pickResultValue(entry, ["entry_price_or_zone", "entry_zone", "entry", "entryZone"]) || pickResultValue(r, ["entry_zone", "entry", "entryZone"]),
+    break_even: pickResultValue(entry, ["break_even_level", "break_even", "breakEven"]) || pickResultValue(r, ["break_even_area", "break_even", "breakEven"]),
+    stop_loss: pickResultValue(entry, ["stop_loss", "sl", "stopLoss"]) || pickResultValue(r, ["stop_loss", "sl", "stopLoss"]),
+    tp1: pickResultValue(entry, ["take_profit_1", "tp1", "target1"]) || pickResultValue(r, ["tp1", "target1"]) || (targets[0] != null ? String(targets[0]) : null),
+    tp2: pickResultValue(entry, ["take_profit_2", "tp2", "target2"]) || pickResultValue(r, ["tp2", "target2"]) || (targets[1] != null ? String(targets[1]) : null),
+    tp3: pickResultValue(entry, ["take_profit_3", "tp3", "target3"]) || pickResultValue(r, ["tp3", "target3"]) || (targets[2] != null ? String(targets[2]) : null),
     confidence: typeof row.confidence_score === "number" ? row.confidence_score : Number(pickResultValue(r, ["confidence_score", "confidence"])),
     strategy: pickResultValue(r, ["strategy", "matched_strategy_name", "confluences"]),
+    explanation: pickResultValue(entry, ["entry_reason"]) || pickResultValue(r, ["reasoning", "why_this_strategy"]),
     status: "published",
   };
 }
@@ -36,9 +39,7 @@ export const Route = createFileRoute("/api/signals")({
     handlers: {
       GET: async ({ request }) => {
         try { const auth = await authenticate(request); await requireAdmin(auth); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data, error } = await db.from("telegram_signals").select("*").order("published_at", { ascending: false }).limit(200);
         if (error) return new Response(error.message, { status: 500 });
@@ -66,9 +67,7 @@ export const Route = createFileRoute("/api/signals")({
         if (!body?.analysisId && !body?.signal) return new Response("analysisId or signal required", { status: 400 });
         const cfg = getTelegramConfig();
         if (!cfg.configured) return Response.json({ ok: false, missing: cfg.missing, error: "Telegram not configured" }, { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         let signal: Record<string, unknown> = body.signal ?? {};
         if (body.analysisId) {
@@ -88,9 +87,7 @@ export const Route = createFileRoute("/api/signals")({
         if (!body?.id || !body.status || !STATUS.has(body.status)) return new Response("valid id and status required", { status: 400 });
         const cfg = getTelegramConfig();
         if (!cfg.configured) return Response.json({ ok: false, missing: cfg.missing, error: "Telegram not configured" }, { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data: signal, error: loadError } = await db.from("telegram_signals").select("*").eq("id", body.id).single();
         if (loadError) return new Response(loadError.message, { status: 500 });
@@ -104,9 +101,7 @@ export const Route = createFileRoute("/api/signals")({
         try { const auth = await authenticate(request); await requireAdmin(auth); } catch (e) { return e instanceof Response ? e : new Response("err", { status: 500 }); }
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { error } = await db.from("telegram_signals").delete().eq("id", id);
         if (error) return new Response(error.message, { status: 500 });

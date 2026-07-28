@@ -7,6 +7,7 @@ export interface AnalysisEntry {
   entry_timeframe: string | null;
   entry_price_or_zone: string | null;
   stop_loss: string | null;
+  break_even_level?: string | null;
   take_profit_1: string | null;
   take_profit_2: string | null;
   take_profit_3: string | null;
@@ -71,6 +72,7 @@ export interface AnalysisResult {
   } | null;
   confirmations_found: string[] | null;
   confirmations_missing: string[] | null;
+  break_even_area?: string | null;
   entry?: AnalysisEntry | null;
   wait_explanation?: WaitExplanation | null;
   invalidation_area: string | null;
@@ -268,6 +270,14 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         </div>
       </div>
 
+      {/* BREAK-EVEN AREA */}
+      {result.break_even_area && (
+        <div className="border-b border-primary/30 bg-primary/5 p-5 sm:p-6">
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">Break-even Area</div>
+          <p className="mt-2 text-sm text-muted-foreground">{result.break_even_area}</p>
+        </div>
+      )}
+
       {/* TRADE PLAN — the meat */}
       {showEntry && (
         <div className="border-b p-5 sm:p-6">
@@ -277,6 +287,7 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <EntryLevelsField value={entry.entry_price_or_zone} />
             <Field label="Stop Loss" value={entry.stop_loss} copyable />
+            <Field label="Break-even" value={entry.break_even_level} copyable />
             <Field label="TP1" value={entry.take_profit_1} copyable />
             <Field label="TP2" value={entry.take_profit_2} copyable />
             <Field label="TP3" value={entry.take_profit_3} copyable />

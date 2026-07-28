@@ -16,9 +16,7 @@ export const Route = createFileRoute("/api/testimonial-reactions")({
         const body = (await request.json().catch(() => null)) as null | { testimonial_id?: string };
         if (!body?.testimonial_id) return new Response("testimonial_id required", { status: 400 });
 
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
 
         const { data: existing } = await db
