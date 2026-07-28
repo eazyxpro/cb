@@ -68,7 +68,8 @@ export async function checkAndConsumeScanAllowance(
   userId: string,
   _opts: { reserve: boolean } = { reserve: false },
 ): Promise<ScanAllowance> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
 
   // 1. Admins and super admins are never limited.
   const { data: roles } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", userId);
@@ -165,7 +166,8 @@ export async function checkAndConsumeScanAllowance(
  *  (never for a cached/reused result), when checkAndConsumeScanAllowance
  *  returned a non-null bonusEntitlementId. */
 export async function commitBonusScanUsage(bonusEntitlementId: string): Promise<void> {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
   const { data: pack } = await supabaseAdmin.from("scan_entitlements").select("scans_used").eq("id", bonusEntitlementId).maybeSingle();
   const nextUsed = ((pack?.scans_used as number | undefined) ?? 0) + 1;
   await supabaseAdmin.from("scan_entitlements").update({ scans_used: nextUsed }).eq("id", bonusEntitlementId);
@@ -177,7 +179,8 @@ export async function commitBonusScanUsage(bonusEntitlementId: string): Promise<
  *  silently block a legitimate user" abuse-prevention rule. */
 export async function recordDeviceSignal(userId: string, fingerprintHash: string, ip: string | null, userAgent: string | null): Promise<void> {
   if (!fingerprintHash) return;
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
 
   await supabaseAdmin
     .from("user_device_signals")

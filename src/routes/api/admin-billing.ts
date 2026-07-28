@@ -31,7 +31,8 @@ export const Route = createFileRoute("/api/admin-billing")({
           return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
         }
 
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const db = supabaseAdmin as any;
         const [{ data: payments, error: paymentsError }, { data: profiles, error: profilesError }] = await Promise.all([
           db

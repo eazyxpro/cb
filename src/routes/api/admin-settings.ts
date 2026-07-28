@@ -68,7 +68,8 @@ export const Route = createFileRoute("/api/admin-settings")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const query = new URL(request.url).searchParams;
         if (query.get("brokers") === "1") {
           const { data, error } = await supabaseAdmin
@@ -176,7 +177,8 @@ export const Route = createFileRoute("/api/admin-settings")({
         if (params.get("broker-click") === "1") {
           const body = (await request.json().catch(() => null)) as { brokerId?: string } | null;
           if (!body?.brokerId) return new Response("brokerId required", { status: 400 });
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           await supabaseAdmin.from("broker_events").insert({ broker_id: body.brokerId, event_type: "click" });
           return Response.json({ ok: true });
         }
@@ -191,7 +193,8 @@ export const Route = createFileRoute("/api/admin-settings")({
           const body = (await request.json().catch(() => null)) as BrokerBody | null;
           const payload = cleanBrokerBody(body ?? {});
           if (payload instanceof Response) return payload;
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           const { data, error } = await supabaseAdmin.from("recommended_brokers").insert(payload).select("*").single();
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ broker: data }, { status: 201 });
@@ -199,7 +202,8 @@ export const Route = createFileRoute("/api/admin-settings")({
         if (params.get("news") !== "1") return new Response("Not found", { status: 404 });
         const payload = validNewsBody(await request.json().catch(() => null));
         if (payload instanceof Response) return payload;
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { data, error } = await supabaseAdmin.from("market_news").insert({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, created_by: auth.userId }).select().single();
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ item: data }, { status: 201 });
@@ -238,7 +242,8 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (!body.id) return new Response("id required", { status: 400 });
           const payload = cleanBrokerBody(body as BrokerBody);
           if (payload instanceof Response) return payload;
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           const { data, error } = await supabaseAdmin.from("recommended_brokers").update(payload).eq("id", body.id).select("*").single();
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ broker: data });
@@ -247,7 +252,8 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (!body.id) return new Response("id required", { status: 400 });
           const payload = validNewsBody(body);
           if (payload instanceof Response) return payload;
-          const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
           const { data, error } = await supabaseAdmin.from("market_news").update({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, updated_at: new Date().toISOString() }).eq("id", body.id).select().single();
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ item: data });
@@ -272,7 +278,8 @@ export const Route = createFileRoute("/api/admin-settings")({
         for (const key of ["reentry_access_trial", "reentry_access_pro", "reentry_access_elite", "reentry_access_admin", "mentor_note_access_trial", "mentor_note_access_pro", "mentor_note_access_elite", "mentor_note_access_admin"] as const) {
           if (typeof body[key] === "boolean") update[key] = body[key];
         }
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         const { data, error } = await supabaseAdmin.from("app_settings").update(update).eq("id", "default").select("*").maybeSingle();
         if (error && isMissingSchema(error)) {
           return new Response("Supabase setup is incomplete: run the app_settings migration before saving trial settings.", { status: 503 });
@@ -295,7 +302,8 @@ export const Route = createFileRoute("/api/admin-settings")({
         const params = new URL(request.url).searchParams;
         const { id } = await request.json().catch(() => ({})) as { id?: string };
         if (!id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const supabaseAdmin = _saRaw as any;
         if (params.get("brokers-admin") === "1") {
           const { error } = await supabaseAdmin.from("recommended_brokers").delete().eq("id", id);
           if (error) return new Response(error.message, { status: 500 });
