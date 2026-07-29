@@ -1,4 +1,4 @@
-# RFG AI Scanner — Developer Handbook
+# EazyXPro AI Scanner — Developer Handbook
 
 Assume you (or another AI) have never seen this project. This document is the
 map.

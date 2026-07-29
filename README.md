@@ -1,13 +1,13 @@
-# Rich Forever Global Chart Scanner
+# EazyXPro Chart Scanner
 
-Rich Forever Global Chart Scanner is a premium AI trading chart scanner built with TanStack Start, React, Supabase, Google Gemini, Paystack, Telegram, and Firebase Web Push. It reads uploaded chart screenshots through the RFG strategy vault and returns structured educational trade analysis, including entries, break-even guidance, targets, confidence, explanations, and re-entry workflow support.
+EazyXPro Chart Scanner is a premium AI trading chart scanner built with TanStack Start, React, Supabase, Google Gemini, Paystack, Telegram, and Firebase Web Push. It reads uploaded chart screenshots through the EazyXPro strategy vault and returns structured educational trade analysis, including entries, break-even guidance, targets, confidence, explanations, and re-entry workflow support.
 
 This repository is migration-ready. The current migration branch is `vercel-agent/control-cleanup-fixes`.
 
 ## Features
 
 - AI chart scanner for Forex, Gold, Indices, Crypto, Stocks, and any chart screenshot.
-- RFG strategy vault and AI knowledge map.
+- EazyXPro strategy vault and AI knowledge map.
 - Break-even and re-entry workflow.
 - Trial controls: enable/disable, trial days, scans per day, picture uploads per day.
 - Maintenance Mode and Publish Mode.
@@ -22,7 +22,7 @@ This repository is migration-ready. The current migration branch is `vercel-agen
 - Recommended Broker popup and admin broker manager.
 - Firebase Web Push configuration checks.
 - Legal pages: Terms, Privacy, Risk Disclaimer, Refund Policy, About Us.
-- Purple/black RFG visual theme and RFG favicon.
+- Purple/black EazyXPro visual theme and EazyXPro favicon.
 
 ## Tech stack
 
