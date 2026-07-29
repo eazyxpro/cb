@@ -80,6 +80,10 @@ export const Route = createFileRoute("/api/ai-providers")({
           model?: string;
           baseURL?: string;
           config?: AiConfig;
+          primary?: ProviderId;
+          fallback?: ProviderId | "";
+          emergency?: ProviderId | "";
+          retries?: number;
         } | null;
         if (!body?.action) return new Response("action required", { status: 400 });
 
@@ -140,13 +144,13 @@ export const Route = createFileRoute("/api/ai-providers")({
           return Response.json({ ok: true, config: redact(current) });
         }
 
-        if (body.action === "save-routing" && body.config) {
+        if (body.action === "save-routing") {
           const next: AiConfig = {
             ...current,
-            primary: body.config.primary ?? DEFAULT_AI_CONFIG.primary,
-            fallback: body.config.fallback ?? "",
-            emergency: body.config.emergency ?? "",
-            retries: Math.max(0, Math.min(3, Number(body.config.retries ?? 1))),
+            primary: body.primary ?? body.config?.primary ?? DEFAULT_AI_CONFIG.primary,
+            fallback: body.fallback ?? body.config?.fallback ?? "",
+            emergency: body.emergency ?? body.config?.emergency ?? "",
+            retries: Math.max(0, Math.min(3, Number(body.retries ?? body.config?.retries ?? 1))),
           };
           await saveAiConfig(next);
           return Response.json({ ok: true, config: redact(next) });

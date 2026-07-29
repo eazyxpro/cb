@@ -54,6 +54,7 @@ export function AiManagementPanel({
   const [status, setStatus] = useState<Record<string, string>>({});
   const [models, setModels] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState<string | null>(null);
+  const [routingStatus, setRoutingStatus] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     const headers = await authHeaders();
@@ -79,11 +80,17 @@ export function AiManagementPanel({
         body: JSON.stringify(body),
       });
       const data = await res.json().catch(() => ({}));
+      if (!res.ok)
+        throw new Error(
+          data?.error ||
+            data?.message ||
+            (await res.text().catch(() => "Request failed")) ||
+            "Request failed",
+        );
       if (data.config) setConfig(data.config);
       return data;
     } finally {
       setBusy(null);
-      void load();
     }
   };
 
@@ -122,15 +129,15 @@ export function AiManagementPanel({
     ...catalog.map((c) => ({ id: c.id, label: c.label })),
   ];
 
+  const envNamesFor = (entry: CatalogEntry) => [
+    ...entry.envKeys,
+    ...(entry.id === "bedrock" ? ["AWS_SECRET_ACCESS_KEY", "AWS_REGION"] : []),
+  ];
+
   const copyEnvNames = async (entry: CatalogEntry) => {
-    const lines = [
-      ...entry.envKeys.map((key) => `${key}=paste-your-${entry.id}-key-here`),
-      ...(entry.id === "bedrock"
-        ? ["AWS_SECRET_ACCESS_KEY=paste-your-aws-secret-access-key-here", "AWS_REGION=us-east-1"]
-        : []),
-    ];
+    const lines = envNamesFor(entry);
     await navigator.clipboard.writeText(lines.join("\n"));
-    setStatus((prev) => ({ ...prev, [entry.id]: "Copied Render ENV names" }));
+    setStatus((prev) => ({ ...prev, [entry.id]: "OK · copied ENV variable names" }));
   };
 
   return (
@@ -177,12 +184,38 @@ export function AiManagementPanel({
           </label>
         </div>
         <button
-          onClick={() => post({ action: "save-routing", config }, "routing")}
+          onClick={async () => {
+            setRoutingStatus(null);
+            try {
+              const data = await post(
+                {
+                  action: "save-routing",
+                  primary: config.primary,
+                  fallback: config.fallback ?? "",
+                  emergency: config.emergency ?? "",
+                  retries: config.retries ?? 1,
+                },
+                "routing",
+              );
+              if (data?.config) setConfig(data.config);
+              setRoutingStatus("OK · routing saved");
+              void load();
+            } catch (error) {
+              setRoutingStatus((error as Error).message || "Routing save failed");
+            }
+          }}
           disabled={busy === "routing"}
           className="glow-primary mt-4 rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
         >
           {busy === "routing" ? "Saving…" : "Save routing"}
         </button>
+        {routingStatus && (
+          <p
+            className={`mt-2 text-xs ${routingStatus.startsWith("OK") ? "text-bull" : "text-destructive"}`}
+          >
+            {routingStatus}
+          </p>
+        )}
       </motion.div>
 
       <div className="grid gap-4 lg:grid-cols-2">
@@ -330,6 +363,26 @@ export function AiManagementPanel({
                 >
                   Get key later
                 </a>
+              </div>
+              <div className="mt-3 rounded-lg border bg-background/50 p-3">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Render ENV variable names
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {envNamesFor(entry).map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={async () => {
+                        await navigator.clipboard.writeText(name);
+                        setStatus((prev) => ({ ...prev, [entry.id]: `OK · copied ${name}` }));
+                      }}
+                      className="rounded-md border border-primary/30 bg-primary/5 px-2 py-1 font-mono text-[11px] text-primary hover:bg-primary/10"
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
               </div>
               {status[entry.id] && (
                 <p

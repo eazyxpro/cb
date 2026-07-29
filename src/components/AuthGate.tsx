@@ -96,6 +96,67 @@ type Broker = {
   referral_code?: string | null;
 };
 
+type Announcement = {
+  id: string;
+  title: string;
+  body: string;
+  priority: "low" | "normal" | "high" | "urgent";
+};
+
+function PublicAnnouncementPopup() {
+  const [announcement, setAnnouncement] = useState<Announcement | null>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (localStorage.getItem("rfg-announcement-dismissed") === "1") return;
+    fetch("/api/admin-settings?announcements=1")
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        const first = data?.announcements?.[0] as Announcement | undefined;
+        if (first) {
+          setAnnouncement(first);
+          setOpen(true);
+        }
+      })
+      .catch(() => {
+        /* announcements are optional */
+      });
+  }, []);
+
+  if (!open || !announcement) return null;
+  const dismiss = () => {
+    localStorage.setItem("rfg-announcement-dismissed", "1");
+    setOpen(false);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-sm">
+      <div className="relative w-full max-w-md rounded-3xl border border-primary/30 bg-black p-6 shadow-[0_0_80px_-20px] shadow-primary/60">
+        <button
+          onClick={dismiss}
+          className="absolute right-4 top-4 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+          aria-label="Close"
+        >
+          ×
+        </button>
+        <div className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">
+          Announcement
+        </div>
+        <h3 className="mt-5 text-xl font-black">{announcement.title}</h3>
+        <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
+          {announcement.body}
+        </p>
+        <button
+          onClick={dismiss}
+          className="mt-5 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground"
+        >
+          Got it
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function RecommendedBrokerPopup() {
   const [broker, setBroker] = useState<Broker | null>(null);
   const [open, setOpen] = useState(false);
@@ -137,7 +198,7 @@ function RecommendedBrokerPopup() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-sm">
+    <div className="fixed inset-0 z-40 grid place-items-center bg-black/70 px-4 backdrop-blur-sm">
       <div className="relative w-full max-w-md rounded-3xl border border-primary/30 bg-black p-6 shadow-[0_0_80px_-20px] shadow-primary/60">
         <button
           onClick={dismiss}
@@ -212,6 +273,7 @@ const SOCIALS = [
 function LandingPage() {
   return (
     <div className="bg-background">
+      <PublicAnnouncementPopup />
       <RecommendedBrokerPopup />
       {/* Hero */}
       <section className="relative overflow-hidden border-b">

@@ -90,6 +90,45 @@ type BrokerBody = {
   sort_order?: number;
 };
 
+type AnnouncementBody = {
+  id?: string;
+  title?: string;
+  body?: string;
+  priority?: "low" | "normal" | "high" | "urgent";
+  pinned?: boolean;
+  hidden?: boolean;
+  scheduled_at?: string | null;
+  expires_at?: string | null;
+};
+
+function cleanAnnouncementBody(body: AnnouncementBody): AnnouncementBody | Response {
+  const title = body.title?.trim();
+  const text = body.body?.trim();
+  const priority = ["low", "normal", "high", "urgent"].includes(String(body.priority))
+    ? body.priority
+    : "normal";
+  const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
+  const expiresAt = body.expires_at ? new Date(body.expires_at) : null;
+  if (!title || !text)
+    return new Response("Announcement title and body are required", { status: 400 });
+  if (
+    (scheduledAt && Number.isNaN(scheduledAt.getTime())) ||
+    (expiresAt && Number.isNaN(expiresAt.getTime()))
+  ) {
+    return new Response("Announcement dates are invalid", { status: 400 });
+  }
+  return {
+    id: body.id,
+    title: title.slice(0, 160),
+    body: text.slice(0, 3000),
+    priority,
+    pinned: body.pinned === true,
+    hidden: body.hidden === true,
+    scheduled_at: scheduledAt?.toISOString() ?? null,
+    expires_at: expiresAt?.toISOString() ?? null,
+  };
+}
+
 function cleanBrokerBody(body: BrokerBody): BrokerBody | Response {
   const name = body.name?.trim();
   const description = body.description?.trim();
@@ -123,6 +162,19 @@ export const Route = createFileRoute("/api/admin-settings")({
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
         const supabaseAdmin = _saRaw as any;
         const query = new URL(request.url).searchParams;
+        if (query.get("announcements") === "1") {
+          const { data, error } = await supabaseAdmin
+            .from("announcements")
+            .select("id, title, body, priority, pinned, scheduled_at, expires_at, created_at")
+            .eq("hidden", false)
+            .or(`scheduled_at.is.null,scheduled_at.lte.${new Date().toISOString()}`)
+            .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
+            .order("pinned", { ascending: false })
+            .order("created_at", { ascending: false });
+          if (error && isMissingSchema(error)) return Response.json({ announcements: [] });
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ announcements: data ?? [] });
+        }
         if (query.get("brokers") === "1") {
           const { data, error } = await supabaseAdmin
             .from("recommended_brokers")
@@ -130,6 +182,7 @@ export const Route = createFileRoute("/api/admin-settings")({
               "id, name, logo_url, description, feature_1, feature_2, feature_3, referral_url, referral_code, sort_order",
             )
             .eq("enabled", true)
+            .neq("name", "Announcement")
             .order("sort_order", { ascending: true })
             .order("created_at", { ascending: true });
           if (error && isMissingSchema(error)) return Response.json({ brokers: [] });
@@ -157,10 +210,22 @@ export const Route = createFileRoute("/api/admin-settings")({
         } catch (e) {
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
+        if (query.get("announcements-admin") === "1") {
+          const { data, error } = await supabaseAdmin
+            .from("announcements")
+            .select("*")
+            .order("pinned", { ascending: false })
+            .order("created_at", { ascending: false });
+          if (error && isMissingSchema(error))
+            return Response.json({ announcements: [], setup_required: true });
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ announcements: data ?? [] });
+        }
         if (query.get("brokers-admin") === "1") {
           const { data, error } = await supabaseAdmin
             .from("recommended_brokers")
             .select("*")
+            .neq("name", "Announcement")
             .order("sort_order", { ascending: true })
             .order("created_at", { ascending: true });
           if (error && isMissingSchema(error))
@@ -322,6 +387,20 @@ export const Route = createFileRoute("/api/admin-settings")({
         } catch (e) {
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
+        if (params.get("announcements-admin") === "1") {
+          const body = (await request.json().catch(() => null)) as AnnouncementBody | null;
+          const payload = cleanAnnouncementBody(body ?? {});
+          if (payload instanceof Response) return payload;
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+          const supabaseAdmin = _saRaw as any;
+          const { data, error } = await supabaseAdmin
+            .from("announcements")
+            .insert(payload)
+            .select("*")
+            .single();
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ announcement: data }, { status: 201 });
+        }
         if (params.get("brokers-admin") === "1") {
           const body = (await request.json().catch(() => null)) as BrokerBody | null;
           const payload = cleanBrokerBody(body ?? {});
@@ -388,6 +467,21 @@ export const Route = createFileRoute("/api/admin-settings")({
         };
 
         const params = new URL(request.url).searchParams;
+        if (params.get("announcements-admin") === "1") {
+          if (!body.id) return new Response("id required", { status: 400 });
+          const payload = cleanAnnouncementBody(body as AnnouncementBody);
+          if (payload instanceof Response) return payload;
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+          const supabaseAdmin = _saRaw as any;
+          const { data, error } = await supabaseAdmin
+            .from("announcements")
+            .update({ ...payload, updated_at: new Date().toISOString() })
+            .eq("id", body.id)
+            .select("*")
+            .single();
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ announcement: data });
+        }
         if (params.get("brokers-admin") === "1") {
           if (!body.id) return new Response("id required", { status: 400 });
           const payload = cleanBrokerBody(body as BrokerBody);
@@ -509,6 +603,11 @@ export const Route = createFileRoute("/api/admin-settings")({
         if (!id) return new Response("id required", { status: 400 });
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
         const supabaseAdmin = _saRaw as any;
+        if (params.get("announcements-admin") === "1") {
+          const { error } = await supabaseAdmin.from("announcements").delete().eq("id", id);
+          if (error) return new Response(error.message, { status: 500 });
+          return Response.json({ ok: true });
+        }
         if (params.get("brokers-admin") === "1") {
           const { error } = await supabaseAdmin.from("recommended_brokers").delete().eq("id", id);
           if (error) return new Response(error.message, { status: 500 });
