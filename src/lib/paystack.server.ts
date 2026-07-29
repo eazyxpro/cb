@@ -37,7 +37,10 @@ export function getZarRate(): number {
 }
 
 /** Amount to actually charge, in the smallest currency unit (e.g. cents). */
-export function getChargeAmountMinorUnits(product: PaystackProduct): { amount: number; currency: string } {
+export function getChargeAmountMinorUnits(product: PaystackProduct): {
+  amount: number;
+  currency: string;
+} {
   const currency = getCurrency();
   const usd = PLAN_PRICES_USD[product];
   if (currency === "USD") {
@@ -102,9 +105,12 @@ type PaystackVerifyResponse = {
 
 export async function verifyTransaction(reference: string): Promise<PaystackVerifyResponse> {
   const secretKey = requireSecretKey();
-  const res = await fetch(`https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`, {
-    headers: { Authorization: `Bearer ${secretKey}` },
-  });
+  const res = await fetch(
+    `https://api.paystack.co/transaction/verify/${encodeURIComponent(reference)}`,
+    {
+      headers: { Authorization: `Bearer ${secretKey}` },
+    },
+  );
   return (await res.json()) as PaystackVerifyResponse;
 }
 
@@ -113,23 +119,37 @@ export async function verifyTransaction(reference: string): Promise<PaystackVeri
  *  set PAYSTACK_WEBHOOK_SECRET we'll use that instead — but leave it blank
  *  unless you specifically know your setup needs it; PAYSTACK_SECRET_KEY is
  *  what Paystack's own docs describe. */
-export async function verifyWebhookSignature(rawBody: string, signatureHeader: string | null): Promise<boolean> {
+export async function verifyWebhookSignature(
+  rawBody: string,
+  signatureHeader: string | null,
+): Promise<boolean> {
   if (!signatureHeader) return false;
-  const keys = [process.env.PAYSTACK_WEBHOOK_SECRET, process.env.PAYSTACK_SECRET_KEY, process.env.PAYSTACK_SECRET_KEY_TEST]
+  const keys = [
+    process.env.PAYSTACK_WEBHOOK_SECRET,
+    process.env.PAYSTACK_SECRET_KEY,
+    process.env.PAYSTACK_SECRET_KEY_TEST,
+  ]
     .map((key) => key?.trim())
     .filter((key): key is string => Boolean(key));
   if (keys.length === 0) return false;
 
   const enc = new TextEncoder();
   for (const key of keys) {
-    const cryptoKey = await crypto.subtle.importKey("raw", enc.encode(key), { name: "HMAC", hash: "SHA-512" }, false, ["sign"]);
+    const cryptoKey = await crypto.subtle.importKey(
+      "raw",
+      enc.encode(key),
+      { name: "HMAC", hash: "SHA-512" },
+      false,
+      ["sign"],
+    );
     const sigBuffer = await crypto.subtle.sign("HMAC", cryptoKey, enc.encode(rawBody));
     const computed = Array.from(new Uint8Array(sigBuffer))
       .map((b) => b.toString(16).padStart(2, "0"))
       .join("");
     if (computed.length !== signatureHeader.length) continue;
     let diff = 0;
-    for (let i = 0; i < computed.length; i++) diff |= computed.charCodeAt(i) ^ signatureHeader.charCodeAt(i);
+    for (let i = 0; i < computed.length; i++)
+      diff |= computed.charCodeAt(i) ^ signatureHeader.charCodeAt(i);
     if (diff === 0) return true;
   }
   return false;

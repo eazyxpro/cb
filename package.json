@@ -12,7 +12,8 @@
     "format": "prettier --write .",
     "build:vercel": "DEPLOY_TARGET=vercel vite build",
     "build:cloudflare": "DEPLOY_TARGET=cloudflare vite build",
-    "start": "node .output/server/index.mjs"
+    "start": "node .output/server/index.mjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "@ai-sdk/openai-compatible": "^3.0.7",

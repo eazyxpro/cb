@@ -3,7 +3,11 @@ import { AnalyzeChart, AiUnavailableError } from "@/lib/ai-providers.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
 import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 import { authenticate } from "@/lib/server-auth.server";
-import { checkAndConsumeScanAllowance, commitBonusScanUsage, recordDeviceSignal } from "@/lib/scan-limits.server";
+import {
+  checkAndConsumeScanAllowance,
+  commitBonusScanUsage,
+  recordDeviceSignal,
+} from "@/lib/scan-limits.server";
 
 interface AnalyzeBody {
   images: Array<{ dataUrl: string; mime?: string }>;
@@ -20,7 +24,10 @@ async function sha256Hex(input: string) {
 }
 
 function isUuid(value: string | null) {
-  return !!value && /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value);
+  return (
+    !!value &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i.test(value)
+  );
 }
 
 function normalizeVerdict(value: string) {
@@ -40,7 +47,6 @@ function normalizeResult(parsed: Record<string, unknown>) {
   return parsed;
 }
 
-
 export const Route = createFileRoute("/api/analyze")({
   server: {
     handlers: {
@@ -48,7 +54,9 @@ export const Route = createFileRoute("/api/analyze")({
         try {
           await authenticate(request);
         } catch (error) {
-          return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
+          return error instanceof Response
+            ? error
+            : new Response("Unable to authenticate request", { status: 500 });
         }
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -78,7 +86,7 @@ export const Route = createFileRoute("/api/analyze")({
 
         const fingerprint = request.headers.get("x-rfg-device-fp") ?? "";
         const forwardedFor = request.headers.get("x-forwarded-for");
-        const ip = forwardedFor ? forwardedFor.split(",")[0]?.trim() ?? null : null;
+        const ip = forwardedFor ? (forwardedFor.split(",")[0]?.trim() ?? null) : null;
         if (fingerprint) {
           void recordDeviceSignal(userId, fingerprint, ip, request.headers.get("user-agent"));
         }
@@ -104,8 +112,11 @@ export const Route = createFileRoute("/api/analyze")({
 
         const tradingMode = body.tradingMode ?? "auto";
         const requestedParentAnalysisId = body.priorAnalysisId ?? null;
-        const selectedStrategyId = isUuid(body.selectedStrategyId ?? null) ? body.selectedStrategyId ?? null : null;
-        const traderThesis = typeof body.traderThesis === "string" ? body.traderThesis.trim().slice(0, 1200) : "";
+        const selectedStrategyId = isUuid(body.selectedStrategyId ?? null)
+          ? (body.selectedStrategyId ?? null)
+          : null;
+        const traderThesis =
+          typeof body.traderThesis === "string" ? body.traderThesis.trim().slice(0, 1200) : "";
         let parentAnalysisId = requestedParentAnalysisId;
         let reentryUnavailable = false;
         const imageFingerprints = await Promise.all(
@@ -117,28 +128,38 @@ export const Route = createFileRoute("/api/analyze")({
         const supabaseAdmin = _saRaw as any;
         const { data: appSettings } = await supabaseAdmin
           .from("app_settings")
-          .select("trial_picture_limit_daily, reentry_access_trial, reentry_access_pro, reentry_access_elite, reentry_access_admin")
+          .select(
+            "trial_picture_limit_daily, reentry_access_trial, reentry_access_pro, reentry_access_elite, reentry_access_admin",
+          )
           .eq("id", "default")
           .maybeSingle();
 
         if (allowance.planCode === "free_trial") {
-          const pictureLimit = (appSettings?.trial_picture_limit_daily as number | null | undefined) ?? 1;
+          const pictureLimit =
+            (appSettings?.trial_picture_limit_daily as number | null | undefined) ?? 1;
           if (pictureLimit != null) {
             const start = new Date();
-            const startOfTodayUtc = new Date(Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate())).toISOString();
+            const startOfTodayUtc = new Date(
+              Date.UTC(start.getUTCFullYear(), start.getUTCMonth(), start.getUTCDate()),
+            ).toISOString();
             const { data: todayRows } = await supabaseAdmin
               .from("analyses")
               .select("image_count")
               .eq("user_id", userId)
               .gte("created_at", startOfTodayUtc);
-            const usedPictures = ((todayRows ?? []) as Array<{ image_count: number | null }>).reduce((sum, row) => sum + (Number(row.image_count) || 0), 0);
+            const usedPictures = (
+              (todayRows ?? []) as Array<{ image_count: number | null }>
+            ).reduce((sum, row) => sum + (Number(row.image_count) || 0), 0);
             if (usedPictures + body.images.length > pictureLimit) {
-              return Response.json({
-                error: `Daily picture upload limit reached. You can analyze ${pictureLimit} chart image${pictureLimit === 1 ? "" : "s"} per day on trial.`,
-                code: "PICTURE_LIMIT",
-                limit: pictureLimit,
-                used: usedPictures,
-              }, { status: 403 });
+              return Response.json(
+                {
+                  error: `Daily picture upload limit reached. You can analyze ${pictureLimit} chart image${pictureLimit === 1 ? "" : "s"} per day on trial.`,
+                  code: "PICTURE_LIMIT",
+                  limit: pictureLimit,
+                  used: usedPictures,
+                },
+                { status: 403 },
+              );
             }
           }
         }
@@ -150,8 +171,14 @@ export const Route = createFileRoute("/api/analyze")({
             .eq("id", userId)
             .maybeSingle();
           if (profileError) return new Response(profileError.message, { status: 500 });
-          const plan = allowance.planCode === "admin" ? "admin" : ((profile?.plan_code as string | undefined) ?? allowance.planCode);
-          const active = profile?.subscription_status === "active" || profile?.subscription_status === "cancel_at_period_end" || plan === "admin";
+          const plan =
+            allowance.planCode === "admin"
+              ? "admin"
+              : ((profile?.plan_code as string | undefined) ?? allowance.planCode);
+          const active =
+            profile?.subscription_status === "active" ||
+            profile?.subscription_status === "cancel_at_period_end" ||
+            plan === "admin";
           const allowed =
             (plan === "admin" && appSettings?.reentry_access_admin !== false) ||
             (plan === "elite" && active && appSettings?.reentry_access_elite !== false) ||
@@ -164,7 +191,13 @@ export const Route = createFileRoute("/api/analyze")({
         }
         const analysisKind = parentAnalysisId ? "re_entry" : "initial";
         const requestHash = await sha256Hex(
-          JSON.stringify({ tradingMode, parentAnalysisId, selectedStrategyId, traderThesis, imageFingerprints: [...imageFingerprints].sort() }),
+          JSON.stringify({
+            tradingMode,
+            parentAnalysisId,
+            selectedStrategyId,
+            traderThesis,
+            imageFingerprints: [...imageFingerprints].sort(),
+          }),
         );
 
         const { data: cached, error: cacheErr } = await supabaseAdmin
@@ -181,10 +214,11 @@ export const Route = createFileRoute("/api/analyze")({
           return Response.json({ result: cachedResult, analysisId: cached.id, reused: true });
         }
 
-
         const { data: strategies, error: sErr } = await supabaseAdmin
           .from("strategies")
-          .select("id, name, category, description, strategy_documents(kind, title, extracted_text)")
+          .select(
+            "id, name, category, description, strategy_documents(kind, title, extracted_text)",
+          )
           .eq("enabled", true);
         if (sErr) return new Response(sErr.message, { status: 500 });
 
@@ -195,15 +229,18 @@ export const Route = createFileRoute("/api/analyze")({
           description: string | null;
           strategy_documents: Array<{ kind: string; title: string; extracted_text: string | null }>;
         };
-        const shaped = (strategies as Row[] | null ?? []).map((s) => ({
+        const shaped = ((strategies as Row[] | null) ?? []).map((s) => ({
           id: s.id,
           name: s.name,
           category: s.category,
           description: s.description,
           docs: s.strategy_documents ?? [],
         }));
-        const selectedStrategy = selectedStrategyId ? shaped.find((strategy) => strategy.id === selectedStrategyId) ?? null : null;
-        if (selectedStrategyId && !selectedStrategy) return new Response("The selected strategy is unavailable", { status: 400 });
+        const selectedStrategy = selectedStrategyId
+          ? (shaped.find((strategy) => strategy.id === selectedStrategyId) ?? null)
+          : null;
+        if (selectedStrategyId && !selectedStrategy)
+          return new Response("The selected strategy is unavailable", { status: 400 });
         // Merge bundled strategy library (from uploaded PDFs) — these are always available.
         for (const lib of STRATEGY_LIBRARY) {
           shaped.push({
@@ -216,9 +253,10 @@ export const Route = createFileRoute("/api/analyze")({
         }
         const corpus = buildStrategyCorpus(shaped);
 
-        const modeInstruction = tradingMode === "auto"
-          ? `AUTO-DETECT the trading mode from the timeframe you read off the chart (M1/M5 => scalping, M15/M30/H1 => day, H4/D1/W1/MN => swing). Never use "intraday".`
-          : `The user has locked trading mode to "${tradingMode.toUpperCase()}" — bias analysis to setups suitable for it. Never use "intraday". The "trading_mode" field must equal "${tradingMode}".`;
+        const modeInstruction =
+          tradingMode === "auto"
+            ? `AUTO-DETECT the trading mode from the timeframe you read off the chart (M1/M5 => scalping, M15/M30/H1 => day, H4/D1/W1/MN => swing). Never use "intraday".`
+            : `The user has locked trading mode to "${tradingMode.toUpperCase()}" — bias analysis to setups suitable for it. Never use "intraday". The "trading_mode" field must equal "${tradingMode}".`;
 
         // Optional prior-analysis context (for re-entries / progress tracking)
         let priorBlock = "";
@@ -230,13 +268,15 @@ export const Route = createFileRoute("/api/analyze")({
             .eq("user_id", userId)
             .maybeSingle();
           if (prior) {
-            priorBlock = `\n\nPRIOR ANALYSIS (do NOT stack a new entry on top of this if the setup is still valid — track its progress instead):\n${JSON.stringify({
-              at: prior.created_at,
-              pair: prior.pair,
-              verdict: prior.verdict,
-              confidence: prior.confidence,
-              result: prior.result_json,
-            }).slice(0, 12000)}`;
+            priorBlock = `\n\nPRIOR ANALYSIS (do NOT stack a new entry on top of this if the setup is still valid — track its progress instead):\n${JSON.stringify(
+              {
+                at: prior.created_at,
+                pair: prior.pair,
+                verdict: prior.verdict,
+                confidence: prior.confidence,
+                result: prior.result_json,
+              },
+            ).slice(0, 12000)}`;
           } else return new Response("The original analysis could not be found", { status: 404 });
         }
 
@@ -252,8 +292,6 @@ export const Route = createFileRoute("/api/analyze")({
         const userText = `${workflowInstruction}
 
 You will receive ${body.images.length} chart screenshot(s). Before evaluating any strategy, inspect the raw charts for trend, market structure, BOS/CHoCH, liquidity, support/resistance, visible indicators, drawings, labels, arrows, zones, and every annotation already on the chart. Annotations are analyst claims, not proof: record and validate them against price action. Auto-detect the pair/symbol and timeframe from each image.\n\n${modeInstruction}\n\nSTRATEGY DOCUMENTS (your ONLY trading knowledge — each strategy below is independent, identified by its human-readable name and UUID):\n${corpus}${strategyPreference}${traderContext}${priorBlock}\n\nRemember the CONFLUENCE POLICY: 5+ confluences plus multi-strategy directional agreement = straight BUY_NOW/SELL_NOW/BUY_LIMIT/SELL_LIMIT/BUY_STOP/SELL_STOP. Missing minor confirmations never delay a valid scalping/day signal. For market entries, use BUY_NOW or SELL_NOW, never plain BUY or plain SELL. Use WAIT only when direction genuinely cannot be decided from the uploaded structure. Keep the same exact judgment for the same screenshots. Confidence scores must vary — never anchor at 75. NEVER leak strategy names or PDF filenames to end users. Return the required JSON only.`;
-
-
 
         const userContent: Array<Record<string, unknown>> = [{ type: "text", text: userText }];
         for (const img of body.images) {
@@ -278,9 +316,15 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
           raw = text;
         } catch (e) {
           if (e instanceof AiUnavailableError) {
-            return new Response(e.message, { status: e.status >= 400 && e.status < 600 ? e.status : 503 });
+            return new Response(e.message, {
+              status: e.status >= 400 && e.status < 600 ? e.status : 503,
+            });
           }
-          const err = e as { statusCode?: number; message?: string; lastError?: { statusCode?: number; responseBody?: string } };
+          const err = e as {
+            statusCode?: number;
+            message?: string;
+            lastError?: { statusCode?: number; responseBody?: string };
+          };
           const statusCode = err.statusCode ?? err.lastError?.statusCode;
           const responseBody = err.lastError?.responseBody ?? "";
           if (statusCode === 429) {
@@ -290,15 +334,24 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
             return new Response(message, { status: 429 });
           }
           if (statusCode === 402)
-            return new Response("AI provider billing is not active. Check the Gemini API key billing/quota in Google AI Studio.", {
-              status: 402,
-            });
+            return new Response(
+              "AI provider billing is not active. Check the Gemini API key billing/quota in Google AI Studio.",
+              {
+                status: 402,
+              },
+            );
           console.error("analyze error", e);
           if (statusCode === 404) {
-            return new Response("Gemini model is unavailable for this API key. The app now defaults to gemini-2.0-flash; redeploy or remove any stale GEMINI_MODEL value.", { status: 500 });
+            return new Response(
+              "Gemini model is unavailable for this API key. The app now defaults to gemini-2.0-flash; redeploy or remove any stale GEMINI_MODEL value.",
+              { status: 500 },
+            );
           }
           if (statusCode === 400 || statusCode === 401) {
-            return new Response("Gemini rejected the AI request. Check that GEMINI_API_KEY is a valid Google AI Studio API key for Gemini, then redeploy.", { status: 500 });
+            return new Response(
+              "Gemini rejected the AI request. Check that GEMINI_API_KEY is a valid Google AI Studio API key for Gemini, then redeploy.",
+              { status: 500 },
+            );
           }
           return new Response(err.message || "AI error", { status: 500 });
         }
@@ -315,10 +368,13 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
         } catch {
           const match = cleaned.match(/\{[\s\S]*\}/);
           if (!match) {
-            return Response.json({
-              error: "AI returned an unparseable response.",
-              raw,
-            }, { status: 502 });
+            return Response.json(
+              {
+                error: "AI returned an unparseable response.",
+                raw,
+              },
+              { status: 502 },
+            );
           }
           parsed = JSON.parse(match[0]);
         }
@@ -332,22 +388,27 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
         const dbMatchedStrategyId = isUuid(matchedStrategyId) ? matchedStrategyId : null;
         const detectedPair = (parsed.pair as string) || null;
 
-        const finalMode = (parsed.trading_mode as string) || (tradingMode === "auto" ? "day" : tradingMode);
-        const { data: inserted, error: insertErr } = await supabaseAdmin.from("analyses").insert({
-          user_id: userId,
-          pair: detectedPair,
-          image_count: body.images.length,
-          result_json: parsed as unknown as never,
-          verdict,
-          confidence,
-          confidence_score: confidenceScore,
-          matched_strategy_id: dbMatchedStrategyId,
-          mode: finalMode,
-          request_hash: requestHash,
-          image_fingerprints: imageFingerprints,
-          parent_analysis_id: parentAnalysisId,
-          analysis_kind: analysisKind,
-        }).select("id").single();
+        const finalMode =
+          (parsed.trading_mode as string) || (tradingMode === "auto" ? "day" : tradingMode);
+        const { data: inserted, error: insertErr } = await supabaseAdmin
+          .from("analyses")
+          .insert({
+            user_id: userId,
+            pair: detectedPair,
+            image_count: body.images.length,
+            result_json: parsed as unknown as never,
+            verdict,
+            confidence,
+            confidence_score: confidenceScore,
+            matched_strategy_id: dbMatchedStrategyId,
+            mode: finalMode,
+            request_hash: requestHash,
+            image_fingerprints: imageFingerprints,
+            parent_analysis_id: parentAnalysisId,
+            analysis_kind: analysisKind,
+          })
+          .select("id")
+          .single();
         if (insertErr) return new Response(insertErr.message, { status: 500 });
 
         if (allowance.bonusEntitlementId) {
@@ -359,7 +420,8 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
         if (isDirectional && (tradeGrade === "A_PLUS" || tradeGrade === "A")) {
           void (async () => {
             try {
-              const { getTelegramConfig, sendTelegramMessage, escapeHtml } = await import("@/lib/telegram.server");
+              const { getTelegramConfig, sendTelegramMessage, escapeHtml } =
+                await import("@/lib/telegram.server");
               const cfg = getTelegramConfig();
               if (!cfg.adminGroupChatId) return;
               const gradeLabel = tradeGrade === "A_PLUS" ? "A+" : "A";

@@ -8,7 +8,7 @@ import tsConfigPaths from "vite-tsconfig-paths";
 // Render and other Node hosts need a Nitro Node server output.
 // Vercel remains opt-in via DEPLOY_TARGET=vercel or VERCEL=1.
 // Cloudflare can still be targeted explicitly with DEPLOY_TARGET=cloudflare.
-const deployTarget = process.env.VERCEL === "1" ? "vercel" : (process.env.DEPLOY_TARGET || "node");
+const deployTarget = process.env.VERCEL === "1" ? "vercel" : process.env.DEPLOY_TARGET || "node";
 const nitroPreset =
   deployTarget === "vercel"
     ? "vercel"

@@ -1,6 +1,10 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate } from "@/lib/server-auth.server";
-import { getChargeAmountMinorUnits, initializeTransaction, PLAN_PRICES_USD } from "@/lib/paystack.server";
+import {
+  getChargeAmountMinorUnits,
+  initializeTransaction,
+  PLAN_PRICES_USD,
+} from "@/lib/paystack.server";
 
 export const Route = createFileRoute("/api/paystack-checkout")({
   server: {
@@ -20,19 +24,29 @@ export const Route = createFileRoute("/api/paystack-checkout")({
           return new Response("plan must be 'scan_pack', 'pro', or 'elite'", { status: 400 });
         }
         if (body.acceptRefundPolicy !== true) {
-          return new Response("You must accept the refund policy before continuing to payment.", { status: 400 });
+          return new Response("You must accept the refund policy before continuing to payment.", {
+            status: 400,
+          });
         }
         // Price is looked up server-side from PLAN_PRICES_USD — the client
         // only ever sends which plan, never an amount.
         void PLAN_PRICES_USD[plan];
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const { data: profile } = await supabaseAdmin.from("profiles").select("email").eq("id", userId).maybeSingle();
+        const { data: profile } = await supabaseAdmin
+          .from("profiles")
+          .select("email")
+          .eq("id", userId)
+          .maybeSingle();
         const email = profile?.email;
         if (!email) return new Response("No email on file for this account", { status: 400 });
 
         const requestUrl = new URL(request.url);
-        const appUrl = (process.env.VITE_PUBLIC_APP_URL || process.env.APP_URL || requestUrl.origin).replace(/\/$/, "");
+        const appUrl = (
+          process.env.VITE_PUBLIC_APP_URL ||
+          process.env.APP_URL ||
+          requestUrl.origin
+        ).replace(/\/$/, "");
 
         const reference = `rfg_${plan}_${userId.slice(0, 8)}_${Date.now()}`;
 

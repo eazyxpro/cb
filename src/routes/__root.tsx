@@ -145,9 +145,7 @@ function TopBar() {
           .select("role")
           .eq("user_id", u.id);
         if (!cancelled) {
-          setIsAdmin(
-            (roles ?? []).some((r) => r.role === "admin" || r.role === "super_admin"),
-          );
+          setIsAdmin((roles ?? []).some((r) => r.role === "admin" || r.role === "super_admin"));
         }
       } else {
         setIsAdmin(false);
@@ -178,7 +176,10 @@ function TopBar() {
   return (
     <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
-        <Link to="/" className="flex items-center gap-2 font-display text-lg font-black tracking-tight">
+        <Link
+          to="/"
+          className="flex items-center gap-2 font-display text-lg font-black tracking-tight"
+        >
           <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-7 w-auto" />
           <span className="text-primary">EazyXPro</span>
           <span className="hidden text-foreground sm:inline">Chart Scanner</span>
@@ -191,7 +192,19 @@ function TopBar() {
                 className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-primary hover:border-primary"
                 aria-label="Scanner"
               >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+                <svg
+                  width="14"
+                  height="14"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                >
+                  <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+                  <polyline points="9 22 9 12 15 12 15 22" />
+                </svg>
                 <span className="hidden sm:inline">Scanner</span>
               </Link>
               <Link
@@ -260,41 +273,151 @@ function MobileBottomNav() {
       });
       sub = data.subscription;
     });
-    return () => { cancelled = true; sub?.unsubscribe(); };
+    return () => {
+      cancelled = true;
+      sub?.unsubscribe();
+    };
   }, []);
   return (
     <nav className="sm:hidden fixed bottom-3 left-3 right-3 z-40 glass rounded-2xl border shadow-lg">
       {isAuthed ? (
         <div className="grid grid-cols-4 items-center px-2 py-2 text-[10px]">
-          <Link to="/" className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 16l3-3 2 2 3-5"/></svg>
+          <Link
+            to="/"
+            className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 4h16v16H4z" />
+              <path d="M8 16l3-3 2 2 3-5" />
+            </svg>
             <span>Scanner</span>
           </Link>
-          <Link to="/history" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M3 3v5h5"/><path d="M3.05 13A9 9 0 1 0 6 5.3L3 8"/><path d="M12 7v5l4 2"/></svg>
+          <Link
+            to="/history"
+            className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M3 3v5h5" />
+              <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" />
+              <path d="M12 7v5l4 2" />
+            </svg>
             <span>History</span>
           </Link>
-          <a href="/billing" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect width="20" height="14" x="2" y="5" rx="2"/><line x1="2" x2="22" y1="10" y2="10"/></svg>
+          <a
+            href="/billing"
+            className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <rect width="20" height="14" x="2" y="5" rx="2" />
+              <line x1="2" x2="22" y1="10" y2="10" />
+            </svg>
             <span>Billing</span>
           </a>
-          <a href="/account" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="8" r="4"/><path d="M20 21a8 8 0 0 0-16 0"/></svg>
+          <a
+            href="/account"
+            className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <circle cx="12" cy="8" r="4" />
+              <path d="M20 21a8 8 0 0 0-16 0" />
+            </svg>
             <span>Settings</span>
           </a>
         </div>
       ) : (
         <div className="grid grid-cols-3 items-center px-2 py-2 text-[10px]">
-          <Link to="/" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <Link
+            to="/"
+            className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
+              <polyline points="9 22 9 12 15 12 15 22" />
+            </svg>
             <span>Home</span>
           </Link>
-          <Link to="/" className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M4 4h16v16H4z"/><path d="M8 16l3-3 2 2 3-5"/></svg>
+          <Link
+            to="/"
+            className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold"
+          >
+            <svg
+              width="24"
+              height="24"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M4 4h16v16H4z" />
+              <path d="M8 16l3-3 2 2 3-5" />
+            </svg>
             <span>Scan</span>
           </Link>
-          <Link to="/auth" className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary">
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" x2="3" y1="12" y2="12"/></svg>
+          <Link
+            to="/auth"
+            className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary"
+          >
+            <svg
+              width="20"
+              height="20"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" x2="3" y1="12" y2="12" />
+            </svg>
             <span>Sign in</span>
           </Link>
         </div>
@@ -339,7 +462,7 @@ const FOOTER_SOCIALS = [
 const FOOTER_NAV: Array<{ label: string; href: string; external?: boolean }> = [
   { label: "Home", href: "/" },
   { label: "AI Scanner", href: "/" },
-  { label: "Trading Signals", href: "https://t.me/eazyxpro", external: true },
+  { label: "Trading Signals", href: "/" },
   { label: "Testimonials", href: "/testimonials" },
   { label: "Reviews", href: "/testimonials" },
   { label: "Contact", href: "mailto:eazyxpro@support.com", external: true },
@@ -364,7 +487,10 @@ function SiteFooter() {
       });
       sub = data.subscription;
     });
-    return () => { cancelled = true; sub?.unsubscribe(); };
+    return () => {
+      cancelled = true;
+      sub?.unsubscribe();
+    };
   }, []);
   if (isAuthed) return null;
   return (
@@ -372,7 +498,10 @@ function SiteFooter() {
       <div
         aria-hidden
         className="pointer-events-none absolute inset-x-0 -top-px h-px"
-        style={{ background: "linear-gradient(90deg, transparent, color-mix(in oklab, var(--primary) 60%, transparent), transparent)" }}
+        style={{
+          background:
+            "linear-gradient(90deg, transparent, color-mix(in oklab, var(--primary) 60%, transparent), transparent)",
+        }}
       />
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-8 px-4 py-12">
         <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-9 w-auto opacity-95" />
@@ -426,27 +555,53 @@ function SiteFooter() {
   );
 }
 
-
-
 function AppStatusGate({ children }: { children: ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname });
-  const [status, setStatus] = useState<{ maintenance_mode: boolean; publish_mode: boolean; allowed?: boolean; maintenance_access_mode?: string } | null>(null);
+  const [status, setStatus] = useState<{
+    maintenance_mode: boolean;
+    publish_mode: boolean;
+    allowed?: boolean;
+    maintenance_access_mode?: string;
+  } | null>(null);
 
   useEffect(() => {
     let cancelled = false;
-    void import("@/integrations/supabase/client").then(async ({ supabase }) => {
-      const { data } = await supabase.auth.getSession();
-      return fetch("/api/app-status", { headers: data.session?.access_token ? { Authorization: `Bearer ${data.session.access_token}` } : {} });
-    })
-      .then((response) => response.ok ? response.json() : null)
-      .then((data) => { if (!cancelled && data) setStatus(data); })
-      .catch(() => { if (!cancelled) setStatus({ maintenance_mode: false, publish_mode: true }); });
-    return () => { cancelled = true; };
+    void import("@/integrations/supabase/client")
+      .then(async ({ supabase }) => {
+        const { data } = await supabase.auth.getSession();
+        return fetch("/api/app-status", {
+          headers: data.session?.access_token
+            ? { Authorization: `Bearer ${data.session.access_token}` }
+            : {},
+        });
+      })
+      .then((response) => (response.ok ? response.json() : null))
+      .then((data) => {
+        if (!cancelled && data) setStatus(data);
+      })
+      .catch(() => {
+        if (!cancelled) setStatus({ maintenance_mode: false, publish_mode: true });
+      });
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
   if (!status || pathname.startsWith("/rfg-control-8k2m4x")) return <>{children}</>;
-  if (status.maintenance_mode && status.allowed === false) return <StatusPage title="Maintenance Mode" message="EazyXPro is temporarily offline for your access level while admins complete updates. Please check back shortly." />;
-  if (!status.publish_mode && pathname !== "/auth") return <StatusPage title="Launch Paused" message="EazyXPro is not publicly available right now. Admins can re-enable Publish Mode from Control Settings." />;
+  if (status.maintenance_mode && status.allowed === false)
+    return (
+      <StatusPage
+        title="Maintenance Mode"
+        message="EazyXPro is temporarily offline for your access level while admins complete updates. Please check back shortly."
+      />
+    );
+  if (!status.publish_mode && pathname !== "/auth")
+    return (
+      <StatusPage
+        title="Launch Paused"
+        message="EazyXPro is not publicly available right now. Admins can re-enable Publish Mode from Control Settings."
+      />
+    );
   return <>{children}</>;
 }
 
@@ -457,7 +612,12 @@ function StatusPage({ title, message }: { title: string; message: string }) {
         <div className="mx-auto mb-4 h-2 w-24 rounded-full bg-primary" />
         <h1 className="text-3xl font-black tracking-tight">{title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{message}</p>
-        <a href="https://t.me/eazyxpro" target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-md border border-primary/40 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10">Telegram support</a>
+        <a
+          href="mailto:eazyxpro@support.com"
+          className="mt-6 inline-flex rounded-md border border-primary/40 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
+        >
+          Email support
+        </a>
       </section>
     </main>
   );

@@ -11,11 +11,11 @@ function DisclaimerPage() {
     <LegalLayout title="Risk & AI Disclaimer" updated="19 July 2026">
       <h2>Not Financial Advice</h2>
       <p>
-        EazyXPro ("the Service") provides <strong>educational, informational chart
-        analysis only</strong>. Nothing produced by the Service — including verdicts, confidence
-        scores, trade grades, entry/exit suggestions, or any other output — constitutes financial,
-        investment, trading, or legal advice. We are not a registered investment advisor, broker,
-        or financial institution in any jurisdiction.
+        EazyXPro ("the Service") provides{" "}
+        <strong>educational, informational chart analysis only</strong>. Nothing produced by the
+        Service — including verdicts, confidence scores, trade grades, entry/exit suggestions, or
+        any other output — constitutes financial, investment, trading, or legal advice. We are not a
+        registered investment advisor, broker, or financial institution in any jurisdiction.
       </p>
 
       <h2>Trading Risk</h2>
@@ -35,9 +35,17 @@ function DisclaimerPage() {
         strategy knowledge base. AI analysis of this kind:
       </p>
       <ul>
-        <li>Can misread, misinterpret, or fail to detect elements of a chart, especially low-quality, cropped, or ambiguous images.</li>
-        <li>Reflects pattern-matching against the strategies it has been given — it does not have real-time market data, news awareness, or knowledge of events after its last update.</li>
-        <li>May produce different results for the same or similar charts on different occasions.</li>
+        <li>
+          Can misread, misinterpret, or fail to detect elements of a chart, especially low-quality,
+          cropped, or ambiguous images.
+        </li>
+        <li>
+          Reflects pattern-matching against the strategies it has been given — it does not have
+          real-time market data, news awareness, or knowledge of events after its last update.
+        </li>
+        <li>
+          May produce different results for the same or similar charts on different occasions.
+        </li>
         <li>Should never be treated as a guarantee of a trade's outcome.</li>
       </ul>
       <p>
@@ -54,8 +62,8 @@ function DisclaimerPage() {
 
       <h2>Your Responsibility</h2>
       <p>
-        You acknowledge that all trading decisions are made independently and at your own risk. EazyXPro,
-        its owners, and its affiliates accept no liability for any trading losses, missed
+        You acknowledge that all trading decisions are made independently and at your own risk.
+        EazyXPro, its owners, and its affiliates accept no liability for any trading losses, missed
         opportunities, or other damages arising from your use of, or reliance on, the Service.
       </p>
 

@@ -11,7 +11,11 @@ export const Route = createFileRoute("/api/paystack-callback")({
       GET: async ({ request }) => {
         const url = new URL(request.url);
         const reference = url.searchParams.get("reference") || url.searchParams.get("trxref");
-        const appUrl = (process.env.VITE_PUBLIC_APP_URL || process.env.APP_URL || url.origin).replace(/\/$/, "");
+        const appUrl = (
+          process.env.VITE_PUBLIC_APP_URL ||
+          process.env.APP_URL ||
+          url.origin
+        ).replace(/\/$/, "");
 
         if (!reference) {
           return Response.redirect(`${appUrl}/subscribe?status=missing_reference`, 302);
@@ -19,7 +23,10 @@ export const Route = createFileRoute("/api/paystack-callback")({
 
         try {
           const result = await activateSubscriptionFromReference(reference);
-          return Response.redirect(`${appUrl}/subscribe?status=${result.ok ? "success" : "failed"}`, 302);
+          return Response.redirect(
+            `${appUrl}/subscribe?status=${result.ok ? "success" : "failed"}`,
+            302,
+          );
         } catch (e) {
           return Response.redirect(`${appUrl}/subscribe?status=error`, 302);
         }

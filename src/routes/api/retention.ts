@@ -23,7 +23,9 @@ async function runRetention() {
       .from("profiles")
       .update({ has_unlimited_scans: false, plan_code: "expired", subscription_status: "expired" })
       .in("id", ids);
-    await db.from("user_activity").insert({ action: "retention_cleanup", metadata: { user_count: ids.length } });
+    await db
+      .from("user_activity")
+      .insert({ action: "retention_cleanup", metadata: { user_count: ids.length } });
   }
   return { ok: true, purgedUsers: ids.length };
 }
@@ -33,13 +35,19 @@ export const Route = createFileRoute("/api/retention")({
     handlers: {
       POST: async ({ request }) => {
         if (!isAuthorized(request)) return new Response("Unauthorized", { status: 401 });
-        try { return Response.json(await runRetention()); }
-        catch (e) { return new Response((e as Error).message, { status: 500 }); }
+        try {
+          return Response.json(await runRetention());
+        } catch (e) {
+          return new Response((e as Error).message, { status: 500 });
+        }
       },
       GET: async ({ request }) => {
         if (!isAuthorized(request)) return new Response("Unauthorized", { status: 401 });
-        try { return Response.json(await runRetention()); }
-        catch (e) { return new Response((e as Error).message, { status: 500 }); }
+        try {
+          return Response.json(await runRetention());
+        } catch (e) {
+          return new Response((e as Error).message, { status: 500 });
+        }
       },
     },
   },

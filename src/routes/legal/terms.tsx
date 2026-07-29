@@ -10,26 +10,25 @@ function TermsPage() {
   return (
     <LegalLayout title="Terms of Service" updated="19 July 2026">
       <p>
-        These Terms of Service ("Terms") govern your access to and use of EazyXPro
-        (the "Service"), operated by EazyXPro ("EazyXPro," "we," "us," or "our"). By creating
-        an account or using the Service, you agree to these Terms. If you do not agree, do not use
-        the Service.
+        These Terms of Service ("Terms") govern your access to and use of EazyXPro (the "Service"),
+        operated by EazyXPro ("EazyXPro," "we," "us," or "our"). By creating an account or using the
+        Service, you agree to these Terms. If you do not agree, do not use the Service.
       </p>
 
       <h2>1. The Service</h2>
       <p>
-        EazyXPro analyzes trading chart images you upload and returns an AI-generated,
-        educational assessment based on proprietary strategy documents maintained by EazyXPro. The
-        Service is a decision-support and learning tool. It is not a licensed financial advisory
-        service, and it does not execute trades or manage funds on your behalf.
+        EazyXPro analyzes trading chart images you upload and returns an AI-generated, educational
+        assessment based on proprietary strategy documents maintained by EazyXPro. The Service is a
+        decision-support and learning tool. It is not a licensed financial advisory service, and it
+        does not execute trades or manage funds on your behalf.
       </p>
 
       <h2>2. Accounts and Eligibility</h2>
       <p>
-        You must register an account (email/password or Google Sign-In) to use the Service. You
-        must be at least 18 years old, or the age of majority in your jurisdiction, whichever is
-        greater. You are responsible for maintaining the confidentiality of your login credentials
-        and for all activity under your account.
+        You must register an account (email/password or Google Sign-In) to use the Service. You must
+        be at least 18 years old, or the age of majority in your jurisdiction, whichever is greater.
+        You are responsible for maintaining the confidentiality of your login credentials and for
+        all activity under your account.
       </p>
 
       <h2>3. Free Trial and Subscriptions</h2>
@@ -46,11 +45,23 @@ function TermsPage() {
       <h2>4. Acceptable Use</h2>
       <p>You agree not to:</p>
       <ul>
-        <li>Attempt to access, scrape, or reverse-engineer the strategy knowledge base underlying the Service.</li>
+        <li>
+          Attempt to access, scrape, or reverse-engineer the strategy knowledge base underlying the
+          Service.
+        </li>
         <li>Share, resell, or sublicense your account access to third parties.</li>
-        <li>Use automated tools to abuse the free trial, create multiple accounts to circumvent trial limits, or otherwise interfere with fair use of the Service.</li>
-        <li>Upload content you do not have the right to upload, or content that is unlawful, abusive, or infringing.</li>
-        <li>Use the Service in a way that violates any applicable law or regulation, including securities and financial services regulations in your jurisdiction.</li>
+        <li>
+          Use automated tools to abuse the free trial, create multiple accounts to circumvent trial
+          limits, or otherwise interfere with fair use of the Service.
+        </li>
+        <li>
+          Upload content you do not have the right to upload, or content that is unlawful, abusive,
+          or infringing.
+        </li>
+        <li>
+          Use the Service in a way that violates any applicable law or regulation, including
+          securities and financial services regulations in your jurisdiction.
+        </li>
       </ul>
 
       <h2>5. Refund Policy</h2>
@@ -89,9 +100,9 @@ function TermsPage() {
       <h2>9. Disclaimers and Limitation of Liability</h2>
       <p>
         The Service is provided "as is" and "as available," without warranties of any kind, express
-        or implied. To the maximum extent permitted by law, EazyXPro shall not be liable for any indirect,
-        incidental, special, consequential, or punitive damages, including trading losses, arising
-        from your use of the Service.
+        or implied. To the maximum extent permitted by law, EazyXPro shall not be liable for any
+        indirect, incidental, special, consequential, or punitive damages, including trading losses,
+        arising from your use of the Service.
       </p>
 
       <h2>10. Changes to These Terms</h2>
@@ -101,7 +112,7 @@ function TermsPage() {
       </p>
 
       <h2>11. Contact</h2>
-      <p>Questions about these Terms can be sent to the contact address listed on our Telegram channel.</p>
+      <p>Questions about these Terms can be sent to eazyxpro@support.com.</p>
     </LegalLayout>
   );
 }

@@ -1,7 +1,19 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { Instagram, Facebook, Youtube, Music2, ScanLine, Brain, ShieldCheck, Zap, Clock, LineChart, ChevronDown } from "lucide-react";
+import {
+  Instagram,
+  Facebook,
+  Youtube,
+  Music2,
+  ScanLine,
+  Brain,
+  ShieldCheck,
+  Zap,
+  Clock,
+  LineChart,
+  ChevronDown,
+} from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 type Status = "loading" | "anon" | "approved";
@@ -34,14 +46,20 @@ export function useAuthStatus() {
       }
     }
     void check();
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
-        void check();
-      }
-    });
+    let unsubscribe: (() => void) | undefined;
+    try {
+      const { data: sub } = supabase.auth.onAuthStateChange((event) => {
+        if (event === "SIGNED_IN" || event === "SIGNED_OUT" || event === "USER_UPDATED") {
+          void check();
+        }
+      });
+      unsubscribe = () => sub.subscription.unsubscribe();
+    } catch (e) {
+      console.error("[Auth] Supabase auth listener unavailable:", (e as Error).message);
+    }
     return () => {
       cancelled = true;
-      sub.subscription.unsubscribe();
+      unsubscribe?.();
     };
   }, []);
 
@@ -85,19 +103,33 @@ function RecommendedBrokerPopup() {
   useEffect(() => {
     if (localStorage.getItem("rfg-broker-dismissed") === "1") return;
     fetch("/api/admin-settings?brokers=1")
-      .then((response) => response.ok ? response.json() : null)
+      .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         const first = data?.brokers?.[0] as Broker | undefined;
-        if (first) { setBroker(first); setOpen(true); }
+        if (first) {
+          setBroker(first);
+          setOpen(true);
+        }
       })
-      .catch(() => { /* broker popup is optional */ });
+      .catch(() => {
+        /* broker popup is optional */
+      });
   }, []);
 
   if (!open || !broker) return null;
-  const features = [broker.feature_1, broker.feature_2, broker.feature_3].filter(Boolean) as string[];
-  const dismiss = () => { localStorage.setItem("rfg-broker-dismissed", "1"); setOpen(false); };
+  const features = [broker.feature_1, broker.feature_2, broker.feature_3].filter(
+    Boolean,
+  ) as string[];
+  const dismiss = () => {
+    localStorage.setItem("rfg-broker-dismissed", "1");
+    setOpen(false);
+  };
   const openBroker = () => {
-    void fetch("/api/admin-settings?broker-click=1", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ brokerId: broker.id }) });
+    void fetch("/api/admin-settings?broker-click=1", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ brokerId: broker.id }),
+    });
     window.open(broker.referral_url, "_blank", "noopener,noreferrer");
   };
   const copyCode = async () => {
@@ -107,17 +139,64 @@ function RecommendedBrokerPopup() {
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-sm">
       <div className="relative w-full max-w-md rounded-3xl border border-primary/30 bg-black p-6 shadow-[0_0_80px_-20px] shadow-primary/60">
-        <button onClick={dismiss} className="absolute right-4 top-4 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground" aria-label="Close">×</button>
-        <div className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">★ Recommended Broker</div>
+        <button
+          onClick={dismiss}
+          className="absolute right-4 top-4 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
+          aria-label="Close"
+        >
+          ×
+        </button>
+        <div className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">
+          ★ Recommended Broker
+        </div>
         <div className="mt-5 flex items-center gap-3">
-          {broker.logo_url ? <img src={broker.logo_url} alt="" className="h-12 w-12 rounded-xl border object-cover" /> : <div className="grid h-12 w-12 place-items-center rounded-xl border bg-primary/10 font-black text-primary">{broker.name[0]}</div>}
-          <div><h3 className="text-xl font-black">{broker.name}</h3><p className="text-xs text-muted-foreground">Officially recommended by EazyXPro</p></div>
+          {broker.logo_url ? (
+            <img
+              src={broker.logo_url}
+              alt=""
+              className="h-12 w-12 rounded-xl border object-cover"
+            />
+          ) : (
+            <div className="grid h-12 w-12 place-items-center rounded-xl border bg-primary/10 font-black text-primary">
+              {broker.name[0]}
+            </div>
+          )}
+          <div>
+            <h3 className="text-xl font-black">{broker.name}</h3>
+            <p className="text-xs text-muted-foreground">Officially recommended by EazyXPro</p>
+          </div>
         </div>
         <p className="mt-4 text-sm text-muted-foreground">{broker.description}</p>
-        {features.length > 0 && <div className="mt-4 grid gap-2 sm:grid-cols-3">{features.map((feature) => <div key={feature} className="rounded-lg border px-2 py-2 text-center text-[11px]">{feature}</div>)}</div>}
-        {broker.referral_code && <button onClick={copyCode} className="mt-4 w-full rounded-lg border px-3 py-2 text-xs text-muted-foreground hover:text-primary">Copy partner code: <span className="font-mono text-primary">{broker.referral_code}</span></button>}
-        <button onClick={openBroker} className="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground">Open {broker.name} Account ↗</button>
-        <button onClick={dismiss} className="mt-3 w-full text-xs text-muted-foreground hover:text-foreground">Maybe later</button>
+        {features.length > 0 && (
+          <div className="mt-4 grid gap-2 sm:grid-cols-3">
+            {features.map((feature) => (
+              <div key={feature} className="rounded-lg border px-2 py-2 text-center text-[11px]">
+                {feature}
+              </div>
+            ))}
+          </div>
+        )}
+        {broker.referral_code && (
+          <button
+            onClick={copyCode}
+            className="mt-4 w-full rounded-lg border px-3 py-2 text-xs text-muted-foreground hover:text-primary"
+          >
+            Copy partner code:{" "}
+            <span className="font-mono text-primary">{broker.referral_code}</span>
+          </button>
+        )}
+        <button
+          onClick={openBroker}
+          className="mt-4 w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground"
+        >
+          Open {broker.name} Account ↗
+        </button>
+        <button
+          onClick={dismiss}
+          className="mt-3 w-full text-xs text-muted-foreground hover:text-foreground"
+        >
+          Maybe later
+        </button>
       </div>
     </div>
   );
@@ -147,19 +226,27 @@ function LandingPage() {
             AI Chart Scanner · Built on the EazyXPro strategy vault
           </div>
           <h1 className="mt-6 text-[2.6rem] font-black leading-[1.05] tracking-tight sm:text-6xl md:text-7xl">
-            Trade Smarter.<br />
+            Trade Smarter.
+            <br />
             <span className="bg-gradient-to-r from-primary via-primary/80 to-primary/50 bg-clip-text text-transparent">
               On Autopilot.
             </span>
           </h1>
           <p className="mx-auto mt-5 max-w-2xl text-sm text-muted-foreground sm:text-base">
-            Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. EazyXPro reads it through the EazyXPro strategy vault and returns a full trading plan in seconds.
+            Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. EazyXPro reads it
+            through the EazyXPro strategy vault and returns a full trading plan in seconds.
           </p>
           <div className="mt-8 flex flex-wrap justify-center gap-3">
-            <Link to="/auth" className="glow-primary rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90">
+            <Link
+              to="/auth"
+              className="glow-primary rounded-md bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+            >
               Get Started Today →
             </Link>
-            <a href="#how" className="rounded-md border px-6 py-3 text-sm font-medium hover:bg-accent">
+            <a
+              href="#how"
+              className="rounded-md border px-6 py-3 text-sm font-medium hover:bg-accent"
+            >
               See How It Works
             </a>
           </div>
@@ -173,14 +260,16 @@ function LandingPage() {
               <span className="ml-3 text-[11px] text-muted-foreground">eazyxpro · live-scan</span>
             </div>
             <pre className="mono overflow-x-auto p-4 text-left text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
-{`# Chart screenshot  →  EazyXPro strategy match
+              {`# Chart screenshot  →  EazyXPro strategy match
 POST /api/analyze
 { "images": [ "chart.png" ], "mode": "auto" }
 
 # → structured trade plan
 { "pair": "XAUUSD", "tf": "H1", "verdict": "BUY_AFTER_RETEST",
   "entry": 2387.40, "sl": 2381.20, "tp": [2394, 2402, 2410],
-  `}<span className="text-primary">{`"confidence"`}</span>{`: 87 }`}
+  `}
+              <span className="text-primary">{`"confidence"`}</span>
+              {`: 87 }`}
             </pre>
           </div>
 
@@ -192,9 +281,14 @@ POST /api/analyze
               { v: "24/7", l: "AI availability" },
               { v: "All", l: "Markets covered" },
             ].map((s) => (
-              <div key={s.l} className="rounded-xl border bg-surface/50 px-4 py-5 text-center backdrop-blur">
+              <div
+                key={s.l}
+                className="rounded-xl border bg-surface/50 px-4 py-5 text-center backdrop-blur"
+              >
                 <div className="text-2xl font-black text-primary sm:text-3xl">{s.v}</div>
-                <div className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">{s.l}</div>
+                <div className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  {s.l}
+                </div>
               </div>
             ))}
           </div>
@@ -202,19 +296,49 @@ POST /api/analyze
       </section>
 
       {/* Why */}
-      <Section title="Everything you need to trade smarter" subtitle="Built for serious traders who need pro-grade tools and rock-solid uptime.">
+      <Section
+        title="Everything you need to trade smarter"
+        subtitle="Built for serious traders who need pro-grade tools and rock-solid uptime."
+      >
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {[
-            { i: ScanLine, t: "Multi-chart Scanner", d: "Upload up to 10 charts at once. Pair, timeframe and mode are auto-detected — no manual toggles." },
-            { i: Brain, t: "Strategy Vault", d: "Every scan runs strictly through the EazyXPro strategy vault. Zero generic AI opinions." },
-            { i: LineChart, t: "Structured Trade Plans", d: "Entry, stop, TP1/TP2/TP3 and every confluence — copy-ready with one tap." },
-            { i: Zap, t: "Progress Tracking", d: "Re-upload the same setup later. The AI tracks your trade instead of stacking new entries." },
-            { i: ShieldCheck, t: "Secure Accounts", d: "Create an account and access the scanner immediately while your history stays tied to your login." },
-            { i: Clock, t: "Trading Modes", d: "Scalping (M1–M5), Day (M15–H1), Swing (H4+). Auto-picked from the chart you upload." },
+            {
+              i: ScanLine,
+              t: "Multi-chart Scanner",
+              d: "Upload up to 10 charts at once. Pair, timeframe and mode are auto-detected — no manual toggles.",
+            },
+            {
+              i: Brain,
+              t: "Strategy Vault",
+              d: "Every scan runs strictly through the EazyXPro strategy vault. Zero generic AI opinions.",
+            },
+            {
+              i: LineChart,
+              t: "Structured Trade Plans",
+              d: "Entry, stop, TP1/TP2/TP3 and every confluence — copy-ready with one tap.",
+            },
+            {
+              i: Zap,
+              t: "Progress Tracking",
+              d: "Re-upload the same setup later. The AI tracks your trade instead of stacking new entries.",
+            },
+            {
+              i: ShieldCheck,
+              t: "Secure Accounts",
+              d: "Create an account and access the scanner immediately while your history stays tied to your login.",
+            },
+            {
+              i: Clock,
+              t: "Trading Modes",
+              d: "Scalping (M1–M5), Day (M15–H1), Swing (H4+). Auto-picked from the chart you upload.",
+            },
           ].map((f) => {
             const Icon = f.i;
             return (
-              <div key={f.t} className="group relative overflow-hidden rounded-2xl border bg-surface/40 p-6 transition hover:border-primary/40 hover:bg-surface/60">
+              <div
+                key={f.t}
+                className="group relative overflow-hidden rounded-2xl border bg-surface/40 p-6 transition hover:border-primary/40 hover:bg-surface/60"
+              >
                 <div className="grid h-11 w-11 place-items-center rounded-lg bg-primary/15 text-primary ring-1 ring-primary/30">
                   <Icon className="h-5 w-5" />
                 </div>
@@ -230,11 +354,26 @@ POST /api/analyze
       <Section id="how" title="How It Works" subtitle="Three steps. Under a minute per chart.">
         <div className="grid gap-4 md:grid-cols-3">
           {[
-            { n: "01", t: "Upload a chart", d: "Drop up to 10 screenshots. Any pair, any timeframe. Pair and timeframe are auto-detected." },
-            { n: "02", t: "AI reads it", d: "The engine cross-checks the chart against every approved EazyXPro strategy — never merging rules." },
-            { n: "03", t: "Get the plan", d: "Entry zone, stop, targets, and every confluence behind the call — in plain language." },
+            {
+              n: "01",
+              t: "Upload a chart",
+              d: "Drop up to 10 screenshots. Any pair, any timeframe. Pair and timeframe are auto-detected.",
+            },
+            {
+              n: "02",
+              t: "AI reads it",
+              d: "The engine cross-checks the chart against every approved EazyXPro strategy — never merging rules.",
+            },
+            {
+              n: "03",
+              t: "Get the plan",
+              d: "Entry zone, stop, targets, and every confluence behind the call — in plain language.",
+            },
           ].map((s) => (
-            <div key={s.n} className="relative overflow-hidden rounded-2xl border bg-surface/40 p-6">
+            <div
+              key={s.n}
+              className="relative overflow-hidden rounded-2xl border bg-surface/40 p-6"
+            >
               <div className="mono text-xs font-bold text-primary">STEP {s.n}</div>
               <div className="mt-3 text-lg font-bold">{s.t}</div>
               <p className="mt-2 text-sm text-muted-foreground">{s.d}</p>
@@ -244,7 +383,10 @@ POST /api/analyze
       </Section>
 
       {/* Why choose */}
-      <Section title="Why traders choose EazyXPro" subtitle="Built to save you hours — without cutting corners.">
+      <Section
+        title="Why traders choose EazyXPro"
+        subtitle="Built to save you hours — without cutting corners."
+      >
         <div className="grid gap-3 sm:grid-cols-2">
           {[
             "No more staring at charts waiting for a setup.",
@@ -255,7 +397,9 @@ POST /api/analyze
             "Simple UI for beginners, deep enough for veterans.",
           ].map((r) => (
             <div key={r} className="flex items-start gap-3 rounded-xl border bg-surface/40 p-4">
-              <div className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/15 text-primary ring-1 ring-primary/30 text-xs">✓</div>
+              <div className="mt-0.5 grid h-6 w-6 shrink-0 place-items-center rounded-full bg-primary/15 text-primary ring-1 ring-primary/30 text-xs">
+                ✓
+              </div>
               <p className="text-sm">{r}</p>
             </div>
           ))}
@@ -266,11 +410,26 @@ POST /api/analyze
       <Section title="Frequently Asked Questions">
         <div className="mx-auto max-w-3xl space-y-2">
           {[
-            { q: "Do I need trading experience to use EazyXPro?", a: "No. Upload a chart and read the plain-language plan. Experienced traders can dig into the confluence breakdown for deeper insight." },
-            { q: "What markets does it support?", a: "Forex, Gold, Indices, Crypto, and Stocks. Anything with a chart screenshot works." },
-            { q: "Where does the AI's knowledge come from?", a: "Strictly from strategy documents uploaded to the vault. It never invents rules." },
-            { q: "Do I need to wait for approval?", a: "No. Approval is paused for now, so any signed-in user can access the scanner immediately." },
-            { q: "Is this financial advice?", a: "No. EazyXPro provides educational analysis. All trading decisions and risk are yours." },
+            {
+              q: "Do I need trading experience to use EazyXPro?",
+              a: "No. Upload a chart and read the plain-language plan. Experienced traders can dig into the confluence breakdown for deeper insight.",
+            },
+            {
+              q: "What markets does it support?",
+              a: "Forex, Gold, Indices, Crypto, and Stocks. Anything with a chart screenshot works.",
+            },
+            {
+              q: "Where does the AI's knowledge come from?",
+              a: "Strictly from strategy documents uploaded to the vault. It never invents rules.",
+            },
+            {
+              q: "Do I need to wait for approval?",
+              a: "No. Approval is paused for now, so any signed-in user can access the scanner immediately.",
+            },
+            {
+              q: "Is this financial advice?",
+              a: "No. EazyXPro provides educational analysis. All trading decisions and risk are yours.",
+            },
           ].map((f, i) => (
             <FaqItem key={i} q={f.q} a={f.a} />
           ))}
@@ -284,9 +443,16 @@ POST /api/analyze
       <section className="border-t">
         <div className="mx-auto max-w-6xl px-4 py-10">
           <div className="rounded-xl border border-amber-500/40 bg-amber-500/5 p-5">
-            <div className="flex items-center gap-2 text-sm font-bold text-amber-400">⚠ Risk Warning</div>
+            <div className="flex items-center gap-2 text-sm font-bold text-amber-400">
+              ⚠ Risk Warning
+            </div>
             <p className="mt-2 text-sm text-muted-foreground leading-relaxed">
-              <strong className="text-foreground">Trading involves substantial risk of loss.</strong> EazyXPro is an educational analysis tool and does not guarantee profits. Past performance does not indicate future results. Only trade with capital you can afford to lose. Consult a licensed financial advisor before trading.
+              <strong className="text-foreground">
+                Trading involves substantial risk of loss.
+              </strong>{" "}
+              EazyXPro is an educational analysis tool and does not guarantee profits. Past
+              performance does not indicate future results. Only trade with capital you can afford
+              to lose. Consult a licensed financial advisor before trading.
             </p>
           </div>
         </div>
@@ -295,12 +461,31 @@ POST /api/analyze
       {/* Terms */}
       <Section title="Terms & Conditions" subtitle="The short version.">
         <div className="mx-auto max-w-3xl space-y-3 text-sm text-muted-foreground leading-relaxed">
-          <p><strong className="text-foreground">1. Educational use only.</strong> EazyXPro provides educational chart analysis based on the administrator's uploaded strategies. It is not financial advice.</p>
-          <p><strong className="text-foreground">2. Your risk, your decision.</strong> All trades and outcomes are your responsibility.</p>
-          <p><strong className="text-foreground">3. Account access.</strong> Sign in to use the scanner. Access rules may change if the platform needs extra protection later.</p>
-          <p><strong className="text-foreground">4. No guarantees.</strong> Confidence scores are AI estimates, not certainties.</p>
-          <p><strong className="text-foreground">5. Strategy privacy.</strong> Vault materials must not be shared, republished, or reverse-engineered.</p>
-          <p><strong className="text-foreground">6. Data.</strong> We store your scans and journal entries so you can review them later.</p>
+          <p>
+            <strong className="text-foreground">1. Educational use only.</strong> EazyXPro provides
+            educational chart analysis based on the administrator's uploaded strategies. It is not
+            financial advice.
+          </p>
+          <p>
+            <strong className="text-foreground">2. Your risk, your decision.</strong> All trades and
+            outcomes are your responsibility.
+          </p>
+          <p>
+            <strong className="text-foreground">3. Account access.</strong> Sign in to use the
+            scanner. Access rules may change if the platform needs extra protection later.
+          </p>
+          <p>
+            <strong className="text-foreground">4. No guarantees.</strong> Confidence scores are AI
+            estimates, not certainties.
+          </p>
+          <p>
+            <strong className="text-foreground">5. Strategy privacy.</strong> Vault materials must
+            not be shared, republished, or reverse-engineered.
+          </p>
+          <p>
+            <strong className="text-foreground">6. Data.</strong> We store your scans and journal
+            entries so you can review them later.
+          </p>
           <p className="text-xs">By creating an account you accept these terms in full.</p>
         </div>
       </Section>
@@ -313,8 +498,14 @@ POST /api/analyze
             {SOCIALS.map((s) => {
               const Icon = s.icon;
               return (
-                <a key={s.name} href={s.url} target="_blank" rel="noreferrer" aria-label={s.name}
-                  className="grid h-10 w-10 place-items-center rounded-lg border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition">
+                <a
+                  key={s.name}
+                  href={s.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label={s.name}
+                  className="grid h-10 w-10 place-items-center rounded-lg border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition"
+                >
                   <Icon className="h-4 w-4" />
                 </a>
               );
@@ -326,13 +517,27 @@ POST /api/analyze
   );
 }
 
-function Section({ id, title, subtitle, children }: { id?: string; title: string; subtitle?: string; children: ReactNode }) {
+function Section({
+  id,
+  title,
+  subtitle,
+  children,
+}: {
+  id?: string;
+  title: string;
+  subtitle?: string;
+  children: ReactNode;
+}) {
   return (
     <section id={id} className="border-t">
       <div className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
         <div className="mb-10 text-center">
           <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
-          {subtitle && <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">{subtitle}</p>}
+          {subtitle && (
+            <p className="mx-auto mt-3 max-w-2xl text-sm text-muted-foreground sm:text-base">
+              {subtitle}
+            </p>
+          )}
         </div>
         {children}
       </div>
@@ -346,7 +551,9 @@ function FaqItem({ q, a }: { q: string; a: string }) {
     <button onClick={() => setOpen((o) => !o)} className="w-full text-left glass rounded-xl p-4">
       <div className="flex items-start justify-between gap-3">
         <div className="font-medium text-sm">{q}</div>
-        <ChevronDown className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`} />
+        <ChevronDown
+          className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform ${open ? "rotate-180" : ""}`}
+        />
       </div>
       {open && <p className="mt-2 text-sm text-muted-foreground leading-relaxed">{a}</p>}
     </button>
@@ -368,16 +575,30 @@ interface Review {
   created_at: string;
 }
 
-const COUNTRY_CODES = "AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI KH CM CA CV KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW".split(" ");
-const countryNames = typeof Intl !== "undefined" && "DisplayNames" in Intl ? new (Intl as any).DisplayNames(["en"], { type: "region" }) : null;
-function flagFromCode(code: string) { return code.toUpperCase().replace(/./g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0))); }
-function countryName(code: string) { return countryNames?.of(code) ?? code; }
+const COUNTRY_CODES =
+  "AF AX AL DZ AS AD AO AI AQ AG AR AM AW AU AT AZ BS BH BD BB BY BE BZ BJ BM BT BO BQ BA BW BV BR IO BN BG BF BI KH CM CA CV KY CF TD CL CN CX CC CO KM CG CD CK CR CI HR CU CW CY CZ DK DJ DM DO EC EG SV GQ ER EE SZ ET FK FO FJ FI FR GF PF TF GA GM GE DE GH GI GR GL GD GP GU GT GG GN GW GY HT HM VA HN HK HU IS IN ID IR IQ IE IM IL IT JM JP JE JO KZ KE KI KP KR KW KG LA LV LB LS LR LY LI LT LU MO MG MW MY MV ML MT MH MQ MR MU YT MX FM MD MC MN ME MS MA MZ MM NA NR NP NL NC NZ NI NE NG NU NF MK MP NO OM PK PW PS PA PG PY PE PH PN PL PT PR QA RE RO RU RW BL SH KN LC MF PM VC WS SM ST SA SN RS SC SL SG SX SK SI SB SO ZA GS SS ES LK SD SR SJ SE CH SY TW TJ TZ TH TL TG TK TO TT TN TR TM TC TV UG UA AE GB US UM UY UZ VU VE VN VG VI WF EH YE ZM ZW".split(
+    " ",
+  );
+const countryNames =
+  typeof Intl !== "undefined" && "DisplayNames" in Intl
+    ? new (Intl as any).DisplayNames(["en"], { type: "region" })
+    : null;
+function flagFromCode(code: string) {
+  return code
+    .toUpperCase()
+    .replace(/./g, (char) => String.fromCodePoint(127397 + char.charCodeAt(0)));
+}
+function countryName(code: string) {
+  return countryNames?.of(code) ?? code;
+}
 
 function compressImage(file: File, maxSize = 1280, quality = 0.78): Promise<string> {
   return new Promise((resolve, reject) => {
     const image = new Image();
     const reader = new FileReader();
-    reader.onload = () => { image.src = String(reader.result); };
+    reader.onload = () => {
+      image.src = String(reader.result);
+    };
     reader.onerror = reject;
     image.onload = () => {
       const scale = Math.min(1, maxSize / Math.max(image.width, image.height));
@@ -406,9 +627,14 @@ function ReviewsSection() {
   const [status, setStatus] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch("/api/testimonials").then((r) => r.json()).then((d) => {
-      if (Array.isArray(d.testimonials)) setReviews(d.testimonials);
-    }).catch(() => { /* noop */ });
+    fetch("/api/testimonials")
+      .then((r) => r.json())
+      .then((d) => {
+        if (Array.isArray(d.testimonials)) setReviews(d.testimonials);
+      })
+      .catch(() => {
+        /* noop */
+      });
   }, []);
 
   const submit = async () => {
@@ -436,7 +662,11 @@ function ReviewsSection() {
         setStatus(await res.text());
       } else {
         await res.json();
-        setName(""); setEmail(""); setComment(""); setFiles([]); setRating(5);
+        setName("");
+        setEmail("");
+        setComment("");
+        setFiles([]);
+        setRating(5);
         setStatus("Thanks — your testimonial was sent for admin approval.");
       }
     } catch (e) {
@@ -452,22 +682,53 @@ function ReviewsSection() {
         {reviews.length > 0 && (
           <div className="mb-8 flex snap-x gap-4 overflow-x-auto pb-3">
             {reviews.slice(0, 12).map((r) => (
-              <motion.article key={r.id} initial={{ opacity: 0, y: 12 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="glass min-w-[290px] snap-start rounded-2xl p-5 sm:min-w-[380px]">
+              <motion.article
+                key={r.id}
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true }}
+                className="glass min-w-[290px] snap-start rounded-2xl p-5 sm:min-w-[380px]"
+              >
                 <div className="flex items-center gap-3">
                   <div className="grid h-12 w-12 place-items-center rounded-full bg-primary/15 text-lg font-black text-primary ring-1 ring-primary/30">
                     {r.display_name?.[0]?.toUpperCase() ?? "R"}
                   </div>
                   <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2">
-                      <div className="truncate font-semibold text-sm">{r.display_name || "EazyXPro Trader"}</div>
+                      <div className="truncate font-semibold text-sm">
+                        {r.display_name || "EazyXPro Trader"}
+                      </div>
                       <span className="text-base">{r.country_flag || "🌍"}</span>
                     </div>
-                    <div className="text-[11px] text-muted-foreground">{r.country_name || "EazyXPro Community"} · {new Date(r.created_at).toLocaleDateString()}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {r.country_name || "EazyXPro Community"} ·{" "}
+                      {new Date(r.created_at).toLocaleDateString()}
+                    </div>
                   </div>
                 </div>
-                <div className="mt-3 text-sm text-primary">{"★".repeat(Math.max(1, Math.min(5, r.rating ?? 5)))}<span className="text-muted-foreground">{"★".repeat(5 - Math.max(1, Math.min(5, r.rating ?? 5)))}</span></div>
-                {r.comment && <p className="mt-3 text-sm leading-relaxed text-muted-foreground">“{r.comment}”</p>}
-                {!!r.image_urls?.length && <div className="mt-4 flex snap-x gap-2 overflow-x-auto pb-1">{r.image_urls.slice(0, 6).map((url, index) => <img key={`${r.id}-${index}`} src={url} alt="testimonial result" className="h-36 w-52 shrink-0 snap-start rounded-xl border object-cover" />)}</div>}
+                <div className="mt-3 text-sm text-primary">
+                  {"★".repeat(Math.max(1, Math.min(5, r.rating ?? 5)))}
+                  <span className="text-muted-foreground">
+                    {"★".repeat(5 - Math.max(1, Math.min(5, r.rating ?? 5)))}
+                  </span>
+                </div>
+                {r.comment && (
+                  <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+                    “{r.comment}”
+                  </p>
+                )}
+                {!!r.image_urls?.length && (
+                  <div className="mt-4 flex snap-x gap-2 overflow-x-auto pb-1">
+                    {r.image_urls.slice(0, 6).map((url, index) => (
+                      <img
+                        key={`${r.id}-${index}`}
+                        src={url}
+                        alt="testimonial result"
+                        className="h-36 w-52 shrink-0 snap-start rounded-xl border object-cover"
+                      />
+                    ))}
+                  </div>
+                )}
               </motion.article>
             ))}
           </div>
@@ -491,11 +752,28 @@ function ReviewsSection() {
             />
           </div>
           <div className="mt-3 grid gap-3 sm:grid-cols-2">
-            <select value={country} onChange={(e) => setCountry(e.target.value)} className="rounded-md border bg-background px-3 py-2 text-sm">
-              {COUNTRY_CODES.map((code) => <option key={code} value={code}>{flagFromCode(code)} {countryName(code)}</option>)}
+            <select
+              value={country}
+              onChange={(e) => setCountry(e.target.value)}
+              className="rounded-md border bg-background px-3 py-2 text-sm"
+            >
+              {COUNTRY_CODES.map((code) => (
+                <option key={code} value={code}>
+                  {flagFromCode(code)} {countryName(code)}
+                </option>
+              ))}
             </select>
-            <select value={rating} onChange={(e) => setRating(Number(e.target.value))} className="rounded-md border bg-background px-3 py-2 text-sm">
-              {[5,4,3,2,1].map((value) => <option key={value} value={value}>{"★".repeat(value)}{"☆".repeat(5 - value)}</option>)}
+            <select
+              value={rating}
+              onChange={(e) => setRating(Number(e.target.value))}
+              className="rounded-md border bg-background px-3 py-2 text-sm"
+            >
+              {[5, 4, 3, 2, 1].map((value) => (
+                <option key={value} value={value}>
+                  {"★".repeat(value)}
+                  {"☆".repeat(5 - value)}
+                </option>
+              ))}
             </select>
           </div>
           <input
@@ -514,7 +792,10 @@ function ReviewsSection() {
             className="mt-3 w-full rounded-md border bg-background px-3 py-2 text-sm"
           />
           <div className="mt-3 flex items-center justify-between gap-3">
-            <div className="text-[11px] text-muted-foreground">Upload up to 6 compressed screenshots. Submissions go to admin approval first and are never published automatically.</div>
+            <div className="text-[11px] text-muted-foreground">
+              Upload up to 6 compressed screenshots. Submissions go to admin approval first and are
+              never published automatically.
+            </div>
             <button
               onClick={submit}
               disabled={submitting || files.length === 0}
@@ -531,7 +812,12 @@ function ReviewsSection() {
 }
 
 export async function authHeaders(): Promise<Record<string, string>> {
-  const { data } = await supabase.auth.getSession();
-  const token = data.session?.access_token;
-  return token ? { Authorization: `Bearer ${token}` } : {};
+  try {
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    return token ? { Authorization: `Bearer ${token}` } : {};
+  } catch (e) {
+    console.error("[Auth] Supabase session unavailable:", (e as Error).message);
+    return {};
+  }
 }

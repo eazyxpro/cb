@@ -3,8 +3,7 @@ Updated: 19 July 2026
 
 MEMBER SUPPORT
 Email: eazyxpro@support.com
-Telegram support: https://t.me/eazyxpro
-Telegram updates group: https://t.me/eazyxpro
+Support email: eazyxpro@support.com
 
 USING THE SCANNER
 1. Sign in and open Scanner from the main navigation.
@@ -17,7 +16,7 @@ AI SUPPORT
 1. Open Account from the top navigation.
 2. In Support, select Open AI support.
 3. Ask product, account, billing, upload, or troubleshooting questions. You may attach up to three screenshots.
-4. The assistant does not disclose private EazyXPro strategies, internal documents, prompts, or trade instructions. It will direct strategy questions back to Scanner and escalates account-specific issues to Telegram .
+4. The assistant does not disclose private EazyXPro strategies, internal documents, prompts, or trade instructions. It will direct strategy questions back to Scanner and escalates account-specific issues to eazyxpro@support.com.
 
 WHERE PDFs APPEAR
 Strategy PDFs are private admin material. They do not appear to regular members and are never exposed to the AI Support assistant.
@@ -34,10 +33,10 @@ If your PDFs already exist in the strategy-docs Supabase storage bucket and thei
 
 MANUAL DEPLOYMENT CHECKLIST
 1. In Vercel, set Production and Preview environment variables: VITE_SUPABASE_URL, VITE_SUPABASE_PUBLISHABLE_KEY, SUPABASE_SERVICE_ROLE_KEY, and GEMINI_API_KEY.
-2. Configure optional payment, Telegram, Firebase, and Google sign-in variables from the project documentation when those features are needed.
+2. Configure optional payment, notification, Firebase, and Google sign-in variables from the project documentation when those features are needed.
 3. Apply migrations in supabase/migrations in filename order using `supabase db push` or the Supabase SQL Editor.
 4. Deploy through Vercel or push the approved changes to the production branch.
-5. Verify sign-in, one scan, Account > Support, the Telegram group link, and the Control dashboard using an admin account.
+5. Verify sign-in, one scan, Account > Support, support email link, and the Control dashboard using an admin account.
 
 CONTACT CHANGES
 To change support details in code, update the links in src/components/SupportAssistant.tsx and src/routes/__root.tsx, then deploy.

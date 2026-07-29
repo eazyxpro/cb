@@ -32,7 +32,9 @@ export const Route = createFileRoute("/api/testimonial-reactions")({
           return Response.json({ reacted: false });
         }
 
-        const { error } = await db.from("testimonial_reactions").insert({ testimonial_id: body.testimonial_id, user_id: userId });
+        const { error } = await db
+          .from("testimonial_reactions")
+          .insert({ testimonial_id: body.testimonial_id, user_id: userId });
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ reacted: true });
       },

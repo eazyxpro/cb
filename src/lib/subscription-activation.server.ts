@@ -3,9 +3,11 @@
 // actual source of truth). Both can fire for the same payment; this is
 // written to be safe if called twice for the same reference.
 
-export async function activateSubscriptionFromReference(reference: string): Promise<{ ok: boolean; message: string }> {
+export async function activateSubscriptionFromReference(
+  reference: string,
+): Promise<{ ok: boolean; message: string }> {
   const { verifyTransaction, PLAN_PRICES_USD } = await import("@/lib/paystack.server");
-  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
+  const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
   const supabaseAdmin = _saRaw as any;
 
   const verified = await verifyTransaction(reference);
@@ -38,7 +40,10 @@ export async function activateSubscriptionFromReference(reference: string): Prom
   const amountZar = data.currency === "ZAR" ? data.amount / 100 : null;
 
   if (existing) {
-    await supabaseAdmin.from("payments").update({ status: "success", verified_at: new Date().toISOString() }).eq("id", existing.id);
+    await supabaseAdmin
+      .from("payments")
+      .update({ status: "success", verified_at: new Date().toISOString() })
+      .eq("id", existing.id);
   } else {
     await supabaseAdmin.from("payments").insert({
       user_id: userId,
@@ -90,10 +95,16 @@ export async function activateSubscriptionFromReference(reference: string): Prom
   }
 
   try {
-    const { getTelegramConfig, sendTelegramMessage, escapeHtml } = await import("@/lib/telegram.server");
+    const { getTelegramConfig, sendTelegramMessage, escapeHtml } =
+      await import("@/lib/telegram.server");
     const cfg = getTelegramConfig();
     if (cfg.adminGroupChatId) {
-      const label = plan === "scan_pack" ? "Scan Pack ($20)" : plan === "elite" ? "Elite ($199/mo)" : "Pro ($45/mo)";
+      const label =
+        plan === "scan_pack"
+          ? "Scan Pack ($20)"
+          : plan === "elite"
+            ? "Elite ($199/mo)"
+            : "Pro ($45/mo)";
       await sendTelegramMessage(
         cfg.adminGroupChatId,
         `💳 <b>New Paystack payment</b>\n${escapeHtml(data.customer.email)} purchased <b>${label}</b>.\nReference: <code>${escapeHtml(reference)}</code>`,

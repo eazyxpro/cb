@@ -34,7 +34,6 @@ interface Slot {
 
 type ScanMode = "new" | "re_entry";
 
-
 type TrialStatus = {
   isAdmin: boolean;
   planCode: string;
@@ -50,24 +49,38 @@ type TrialStatus = {
 };
 
 function TrialBanner({ status }: { status: TrialStatus | null }) {
-  if (!status || status.isAdmin || status.hasUnlimitedScans || status.planCode !== "free_trial") return null;
+  if (!status || status.isAdmin || status.hasUnlimitedScans || status.planCode !== "free_trial")
+    return null;
   if (!status.trialEnabled) return null;
 
-  const remaining = status.dailyLimit != null ? Math.max(0, status.dailyLimit - status.usedToday) : null;
+  const remaining =
+    status.dailyLimit != null ? Math.max(0, status.dailyLimit - status.usedToday) : null;
 
   return (
-    <div className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${status.trialExpired ? "border-destructive/40 bg-destructive/10" : "border-primary/30 bg-primary/5"}`}>
+    <div
+      className={`flex flex-wrap items-center justify-between gap-3 rounded-xl border px-4 py-3 text-sm ${status.trialExpired ? "border-destructive/40 bg-destructive/10" : "border-primary/30 bg-primary/5"}`}
+    >
       <div>
         {status.trialExpired ? (
           <span className="font-medium text-destructive">Your free trial has ended.</span>
         ) : (
           <span>
-            <span className="font-medium text-primary">Try Free for {status.trialDays} Days — Day {status.trialDay} of {status.trialDays}</span>
-            {remaining != null && <span className="text-muted-foreground"> · Scans remaining today: {remaining}/{status.dailyLimit}</span>}
+            <span className="font-medium text-primary">
+              Try Free for {status.trialDays} Days — Day {status.trialDay} of {status.trialDays}
+            </span>
+            {remaining != null && (
+              <span className="text-muted-foreground">
+                {" "}
+                · Scans remaining today: {remaining}/{status.dailyLimit}
+              </span>
+            )}
           </span>
         )}
       </div>
-      <a href="/subscribe" className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90">
+      <a
+        href="/subscribe"
+        className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground hover:opacity-90"
+      >
         Upgrade to Pro/Elite →
       </a>
     </div>
@@ -141,7 +154,8 @@ function ScannerPage() {
         if (!(saved.savedAt && Date.now() - saved.savedAt > TEMP_SCREENSHOT_TTL_MS)) {
           if (saved.analysisId) setAnalysisId(saved.analysisId);
           if (saved.priorAnalysisId) setPriorAnalysisId(saved.priorAnalysisId);
-          if (saved.scanMode === "re_entry" || saved.scanMode === "new") setScanMode(saved.scanMode);
+          if (saved.scanMode === "re_entry" || saved.scanMode === "new")
+            setScanMode(saved.scanMode);
         }
       }
       const prior = localStorage.getItem("rfg-continue-analysis-id");
@@ -160,7 +174,17 @@ function ScannerPage() {
   useEffect(() => {
     if (!hydrated) return;
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify({ slots, result, analysisId, priorAnalysisId, scanMode, savedAt: tempCreatedAt ?? Date.now() }));
+      localStorage.setItem(
+        STORAGE_KEY,
+        JSON.stringify({
+          slots,
+          result,
+          analysisId,
+          priorAnalysisId,
+          scanMode,
+          savedAt: tempCreatedAt ?? Date.now(),
+        }),
+      );
     } catch {
       /* quota — ignore */
     }
@@ -229,11 +253,16 @@ function ScannerPage() {
         let clean = text;
         if (res.status === 403) {
           try {
-            const parsed = JSON.parse(text) as { code?: string; limit?: number | null; trial_days?: number | null };
+            const parsed = JSON.parse(text) as {
+              code?: string;
+              limit?: number | null;
+              trial_days?: number | null;
+            };
             if (parsed.code === "TRIAL_ENDED") {
               clean = `Your ${parsed.trial_days ?? 3}-day free trial has ended. Upgrade to Pro or Elite to keep scanning.`;
             } else if (parsed.code === "TRIAL_DISABLED") {
-              clean = "The free trial isn't currently active. Upgrade to Pro or Elite to use the scanner.";
+              clean =
+                "The free trial isn't currently active. Upgrade to Pro or Elite to use the scanner.";
             } else if (parsed.code === "TOTAL_LIMIT") {
               clean = `You've used all ${parsed.limit} of your trial scans. Upgrade to Pro or Elite to keep scanning.`;
             } else if (parsed.code === "DAILY_LIMIT" || parsed.code === "SCAN_LIMIT_REACHED") {
@@ -245,8 +274,12 @@ function ScannerPage() {
             // not JSON — fall through to raw text below
           }
         }
-        if (clean === text && (text.trim().startsWith("<!doctype") || text.trim().startsWith("<html"))) {
-          clean = "The scanner hit a server configuration error. Check the required Vercel environment variables, then redeploy.";
+        if (
+          clean === text &&
+          (text.trim().startsWith("<!doctype") || text.trim().startsWith("<html"))
+        ) {
+          clean =
+            "The scanner hit a server configuration error. Check the required Vercel environment variables, then redeploy.";
         }
         setError(clean);
         return;
@@ -258,7 +291,9 @@ function ScannerPage() {
       if (data.reentryUnavailable) {
         setScanMode("new");
         setPriorAnalysisId(null);
-        setReentryNotice("Re-entry tracking is available to active Pro and Elite subscribers. This chart was analyzed as a new independent scan.");
+        setReentryNotice(
+          "Re-entry tracking is available to active Pro and Elite subscribers. This chart was analyzed as a new independent scan.",
+        );
       }
     } catch (e) {
       setError((e as Error).message);
@@ -286,13 +321,18 @@ function ScannerPage() {
       <BrandBackdrop />
       {/* Premium hero — 3D depth via layered gradients + glow */}
       <section className="relative mb-10 text-center">
-
-        <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-[50%] bg-primary/20 blur-3xl" />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-[50%] bg-primary/20 blur-3xl"
+        />
         <motion.div
           aria-hidden
           className="pointer-events-none absolute left-1/2 top-5 -z-10 h-28 w-28 -translate-x-1/2 rounded-full border border-primary/20"
           animate={{ rotate: 360, scale: [1, 1.06, 1] }}
-          transition={{ rotate: { duration: 18, repeat: Infinity, ease: "linear" }, scale: { duration: 3, repeat: Infinity, ease: "easeInOut" } }}
+          transition={{
+            rotate: { duration: 18, repeat: Infinity, ease: "linear" },
+            scale: { duration: 3, repeat: Infinity, ease: "easeInOut" },
+          }}
         />
         <motion.div
           initial={{ opacity: 0, y: 12 }}
@@ -303,11 +343,16 @@ function ScannerPage() {
           Auto-detects pair · timeframe · trading mode
         </motion.div>
         <h1 className="mt-4 text-4xl font-bold tracking-tight sm:text-6xl">
-          Premium AI chart scanning,<br className="hidden sm:block" />
-          <span className="bg-gradient-to-r from-primary via-emerald-300 to-primary/60 bg-clip-text text-transparent"> built for EazyXPro traders.</span>
+          Premium AI chart scanning,
+          <br className="hidden sm:block" />
+          <span className="bg-gradient-to-r from-primary via-emerald-300 to-primary/60 bg-clip-text text-transparent">
+            {" "}
+            built for EazyXPro traders.
+          </span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
-          Upload your chart screenshot and let the scanner read structure, liquidity, timeframe, entry zones, risk, and continuation context through the EazyXPro knowledge base.
+          Upload your chart screenshot and let the scanner read structure, liquidity, timeframe,
+          entry zones, risk, and continuation context through the EazyXPro knowledge base.
         </p>
       </section>
 
@@ -324,15 +369,25 @@ function ScannerPage() {
           <div className="glass rounded-2xl p-4 sm:p-5">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">Setup tracking</div>
+                <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+                  Setup tracking
+                </div>
                 <p className="mt-1 text-sm text-muted-foreground">
-                  Keep New scan for fresh charts. Use Re-entry when the market moved your way and you want the next entry from the same setup.
+                  Keep New scan for fresh charts. Use Re-entry when the market moved your way and
+                  you want the next entry from the same setup.
                 </p>
               </div>
               {trialStatus?.canUseReentry ? (
                 <div className="inline-flex rounded-lg border bg-background/60 p-1 text-xs">
                   <button
-                    onClick={() => { setScanMode("new"); setPriorAnalysisId(null); setSlots([]); setTempCreatedAt(null); setResult(null); setReused(false); }}
+                    onClick={() => {
+                      setScanMode("new");
+                      setPriorAnalysisId(null);
+                      setSlots([]);
+                      setTempCreatedAt(null);
+                      setResult(null);
+                      setReused(false);
+                    }}
                     className={`rounded-md px-3 py-1.5 font-medium transition ${scanMode === "new" ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
                   >
                     New scan
@@ -353,7 +408,12 @@ function ScannerPage() {
                   </button>
                 </div>
               ) : (
-                <a href="/subscribe" className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary">Upgrade to unlock the Re-entry Scanner</a>
+                <a
+                  href="/subscribe"
+                  className="rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-xs font-semibold text-primary"
+                >
+                  Upgrade to unlock the Re-entry Scanner
+                </a>
               )}
             </div>
           </div>
@@ -363,16 +423,34 @@ function ScannerPage() {
         <div
           {...getRootProps()}
           className={`group relative overflow-hidden rounded-3xl border p-10 text-center transition-all
-            ${isDragActive
-              ? "border-primary/60 bg-primary/5 shadow-[0_20px_60px_-15px_rgba(0,200,120,0.35)] scale-[1.01]"
-              : "border-border bg-gradient-to-b from-surface/80 to-surface/30 shadow-[0_20px_50px_-25px_rgba(0,0,0,0.6)] hover:shadow-[0_30px_70px_-25px_rgba(0,200,120,0.25)] hover:border-primary/40"}
+            ${
+              isDragActive
+                ? "border-primary/60 bg-primary/5 shadow-[0_20px_60px_-15px_rgba(0,200,120,0.35)] scale-[1.01]"
+                : "border-border bg-gradient-to-b from-surface/80 to-surface/30 shadow-[0_20px_50px_-25px_rgba(0,0,0,0.6)] hover:shadow-[0_30px_70px_-25px_rgba(0,200,120,0.25)] hover:border-primary/40"
+            }
             ${slots.length === 0 ? "cursor-pointer" : ""}
           `}
         >
-          <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_50%)]" />
+          <div
+            aria-hidden
+            className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,rgba(255,255,255,0.06),transparent_50%)]"
+          />
           <input {...getInputProps()} />
           <div className="relative mx-auto flex h-16 w-16 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-primary/60 text-primary-foreground shadow-lg shadow-primary/30 ring-1 ring-primary/40 transition-transform group-hover:scale-105">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+            <svg
+              width="28"
+              height="28"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            >
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+              <polyline points="17 8 12 3 7 8" />
+              <line x1="12" x2="12" y1="3" y2="15" />
+            </svg>
           </div>
           <p className="relative mt-4 text-base font-semibold">
             {slots.length === 0
@@ -384,27 +462,103 @@ function ScannerPage() {
           <p className="relative mt-1 text-xs text-muted-foreground">
             Pair, timeframe & trading style are detected automatically.
           </p>
-          <div className="relative mt-5 flex flex-wrap justify-center gap-2" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="relative mt-5 flex flex-wrap justify-center gap-2"
+            onClick={(e) => e.stopPropagation()}
+          >
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border bg-background/70 px-4 py-2 text-xs font-semibold hover:border-primary hover:text-primary transition">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
               Camera
-              <input type="file" accept="image/*" capture="environment" className="hidden" onChange={(e) => { if (e.target.files?.length) void onDrop(Array.from(e.target.files)); e.target.value = ""; }} />
+              <input
+                type="file"
+                accept="image/*"
+                capture="environment"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.length) void onDrop(Array.from(e.target.files));
+                  e.target.value = "";
+                }}
+              />
             </label>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border bg-background/70 px-4 py-2 text-xs font-semibold hover:border-primary hover:text-primary transition">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <rect x="3" y="3" width="18" height="18" rx="2" ry="2" />
+                <circle cx="8.5" cy="8.5" r="1.5" />
+                <polyline points="21 15 16 10 5 21" />
+              </svg>
               Gallery
-              <input type="file" accept="image/*" className="hidden" onChange={(e) => { if (e.target.files?.length) void onDrop(Array.from(e.target.files)); e.target.value = ""; }} />
+              <input
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.length) void onDrop(Array.from(e.target.files));
+                  e.target.value = "";
+                }}
+              />
             </label>
             <label className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border bg-background/70 px-4 py-2 text-xs font-semibold hover:border-primary hover:text-primary transition">
-              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" x2="12" y1="3" y2="15"/></svg>
+              <svg
+                width="14"
+                height="14"
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              >
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                <polyline points="17 8 12 3 7 8" />
+                <line x1="12" x2="12" y1="3" y2="15" />
+              </svg>
               Multiple charts
-              <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => { if (e.target.files?.length) void onDrop(Array.from(e.target.files)); e.target.value = ""; }} />
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                onChange={(e) => {
+                  if (e.target.files?.length) void onDrop(Array.from(e.target.files));
+                  e.target.value = "";
+                }}
+              />
             </label>
           </div>
           {priorAnalysisId && (
             <div className="relative mt-4 inline-flex items-center gap-2 rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] text-primary">
               Re-entry mode · latest screenshots track the original setup
-              <button onClick={(e) => { e.stopPropagation(); setPriorAnalysisId(null); setScanMode("new"); }} className="opacity-70 hover:opacity-100">✕</button>
+              <button
+                onClick={(e) => {
+                  e.stopPropagation();
+                  setPriorAnalysisId(null);
+                  setScanMode("new");
+                }}
+                className="opacity-70 hover:opacity-100"
+              >
+                ✕
+              </button>
             </div>
           )}
         </div>
@@ -415,7 +569,9 @@ function ScannerPage() {
             <div className="glass overflow-hidden rounded-3xl">
               <div className="flex items-center justify-between px-4 pt-3 text-[11px] uppercase tracking-widest text-muted-foreground">
                 <span>Entry chart preview</span>
-                <span>{slots.length} chart{slots.length === 1 ? "" : "s"} uploaded</span>
+                <span>
+                  {slots.length} chart{slots.length === 1 ? "" : "s"} uploaded
+                </span>
               </div>
               <div className="relative">
                 <img
@@ -429,7 +585,19 @@ function ScannerPage() {
                   aria-label="Remove"
                   className="absolute right-3 top-3 grid h-9 w-9 place-items-center rounded-full bg-black/60 text-white backdrop-blur hover:bg-black/80"
                 >
-                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                  <svg
+                    width="16"
+                    height="16"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="2.2"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  >
+                    <path d="M18 6 6 18" />
+                    <path d="m6 6 12 12" />
+                  </svg>
                 </button>
               </div>
             </div>
@@ -458,7 +626,19 @@ function ScannerPage() {
                         aria-label="Remove"
                         className="absolute right-1 top-1 grid h-6 w-6 place-items-center rounded-full bg-black/70 text-white"
                       >
-                        <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>
+                        <svg
+                          width="10"
+                          height="10"
+                          viewBox="0 0 24 24"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="2.5"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        >
+                          <path d="M18 6 6 18" />
+                          <path d="m6 6 12 12" />
+                        </svg>
                       </button>
                     </motion.div>
                   ))}
@@ -470,13 +650,27 @@ function ScannerPage() {
                       input.type = "file";
                       input.accept = "image/*";
                       input.multiple = true;
-                      input.onchange = () => { if (input.files) onDrop(Array.from(input.files)); };
+                      input.onchange = () => {
+                        if (input.files) onDrop(Array.from(input.files));
+                      };
                       input.click();
                     }}
                     className="grid h-20 w-28 shrink-0 place-items-center rounded-xl border-2 border-dashed text-muted-foreground hover:text-primary hover:border-primary"
                     aria-label="Add another timeframe"
                   >
-                    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12h14"/><path d="M12 5v14"/></svg>
+                    <svg
+                      width="22"
+                      height="22"
+                      viewBox="0 0 24 24"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth="2"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    >
+                      <path d="M5 12h14" />
+                      <path d="M12 5v14" />
+                    </svg>
                   </button>
                 )}
               </div>
@@ -484,17 +678,32 @@ function ScannerPage() {
 
             {trialStatus?.canUseMentorNote !== false && (
               <section className="glass rounded-2xl p-4 sm:p-5">
-                <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">Optional note</p>
-                <p className="mt-1 text-sm text-muted-foreground">Add what you notice if you want. The AI will still read the chart itself and run the full EazyXPro analysis.</p>
-                <textarea value={traderThesis} onChange={(event) => setTraderThesis(event.target.value.slice(0, 1200))} rows={3} maxLength={1200} placeholder="Optional: tell the AI what you think is happening. Example: price may be breaking structure near a demand zone." className="mt-3 w-full resize-none rounded-md border bg-background px-3 py-2 text-sm" />
-                <p className="mt-1 text-right text-[10px] text-muted-foreground">{traderThesis.length}/1200</p>
+                <p className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+                  Optional note
+                </p>
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Add what you notice if you want. The AI will still read the chart itself and run
+                  the full EazyXPro analysis.
+                </p>
+                <textarea
+                  value={traderThesis}
+                  onChange={(event) => setTraderThesis(event.target.value.slice(0, 1200))}
+                  rows={3}
+                  maxLength={1200}
+                  placeholder="Optional: tell the AI what you think is happening. Example: price may be breaking structure near a demand zone."
+                  className="mt-3 w-full resize-none rounded-md border bg-background px-3 py-2 text-sm"
+                />
+                <p className="mt-1 text-right text-[10px] text-muted-foreground">
+                  {traderThesis.length}/1200
+                </p>
               </section>
             )}
 
             <div className="glass rounded-2xl p-4 sm:p-5">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
-                  Multiple timeframes improve confluence — the AI displays the entry TF and reads all of them.
+                  Multiple timeframes improve confluence — the AI displays the entry TF and reads
+                  all of them.
                 </p>
                 <div className="flex gap-2">
                   <button
@@ -542,7 +751,11 @@ function ScannerPage() {
           </div>
         )}
 
-        {reentryNotice && <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-warn">{reentryNotice}</div>}
+        {reentryNotice && (
+          <div className="rounded-xl border border-warn/40 bg-warn/10 p-4 text-sm text-warn">
+            {reentryNotice}
+          </div>
+        )}
 
         {result && <AnalysisCard result={result} />}
         {result && reused && (
