@@ -74,7 +74,12 @@ export async function sendTelegramPhotos(chatId: string, imageDataUrls: string[]
   return telegramFetch("sendMediaGroup", form);
 }
 
-export function testimonialCaption(t: { display_name?: string | null; plan_label?: string | null; email?: string | null; comment?: string | null }) {
+export function testimonialCaption(t: {
+  display_name?: string | null;
+  plan_label?: string | null;
+  email?: string | null;
+  comment?: string | null;
+}) {
   return [
     "<b>New EazyXPro Testimonial Pending Review</b>",
     `Name: ${escapeHtml(t.display_name || "Not provided")}`,
@@ -83,10 +88,16 @@ export function testimonialCaption(t: { display_name?: string | null; plan_label
     t.comment ? `Comment: ${escapeHtml(t.comment)}` : null,
     "",
     "Approve or reject this inside EazyXPro Control → Pending Testimonials.",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
-export function publicTestimonialCaption(t: { display_name?: string | null; plan_label?: string | null; comment?: string | null }) {
+export function publicTestimonialCaption(t: {
+  display_name?: string | null;
+  plan_label?: string | null;
+  comment?: string | null;
+}) {
   return [
     "<b>EAZYXPRO TESTIMONIAL</b>",
     t.display_name ? `From: ${escapeHtml(t.display_name)}` : null,
@@ -94,7 +105,9 @@ export function publicTestimonialCaption(t: { display_name?: string | null; plan
     t.comment ? `\n${escapeHtml(t.comment)}` : null,
     "",
     "Powered by EazyXPro.",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function signalText(s: Record<string, unknown>) {
@@ -115,7 +128,9 @@ export function signalText(s: Record<string, unknown>) {
     "",
     "⚠️ Manage your risk. This is AI-assisted market analysis and not financial advice.",
     "Powered by EazyXPro.",
-  ].filter(Boolean).join("\n");
+  ]
+    .filter(Boolean)
+    .join("\n");
 }
 
 export function signalUpdateText(signal: Record<string, unknown>, status: string) {

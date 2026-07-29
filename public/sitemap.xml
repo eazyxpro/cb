@@ -6,42 +6,27 @@
     <changefreq>daily</changefreq>
   </url>
   <url>
-    <loc>https://eazyxpro.com/ai-scanner</loc>
-    <priority>0.80</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://eazyxpro.com/dashboard</loc>
-    <priority>0.80</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://eazyxpro.com/pricing</loc>
-    <priority>0.64</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
     <loc>https://eazyxpro.com/testimonials</loc>
+    <priority>0.70</priority>
+    <changefreq>weekly</changefreq>
+  </url>
+  <url>
+    <loc>https://eazyxpro.com/about</loc>
     <priority>0.50</priority>
     <changefreq>monthly</changefreq>
   </url>
   <url>
-    <loc>https://eazyxpro.com/reviews</loc>
-    <priority>0.50</priority>
-    <changefreq>monthly</changefreq>
+    <loc>https://eazyxpro.com/subscribe</loc>
+    <priority>0.60</priority>
+    <changefreq>weekly</changefreq>
   </url>
   <url>
-    <loc>https://eazyxpro.com/contact</loc>
-    <priority>0.40</priority>
-    <changefreq>monthly</changefreq>
-  </url>
-  <url>
-    <loc>https://eazyxpro.com/privacy</loc>
+    <loc>https://eazyxpro.com/legal/privacy</loc>
     <priority>0.30</priority>
     <changefreq>yearly</changefreq>
   </url>
   <url>
-    <loc>https://eazyxpro.com/terms</loc>
+    <loc>https://eazyxpro.com/legal/terms</loc>
     <priority>0.30</priority>
     <changefreq>yearly</changefreq>
   </url>

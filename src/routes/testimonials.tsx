@@ -68,11 +68,20 @@ function TestimonialsPage() {
         </button>
       </div>
 
-      {showForm && <ReviewForm onSubmitted={() => { setShowForm(false); void load(); }} />}
+      {showForm && (
+        <ReviewForm
+          onSubmitted={() => {
+            setShowForm(false);
+            void load();
+          }}
+        />
+      )}
 
       <div className="mt-10 grid gap-4 sm:grid-cols-2">
         {loading && <p className="text-sm text-muted-foreground">Loading reviews…</p>}
-        {!loading && items.length === 0 && <p className="text-sm text-muted-foreground">No reviews yet — be the first.</p>}
+        {!loading && items.length === 0 && (
+          <p className="text-sm text-muted-foreground">No reviews yet — be the first.</p>
+        )}
         {items.map((t) => (
           <div key={t.id} className="glass rounded-xl p-5">
             <div className="flex items-center justify-between">
@@ -85,14 +94,21 @@ function TestimonialsPage() {
                 )}
               </div>
               <div className="flex text-primary">
-                {Array.from({ length: 5 }).map((_, i) => <Star key={i} className="h-3.5 w-3.5 fill-current" />)}
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Star key={i} className="h-3.5 w-3.5 fill-current" />
+                ))}
               </div>
             </div>
             {t.comment && <p className="mt-3 text-sm text-muted-foreground">{t.comment}</p>}
             {t.image_urls.length > 0 && (
               <div className="mt-3 flex gap-2">
                 {t.image_urls.slice(0, 3).map((url, i) => (
-                  <img key={i} src={url} alt="Scan result screenshot" className="h-16 w-16 rounded-md object-cover" />
+                  <img
+                    key={i}
+                    src={url}
+                    alt="Scan result screenshot"
+                    className="h-16 w-16 rounded-md object-cover"
+                  />
                 ))}
               </div>
             )}
@@ -134,7 +150,8 @@ function ReviewForm({ onSubmitted }: { onSubmitted: () => void }) {
           return;
         }
         const reader = new FileReader();
-        reader.onload = () => setImages((prev) => [...prev, reader.result as string].slice(0, MAX_IMAGES));
+        reader.onload = () =>
+          setImages((prev) => [...prev, reader.result as string].slice(0, MAX_IMAGES));
         reader.readAsDataURL(file);
       });
   };
@@ -194,7 +211,11 @@ function ReviewForm({ onSubmitted }: { onSubmitted: () => void }) {
       <div className="mt-3 flex flex-wrap items-center gap-2">
         {images.map((src, i) => (
           <div key={i} className="relative">
-            <img src={src} alt="Attached screenshot" className="h-16 w-16 rounded-md object-cover" />
+            <img
+              src={src}
+              alt="Attached screenshot"
+              className="h-16 w-16 rounded-md object-cover"
+            />
             <button
               onClick={() => setImages((prev) => prev.filter((_, idx) => idx !== i))}
               className="absolute -right-1.5 -top-1.5 rounded-full bg-destructive p-0.5 text-destructive-foreground"
@@ -207,11 +228,19 @@ function ReviewForm({ onSubmitted }: { onSubmitted: () => void }) {
         {images.length < MAX_IMAGES && (
           <label className="flex h-16 w-16 cursor-pointer items-center justify-center rounded-md border border-dashed text-muted-foreground hover:border-primary hover:text-primary">
             <ImagePlus className="h-5 w-5" />
-            <input type="file" accept="image/*" multiple className="hidden" onChange={(e) => onFile(e.target.files)} />
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              onChange={(e) => onFile(e.target.files)}
+            />
           </label>
         )}
       </div>
-      <p className="mt-1 text-[11px] text-muted-foreground">Up to {MAX_IMAGES} screenshots, e.g. your scan result. At least one required.</p>
+      <p className="mt-1 text-[11px] text-muted-foreground">
+        Up to {MAX_IMAGES} screenshots, e.g. your scan result. At least one required.
+      </p>
       {error && <p className="mt-2 text-xs text-destructive">{error}</p>}
       <button
         onClick={submit}
@@ -220,7 +249,9 @@ function ReviewForm({ onSubmitted }: { onSubmitted: () => void }) {
       >
         {busy ? "Submitting…" : "Submit review"}
       </button>
-      <p className="mt-2 text-[11px] text-muted-foreground">Reviews are checked by an admin before appearing publicly.</p>
+      <p className="mt-2 text-[11px] text-muted-foreground">
+        Reviews are checked by an admin before appearing publicly.
+      </p>
     </div>
   );
 }

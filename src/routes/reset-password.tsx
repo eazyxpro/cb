@@ -4,10 +4,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/reset-password")({
   head: () => ({
-    meta: [
-      { title: "Set new password — EazyXPro" },
-      { name: "robots", content: "noindex" },
-    ],
+    meta: [{ title: "Set new password — EazyXPro" }, { name: "robots", content: "noindex" }],
   }),
   component: ResetPasswordPage,
 });
@@ -23,15 +20,20 @@ function ResetPasswordPage() {
 
   useEffect(() => {
     let cancelled = false;
-    const markReady = () => { if (!cancelled) setReady(true); };
-    const fail = (message: string) => { if (!cancelled) setErr(message); };
+    const markReady = () => {
+      if (!cancelled) setReady(true);
+    };
+    const fail = (message: string) => {
+      if (!cancelled) setErr(message);
+    };
 
     async function establishRecoverySession() {
       const url = new URL(window.location.href);
       const code = url.searchParams.get("code");
       if (code) {
         const { error } = await supabase.auth.exchangeCodeForSession(code);
-        if (error) fail(error.message || "Reset link could not be verified. Request a new reset email.");
+        if (error)
+          fail(error.message || "Reset link could not be verified. Request a new reset email.");
         else markReady();
         window.history.replaceState({}, document.title, "/reset-password");
         return;
@@ -41,8 +43,12 @@ function ResetPasswordPage() {
       const accessToken = hash.get("access_token");
       const refreshToken = hash.get("refresh_token");
       if (accessToken && refreshToken) {
-        const { error } = await supabase.auth.setSession({ access_token: accessToken, refresh_token: refreshToken });
-        if (error) fail(error.message || "Reset link could not be verified. Request a new reset email.");
+        const { error } = await supabase.auth.setSession({
+          access_token: accessToken,
+          refresh_token: refreshToken,
+        });
+        if (error)
+          fail(error.message || "Reset link could not be verified. Request a new reset email.");
         else markReady();
         window.history.replaceState({}, document.title, "/reset-password");
         return;
@@ -115,8 +121,15 @@ function ResetPasswordPage() {
             </div>
           ) : !ready && err ? (
             <div className="mt-5 space-y-3">
-              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">{err}</div>
-              <Link to="/forgot-password" className="block rounded-md border px-4 py-2 text-center text-sm hover:bg-accent">Request a new reset link</Link>
+              <div className="rounded-md border border-destructive/40 bg-destructive/10 p-2 text-xs text-destructive">
+                {err}
+              </div>
+              <Link
+                to="/forgot-password"
+                className="block rounded-md border px-4 py-2 text-center text-sm hover:bg-accent"
+              >
+                Request a new reset link
+              </Link>
             </div>
           ) : (
             <form onSubmit={submit} className="mt-5 space-y-3">

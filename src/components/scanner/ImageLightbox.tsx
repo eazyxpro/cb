@@ -1,13 +1,7 @@
 import { useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-export function ImageLightbox({
-  src,
-  onClose,
-}: {
-  src: string | null;
-  onClose: () => void;
-}) {
+export function ImageLightbox({ src, onClose }: { src: string | null; onClose: () => void }) {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") onClose();

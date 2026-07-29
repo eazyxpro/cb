@@ -45,19 +45,23 @@ export const Route = createFileRoute("/api/ai-providers")({
         const supabaseAdmin = raw as any;
         const { data: logs } = await supabaseAdmin
           .from("ai_logs")
-          .select("id, created_at, provider, model, success, failure_reason, response_ms, input_tokens, output_tokens, estimated_cost, purpose")
+          .select(
+            "id, created_at, provider, model, success, failure_reason, response_ms, input_tokens, output_tokens, estimated_cost, purpose",
+          )
           .order("created_at", { ascending: false })
           .limit(40);
         return Response.json({
           config: redact(config),
-          catalog: PROVIDER_CATALOG.map(({ id, label, defaultModel, docs, requiresBaseUrl, baseURL }) => ({
-            id,
-            label,
-            defaultModel,
-            docs,
-            requiresBaseUrl: Boolean(requiresBaseUrl),
-            baseURL,
-          })),
+          catalog: PROVIDER_CATALOG.map(
+            ({ id, label, defaultModel, docs, requiresBaseUrl, baseURL }) => ({
+              id,
+              label,
+              defaultModel,
+              docs,
+              requiresBaseUrl: Boolean(requiresBaseUrl),
+              baseURL,
+            }),
+          ),
           logs: logs ?? [],
         });
       },
@@ -67,9 +71,14 @@ export const Route = createFileRoute("/api/ai-providers")({
         } catch (e) {
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
-        const body = (await request.json().catch(() => null)) as
-          | { action?: string; provider?: ProviderId; apiKey?: string; model?: string; baseURL?: string; config?: AiConfig }
-          | null;
+        const body = (await request.json().catch(() => null)) as {
+          action?: string;
+          provider?: ProviderId;
+          apiKey?: string;
+          model?: string;
+          baseURL?: string;
+          config?: AiConfig;
+        } | null;
         if (!body?.action) return new Response("action required", { status: 400 });
 
         if (body.action === "test" && body.provider) {

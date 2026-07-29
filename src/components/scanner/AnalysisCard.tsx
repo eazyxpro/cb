@@ -141,7 +141,15 @@ function toneClasses(tone: Tone) {
   }
 }
 
-function Field({ label, value, copyable }: { label: string; value: string | null | undefined; copyable?: boolean }) {
+function Field({
+  label,
+  value,
+  copyable,
+}: {
+  label: string;
+  value: string | null | undefined;
+  copyable?: boolean;
+}) {
   const [copied, setCopied] = useState(false);
   if (!value) return null;
   return (
@@ -169,11 +177,34 @@ function Field({ label, value, copyable }: { label: string; value: string | null
   );
 }
 
-function EvidenceList({ label, items, tone }: { label: string; items: string[] | null | undefined; tone: "bull" | "warn" | "muted" }) {
+function EvidenceList({
+  label,
+  items,
+  tone,
+}: {
+  label: string;
+  items: string[] | null | undefined;
+  tone: "bull" | "warn" | "muted";
+}) {
   if (!items?.length) return null;
-  const toneClass = tone === "bull" ? "text-bull" : tone === "warn" ? "text-warn" : "text-muted-foreground";
+  const toneClass =
+    tone === "bull" ? "text-bull" : tone === "warn" ? "text-warn" : "text-muted-foreground";
   const marker = tone === "bull" ? "✓" : tone === "warn" ? "!" : "•";
-  return <div><p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">{label}</p><ul className={`mt-1.5 space-y-1 text-sm ${toneClass}`}>{items.map((item, index) => <li key={`${item}-${index}`} className="flex gap-2"><span aria-hidden>{marker}</span><span>{item}</span></li>)}</ul></div>;
+  return (
+    <div>
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <ul className={`mt-1.5 space-y-1 text-sm ${toneClass}`}>
+        {items.map((item, index) => (
+          <li key={`${item}-${index}`} className="flex gap-2">
+            <span aria-hidden>{marker}</span>
+            <span>{item}</span>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function splitEntryLevels(value: string | null | undefined) {
@@ -217,7 +248,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
       className="overflow-hidden rounded-3xl border bg-gradient-to-b from-surface/90 to-surface/40 shadow-[0_25px_60px_-25px_rgba(0,0,0,0.7)]"
     >
       {/* SIGNAL HEADER */}
-      <div className={`relative border-b p-5 sm:p-6 ${meta.tone === "bull" ? "bg-bull/5" : meta.tone === "bear" ? "bg-bear/5" : meta.tone === "warn" ? "bg-warn/5" : ""}`}>
+      <div
+        className={`relative border-b p-5 sm:p-6 ${meta.tone === "bull" ? "bg-bull/5" : meta.tone === "bear" ? "bg-bear/5" : meta.tone === "warn" ? "bg-warn/5" : ""}`}
+      >
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
             <div className="flex flex-wrap items-center gap-2">
@@ -235,11 +268,15 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
                 </span>
               )}
             </div>
-            <div className={`mt-3 inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xl font-bold tracking-wide shadow-lg ${toneClasses(meta.tone)}`}>
+            <div
+              className={`mt-3 inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-xl font-bold tracking-wide shadow-lg ${toneClasses(meta.tone)}`}
+            >
               {meta.label}
             </div>
             {result.trade_grade && GRADE_META[result.trade_grade] && (
-              <div className={`mt-2 inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-xs font-semibold ${GRADE_META[result.trade_grade].tone}`}>
+              <div
+                className={`mt-2 inline-flex items-center gap-2 rounded-lg border px-3 py-1 text-xs font-semibold ${GRADE_META[result.trade_grade].tone}`}
+              >
                 <span className="tracking-widest">{GRADE_META[result.trade_grade].stars}</span>
                 <span>{GRADE_META[result.trade_grade].label}</span>
               </div>
@@ -247,7 +284,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             {result.overall_bias && (
               <div className="mt-2 text-[11px]">
                 <span className="text-muted-foreground">Overall Bias: </span>
-                <span className={`font-semibold ${biasTone(result.overall_bias)}`}>{result.overall_bias}</span>
+                <span className={`font-semibold ${biasTone(result.overall_bias)}`}>
+                  {result.overall_bias}
+                </span>
               </div>
             )}
           </div>
@@ -255,7 +294,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
           <div className="min-w-[180px]">
             <div className="flex items-baseline justify-between text-xs">
               <span className="text-muted-foreground">Confidence</span>
-              <span className="font-semibold">{CONFIDENCE_LABELS[result.confidence] ?? result.confidence}</span>
+              <span className="font-semibold">
+                {CONFIDENCE_LABELS[result.confidence] ?? result.confidence}
+              </span>
             </div>
             <div className="mt-1.5 h-2 overflow-hidden rounded-full bg-border">
               <motion.div
@@ -265,7 +306,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
                 className={`h-full ${meta.tone === "bull" ? "bg-bull" : meta.tone === "bear" ? "bg-bear" : meta.tone === "warn" ? "bg-warn" : "bg-muted-foreground"}`}
               />
             </div>
-            <div className="mono mt-1 text-right text-[10px] text-muted-foreground">{score}/100</div>
+            <div className="mono mt-1 text-right text-[10px] text-muted-foreground">
+              {score}/100
+            </div>
           </div>
         </div>
       </div>
@@ -273,7 +316,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
       {/* BREAK-EVEN AREA */}
       {result.break_even_area && (
         <div className="border-b border-primary/30 bg-primary/5 p-5 sm:p-6">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">Break-even Area</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+            Break-even Area
+          </div>
           <p className="mt-2 text-sm text-muted-foreground">{result.break_even_area}</p>
         </div>
       )}
@@ -282,7 +327,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
       {showEntry && (
         <div className="border-b p-5 sm:p-6">
           <div className="mb-3 flex items-center justify-between">
-            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Trade Plan · tap Copy on each level</div>
+            <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+              Trade Plan · tap Copy on each level
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
             <EntryLevelsField value={entry.entry_price_or_zone} />
@@ -295,7 +342,8 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
           </div>
           {entry.entry_reason && (
             <div className="mt-3 rounded-md border bg-surface-elevated/50 p-3 text-sm">
-              <span className="text-muted-foreground">Why: </span>{entry.entry_reason}
+              <span className="text-muted-foreground">Why: </span>
+              {entry.entry_reason}
             </div>
           )}
         </div>
@@ -304,7 +352,9 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
       {/* WAIT explanation */}
       {result.wait_explanation && !showEntry && (
         <div className="border-b border-warn/30 bg-warn/5 p-5 sm:p-6">
-          <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-warn">Wait for entry — what's needed</div>
+          <div className="mb-2 text-[10px] font-semibold uppercase tracking-wider text-warn">
+            Wait for entry — what's needed
+          </div>
           <div className="grid gap-3 sm:grid-cols-3">
             <Field label="Missing" value={result.wait_explanation.what_is_missing} />
             <Field label="Where" value={result.wait_explanation.where} />
@@ -315,13 +365,29 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
 
       {result.mentor_assessment && (
         <div className="border-b p-5 sm:p-6">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">Mentor comparison</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-primary">
+            Mentor comparison
+          </div>
           <div className="mt-3 grid gap-4 sm:grid-cols-2">
-            {result.mentor_assessment.trader_belief && <Field label="What you believe" value={result.mentor_assessment.trader_belief} />}
+            {result.mentor_assessment.trader_belief && (
+              <Field label="What you believe" value={result.mentor_assessment.trader_belief} />
+            )}
             <Field label="Mentor verdict" value={result.mentor_assessment.verdict} />
-            <EvidenceList label="What the strategy requires" items={result.mentor_assessment.strategy_requires} tone="muted" />
-            <EvidenceList label="What the chart confirms" items={result.mentor_assessment.chart_confirms} tone="bull" />
-            <EvidenceList label="Still missing" items={result.mentor_assessment.missing_confirmations} tone="warn" />
+            <EvidenceList
+              label="What the strategy requires"
+              items={result.mentor_assessment.strategy_requires}
+              tone="muted"
+            />
+            <EvidenceList
+              label="What the chart confirms"
+              items={result.mentor_assessment.chart_confirms}
+              tone="bull"
+            />
+            <EvidenceList
+              label="Still missing"
+              items={result.mentor_assessment.missing_confirmations}
+              tone="warn"
+            />
           </div>
         </div>
       )}
@@ -329,13 +395,19 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
       {/* HTF Bias Ladder */}
       {!!result.htf_ladder?.length && (
         <div className="border-b p-5 sm:p-6">
-          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Higher Timeframe Bias</div>
+          <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+            Higher Timeframe Bias
+          </div>
           <div className="mt-2 grid gap-1.5 sm:grid-cols-2">
             {result.htf_ladder.map((t, i) => (
               <div key={i} className="flex items-center gap-2 text-sm">
-                <span className="mono w-16 shrink-0 rounded bg-accent px-1.5 py-0.5 text-center text-xs uppercase">{t.timeframe}</span>
+                <span className="mono w-16 shrink-0 rounded bg-accent px-1.5 py-0.5 text-center text-xs uppercase">
+                  {t.timeframe}
+                </span>
                 <span className={`font-semibold ${biasTone(t.bias)}`}>{t.bias}</span>
-                {t.note && <span className="text-xs text-muted-foreground truncate">— {t.note}</span>}
+                {t.note && (
+                  <span className="text-xs text-muted-foreground truncate">— {t.note}</span>
+                )}
               </div>
             ))}
           </div>
@@ -370,7 +442,17 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
         className="flex w-full items-center justify-between p-5 text-left text-sm font-medium hover:bg-accent/40 sm:px-6"
       >
         <span>{showDetails ? "Hide" : "Show"} full breakdown</span>
-        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${showDetails ? "rotate-180" : ""}`}>
+        <svg
+          width="18"
+          height="18"
+          viewBox="0 0 24 24"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          className={`transition-transform ${showDetails ? "rotate-180" : ""}`}
+        >
           <polyline points="6 9 12 15 18 9" />
         </svg>
       </button>
@@ -394,15 +476,22 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
             {!!result.candlestick_patterns?.length && (
               <Field label="Candlestick Patterns" value={result.candlestick_patterns.join(", ")} />
             )}
-            {!!result.visible_indicators?.length && <Field label="Visible Indicators" value={result.visible_indicators.join(", ")} />}
-            {!!result.visible_drawings?.length && <Field label="Visible Drawings" value={result.visible_drawings.join(", ")} />}
-            {!!result.visible_annotations?.length && <Field label="Chart Annotations" value={result.visible_annotations.join(", ")} />}
+            {!!result.visible_indicators?.length && (
+              <Field label="Visible Indicators" value={result.visible_indicators.join(", ")} />
+            )}
+            {!!result.visible_drawings?.length && (
+              <Field label="Visible Drawings" value={result.visible_drawings.join(", ")} />
+            )}
+            {!!result.visible_annotations?.length && (
+              <Field label="Chart Annotations" value={result.visible_annotations.join(", ")} />
+            )}
           </div>
 
           {result.pattern_validation && (
             <div className="border-t p-5 sm:p-6">
               <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
-                Pattern Validation {result.pattern_validation.name ? `· ${result.pattern_validation.name}` : ""}
+                Pattern Validation{" "}
+                {result.pattern_validation.name ? `· ${result.pattern_validation.name}` : ""}
               </div>
               <div className="mt-2 grid grid-cols-2 gap-2 text-xs sm:grid-cols-3">
                 {[
@@ -416,13 +505,17 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
                   ["Tradable", result.pattern_validation.tradable],
                 ].map(([label, val]) => (
                   <div key={label as string} className="flex items-center gap-2">
-                    <span className={val ? "text-bull" : "text-muted-foreground"}>{val ? "✓" : "·"}</span>
+                    <span className={val ? "text-bull" : "text-muted-foreground"}>
+                      {val ? "✓" : "·"}
+                    </span>
                     <span className="text-muted-foreground">{label as string}</span>
                   </div>
                 ))}
               </div>
               {result.pattern_validation.notes && (
-                <p className="mt-2 text-sm text-muted-foreground">{result.pattern_validation.notes}</p>
+                <p className="mt-2 text-sm text-muted-foreground">
+                  {result.pattern_validation.notes}
+                </p>
               )}
             </div>
           )}
@@ -445,11 +538,15 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
 
           {!!result.timeframe_notes?.length && (
             <div className="border-t p-5 sm:p-6">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">Timeframe breakdown</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+                Timeframe breakdown
+              </div>
               <div className="mt-2 space-y-2">
                 {result.timeframe_notes.map((t, i) => (
                   <div key={i} className="flex gap-3 text-sm">
-                    <span className="mono w-16 shrink-0 rounded bg-accent px-1.5 py-0.5 text-center text-xs">{t.timeframe}</span>
+                    <span className="mono w-16 shrink-0 rounded bg-accent px-1.5 py-0.5 text-center text-xs">
+                      {t.timeframe}
+                    </span>
                     <span className="text-muted-foreground">{t.note}</span>
                   </div>
                 ))}
@@ -459,9 +556,13 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
 
           {!!result.warnings?.length && (
             <div className="border-t border-warn/30 bg-warn/5 p-4 sm:p-5">
-              <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">Warnings</div>
+              <div className="text-[10px] font-semibold uppercase tracking-wider text-warn">
+                Warnings
+              </div>
               <ul className="mt-2 space-y-1 text-sm">
-                {result.warnings.map((w, i) => <li key={i}>⚠ {w}</li>)}
+                {result.warnings.map((w, i) => (
+                  <li key={i}>⚠ {w}</li>
+                ))}
               </ul>
             </div>
           )}
@@ -473,7 +574,17 @@ export function AnalysisCard({ result }: { result: AnalysisResult }) {
                 className="flex w-full items-center justify-between p-5 text-left hover:bg-accent/40 sm:p-6"
               >
                 <span className="font-semibold">AI Reasoning</span>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={`transition-transform ${showReasoning ? "rotate-180" : ""}`}>
+                <svg
+                  width="18"
+                  height="18"
+                  viewBox="0 0 24 24"
+                  fill="none"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                  className={`transition-transform ${showReasoning ? "rotate-180" : ""}`}
+                >
                   <polyline points="6 9 12 15 18 9" />
                 </svg>
               </button>

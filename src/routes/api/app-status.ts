@@ -16,21 +16,35 @@ export const Route = createFileRoute("/api/app-status")({
         const maintenanceMode = data?.maintenance_mode ?? false;
         const publishMode = data?.publish_mode ?? true;
         const accessMode = data?.maintenance_access_mode ?? "admins";
-        if (error) return Response.json({ maintenance_mode: false, publish_mode: true, allowed: true, maintenance_access_mode: "everyone" });
+        if (error)
+          return Response.json({
+            maintenance_mode: false,
+            publish_mode: true,
+            allowed: true,
+            maintenance_access_mode: "everyone",
+          });
 
         let allowed = !maintenanceMode;
         let role = "anonymous";
         let planCode = "anonymous";
         try {
           const auth = await authenticate(request);
-          const { data: roles } = await supabaseAdmin.from("user_roles").select("role").eq("user_id", auth.userId);
+          const { data: roles } = await supabaseAdmin
+            .from("user_roles")
+            .select("role")
+            .eq("user_id", auth.userId);
           const roleList = ((roles ?? []) as Array<{ role: string }>).map((r) => r.role);
           const isAdmin = roleList.includes("admin") || roleList.includes("super_admin");
           role = roleList.includes("super_admin") ? "super_admin" : isAdmin ? "admin" : "user";
-          const { data: profile } = await supabaseAdmin.from("profiles").select("plan_code, subscription_status").eq("id", auth.userId).maybeSingle();
+          const { data: profile } = await supabaseAdmin
+            .from("profiles")
+            .select("plan_code, subscription_status")
+            .eq("id", auth.userId)
+            .maybeSingle();
           planCode = profile?.plan_code ?? "free_trial";
           if (maintenanceMode) {
-            allowed = accessMode === "everyone" ||
+            allowed =
+              accessMode === "everyone" ||
               (accessMode === "admins" && isAdmin) ||
               (accessMode === "paid" && (isAdmin || ["pro", "elite"].includes(planCode))) ||
               (accessMode === "trial" && (isAdmin || planCode === "free_trial"));
@@ -38,7 +52,14 @@ export const Route = createFileRoute("/api/app-status")({
         } catch {
           allowed = maintenanceMode ? accessMode === "everyone" : true;
         }
-        return Response.json({ maintenance_mode: maintenanceMode, publish_mode: publishMode, maintenance_access_mode: accessMode, allowed, role, planCode });
+        return Response.json({
+          maintenance_mode: maintenanceMode,
+          publish_mode: publishMode,
+          maintenance_access_mode: accessMode,
+          allowed,
+          role,
+          planCode,
+        });
       },
     },
   },

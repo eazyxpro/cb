@@ -5,29 +5,76 @@ import type { Json } from "@/integrations/supabase/types";
 type NewsKind = "market_update" | "economic_event";
 type NewsImpact = "low" | "medium" | "high";
 
-
 function isMissingSchema(error: unknown) {
   const value = error as { code?: string; message?: string } | null;
   const message = value?.message ?? "";
-  return value?.code === "42703" || value?.code === "42P01" || value?.code === "PGRST205" || message.includes("schema cache") || message.includes("does not exist");
+  return (
+    value?.code === "42703" ||
+    value?.code === "42P01" ||
+    value?.code === "PGRST205" ||
+    message.includes("schema cache") ||
+    message.includes("does not exist")
+  );
 }
 
-function validNewsBody(body: unknown): { title: string; summary: string; kind: NewsKind; impact: NewsImpact; scheduledFor: string | null; sourceUrl: string | null; published: boolean } | Response {
-  if (!body || typeof body !== "object") return new Response("Invalid request body", { status: 400 });
+function validNewsBody(body: unknown):
+  | {
+      title: string;
+      summary: string;
+      kind: NewsKind;
+      impact: NewsImpact;
+      scheduledFor: string | null;
+      sourceUrl: string | null;
+      published: boolean;
+    }
+  | Response {
+  if (!body || typeof body !== "object")
+    return new Response("Invalid request body", { status: 400 });
   const value = body as Record<string, unknown>;
   const title = typeof value.title === "string" ? value.title.trim() : "";
   const summary = typeof value.summary === "string" ? value.summary.trim() : "";
-  const kind = value.kind === "economic_event" ? "economic_event" : value.kind === "market_update" ? "market_update" : null;
-  const impact = ["low", "medium", "high"].includes(String(value.impact)) ? value.impact as NewsImpact : null;
-  const scheduledFor = typeof value.scheduledFor === "string" && value.scheduledFor ? new Date(value.scheduledFor) : null;
-  const sourceUrl = typeof value.sourceUrl === "string" && value.sourceUrl.trim() ? value.sourceUrl.trim() : null;
-  if (!title || title.length > 180 || !summary || summary.length > 3000 || !kind || !impact || (scheduledFor && Number.isNaN(scheduledFor.getTime()))) return new Response("Invalid news item", { status: 400 });
+  const kind =
+    value.kind === "economic_event"
+      ? "economic_event"
+      : value.kind === "market_update"
+        ? "market_update"
+        : null;
+  const impact = ["low", "medium", "high"].includes(String(value.impact))
+    ? (value.impact as NewsImpact)
+    : null;
+  const scheduledFor =
+    typeof value.scheduledFor === "string" && value.scheduledFor
+      ? new Date(value.scheduledFor)
+      : null;
+  const sourceUrl =
+    typeof value.sourceUrl === "string" && value.sourceUrl.trim() ? value.sourceUrl.trim() : null;
+  if (
+    !title ||
+    title.length > 180 ||
+    !summary ||
+    summary.length > 3000 ||
+    !kind ||
+    !impact ||
+    (scheduledFor && Number.isNaN(scheduledFor.getTime()))
+  )
+    return new Response("Invalid news item", { status: 400 });
   if (sourceUrl) {
-    try { new URL(sourceUrl); } catch { return new Response("Invalid source URL", { status: 400 }); }
+    try {
+      new URL(sourceUrl);
+    } catch {
+      return new Response("Invalid source URL", { status: 400 });
+    }
   }
-  return { title, summary, kind, impact, scheduledFor: scheduledFor?.toISOString() ?? null, sourceUrl, published: value.published === true };
+  return {
+    title,
+    summary,
+    kind,
+    impact,
+    scheduledFor: scheduledFor?.toISOString() ?? null,
+    sourceUrl,
+    published: value.published === true,
+  };
 }
-
 
 type BrokerBody = {
   id?: string;
@@ -47,8 +94,13 @@ function cleanBrokerBody(body: BrokerBody): BrokerBody | Response {
   const name = body.name?.trim();
   const description = body.description?.trim();
   const referralUrl = body.referral_url?.trim();
-  if (!name || !description || !referralUrl) return new Response("Broker name, description, and referral URL are required", { status: 400 });
-  try { new URL(referralUrl); } catch { return new Response("Broker referral URL is invalid", { status: 400 }); }
+  if (!name || !description || !referralUrl)
+    return new Response("Broker name, description, and referral URL are required", { status: 400 });
+  try {
+    new URL(referralUrl);
+  } catch {
+    return new Response("Broker referral URL is invalid", { status: 400 });
+  }
   return {
     id: body.id,
     name: name.slice(0, 80),
@@ -68,13 +120,15 @@ export const Route = createFileRoute("/api/admin-settings")({
   server: {
     handlers: {
       GET: async ({ request }) => {
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        const supabaseAdmin = _saRaw as any;
         const query = new URL(request.url).searchParams;
         if (query.get("brokers") === "1") {
           const { data, error } = await supabaseAdmin
             .from("recommended_brokers")
-            .select("id, name, logo_url, description, feature_1, feature_2, feature_3, referral_url, referral_code, sort_order")
+            .select(
+              "id, name, logo_url, description, feature_1, feature_2, feature_3, referral_url, referral_code, sort_order",
+            )
             .eq("enabled", true)
             .order("sort_order", { ascending: true })
             .order("created_at", { ascending: true });
@@ -88,9 +142,13 @@ export const Route = createFileRoute("/api/admin-settings")({
             .select("trial_enabled, trial_days")
             .eq("id", "default")
             .maybeSingle();
-          if (error && isMissingSchema(error)) return Response.json({ trial_enabled: true, trial_days: 3 });
+          if (error && isMissingSchema(error))
+            return Response.json({ trial_enabled: true, trial_days: 3 });
           if (error) return new Response(error.message, { status: 500 });
-          return Response.json({ trial_enabled: data?.trial_enabled ?? true, trial_days: data?.trial_days ?? 3 });
+          return Response.json({
+            trial_enabled: data?.trial_enabled ?? true,
+            trial_days: data?.trial_days ?? 3,
+          });
         }
         let auth;
         try {
@@ -105,19 +163,38 @@ export const Route = createFileRoute("/api/admin-settings")({
             .select("*")
             .order("sort_order", { ascending: true })
             .order("created_at", { ascending: true });
-          if (error && isMissingSchema(error)) return Response.json({ brokers: [], setup_required: true });
+          if (error && isMissingSchema(error))
+            return Response.json({ brokers: [], setup_required: true });
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ brokers: data ?? [] });
         }
         if (query.get("push") === "1") {
-          const { count: enabled, error: enabledError } = await supabaseAdmin.from("push_subscriptions").select("id", { count: "exact", head: true }).eq("enabled", true);
-          const { data: latest, error: latestError } = await supabaseAdmin.from("push_subscriptions").select("updated_at").eq("enabled", true).order("updated_at", { ascending: false }).limit(1).maybeSingle();
-          if (enabledError || latestError) return new Response((enabledError ?? latestError)?.message ?? "Unable to load push status", { status: 500 });
-          return Response.json({ enabledSubscriptions: enabled ?? 0, latestEnabledAt: latest?.updated_at ?? null });
+          const { count: enabled, error: enabledError } = await supabaseAdmin
+            .from("push_subscriptions")
+            .select("id", { count: "exact", head: true })
+            .eq("enabled", true);
+          const { data: latest, error: latestError } = await supabaseAdmin
+            .from("push_subscriptions")
+            .select("updated_at")
+            .eq("enabled", true)
+            .order("updated_at", { ascending: false })
+            .limit(1)
+            .maybeSingle();
+          if (enabledError || latestError)
+            return new Response(
+              (enabledError ?? latestError)?.message ?? "Unable to load push status",
+              { status: 500 },
+            );
+          return Response.json({
+            enabledSubscriptions: enabled ?? 0,
+            latestEnabledAt: latest?.updated_at ?? null,
+          });
         }
         if (query.get("integrations") === "1") {
-          const envSet = (...names: string[]) => names.some((name) => Boolean(process.env[name]?.trim()));
-          const paystackKey = process.env.PAYSTACK_SECRET_KEY || process.env.PAYSTACK_SECRET_KEY_TEST || "";
+          const envSet = (...names: string[]) =>
+            names.some((name) => Boolean(process.env[name]?.trim()));
+          const paystackKey =
+            process.env.PAYSTACK_SECRET_KEY || process.env.PAYSTACK_SECRET_KEY_TEST || "";
           const firebasePublicConfigured =
             envSet("VITE_FIREBASE_API_KEY", "VITE_FIREBASE_WEB_API_KEY") &&
             envSet("VITE_FIREBASE_AUTH_DOMAIN") &&
@@ -128,22 +205,76 @@ export const Route = createFileRoute("/api/admin-settings")({
           return Response.json({
             integrations: [
               { name: "Supabase URL", configured: envSet("SUPABASE_URL", "VITE_SUPABASE_URL") },
-              { name: "Supabase publishable key", configured: envSet("SUPABASE_PUBLISHABLE_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY") },
+              {
+                name: "Supabase publishable key",
+                configured: envSet("SUPABASE_PUBLISHABLE_KEY", "VITE_SUPABASE_PUBLISHABLE_KEY"),
+              },
               { name: "Supabase service access", configured: envSet("SUPABASE_SERVICE_ROLE_KEY") },
-              { name: "Gemini AI", configured: envSet("GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"), detail: process.env.GEMINI_MODEL ? `Model: ${process.env.GEMINI_MODEL}` : "Default model: gemini-2.0-flash" },
-              { name: "Google Sign-In", configured: envSet("VITE_ENABLE_GOOGLE_OAUTH") || envSet("GOOGLE_CLIENT_ID", "SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID"), detail: envSet("VITE_ENABLE_GOOGLE_OAUTH") || envSet("GOOGLE_CLIENT_ID", "SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID") ? "Google OAuth available" : "If Google login works in Supabase, set VITE_ENABLE_GOOGLE_OAUTH=true so the dashboard reflects it" },
-              { name: "Telegram", configured: envSet("TELEGRAM_BOT_TOKEN") && envSet("TELEGRAM_ADMIN_GROUP_CHAT_ID") && envSet("TELEGRAM_CHANNEL_CHAT_ID"), detail: envSet("TELEGRAM_BOT_TOKEN") && envSet("TELEGRAM_ADMIN_GROUP_CHAT_ID") && envSet("TELEGRAM_CHANNEL_CHAT_ID") ? "Bot, admin group, and channel configured" : "Needs bot token, admin group chat ID, and channel chat ID" },
-              { name: "Paystack", configured: Boolean(paystackKey), detail: paystackKey.startsWith("sk_live_") ? "Live key configured" : paystackKey.startsWith("sk_test_") ? "Test key configured" : "Missing PAYSTACK_SECRET_KEY or PAYSTACK_SECRET_KEY_TEST" },
-              { name: "Firebase Web Push", configured: firebasePublicConfigured, detail: firebasePublicConfigured ? "Browser push public config present" : "Needs Firebase public web config and VAPID key" },
+              {
+                name: "Gemini AI",
+                configured: envSet("GEMINI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"),
+                detail: process.env.GEMINI_MODEL
+                  ? `Model: ${process.env.GEMINI_MODEL}`
+                  : "Default model: gemini-2.0-flash",
+              },
+              {
+                name: "Google Sign-In",
+                configured:
+                  envSet("VITE_ENABLE_GOOGLE_OAUTH") ||
+                  envSet("GOOGLE_CLIENT_ID", "SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID"),
+                detail:
+                  envSet("VITE_ENABLE_GOOGLE_OAUTH") ||
+                  envSet("GOOGLE_CLIENT_ID", "SUPABASE_AUTH_EXTERNAL_GOOGLE_CLIENT_ID")
+                    ? "Google OAuth available"
+                    : "If Google login works in Supabase, set VITE_ENABLE_GOOGLE_OAUTH=true so the dashboard reflects it",
+              },
+              {
+                name: "Telegram",
+                configured:
+                  envSet("TELEGRAM_BOT_TOKEN") &&
+                  envSet("TELEGRAM_ADMIN_GROUP_CHAT_ID") &&
+                  envSet("TELEGRAM_CHANNEL_CHAT_ID"),
+                detail:
+                  envSet("TELEGRAM_BOT_TOKEN") &&
+                  envSet("TELEGRAM_ADMIN_GROUP_CHAT_ID") &&
+                  envSet("TELEGRAM_CHANNEL_CHAT_ID")
+                    ? "Bot, admin group, and channel configured"
+                    : "Needs bot token, admin group chat ID, and channel chat ID",
+              },
+              {
+                name: "Paystack",
+                configured: Boolean(paystackKey),
+                detail: paystackKey.startsWith("sk_live_")
+                  ? "Live key configured"
+                  : paystackKey.startsWith("sk_test_")
+                    ? "Test key configured"
+                    : "Missing PAYSTACK_SECRET_KEY or PAYSTACK_SECRET_KEY_TEST",
+              },
+              {
+                name: "Firebase Web Push",
+                configured: firebasePublicConfigured,
+                detail: firebasePublicConfigured
+                  ? "Browser push public config present"
+                  : "Needs Firebase public web config and VAPID key",
+              },
             ],
           });
         }
         if (query.get("news") === "1") {
-          const { data, error } = await supabaseAdmin.from("market_news").select("*").order("scheduled_for", { ascending: true, nullsFirst: false }).order("created_at", { ascending: false }).limit(200);
+          const { data, error } = await supabaseAdmin
+            .from("market_news")
+            .select("*")
+            .order("scheduled_for", { ascending: true, nullsFirst: false })
+            .order("created_at", { ascending: false })
+            .limit(200);
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ items: data ?? [] });
         }
-        const { data, error } = await supabaseAdmin.from("app_settings").select("*").eq("id", "default").maybeSingle();
+        const { data, error } = await supabaseAdmin
+          .from("app_settings")
+          .select("*")
+          .eq("id", "default")
+          .maybeSingle();
         if (error && isMissingSchema(error)) {
           return Response.json({
             settings: {
@@ -177,9 +308,11 @@ export const Route = createFileRoute("/api/admin-settings")({
         if (params.get("broker-click") === "1") {
           const body = (await request.json().catch(() => null)) as { brokerId?: string } | null;
           if (!body?.brokerId) return new Response("brokerId required", { status: 400 });
-          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
-          await supabaseAdmin.from("broker_events").insert({ broker_id: body.brokerId, event_type: "click" });
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+          const supabaseAdmin = _saRaw as any;
+          await supabaseAdmin
+            .from("broker_events")
+            .insert({ broker_id: body.brokerId, event_type: "click" });
           return Response.json({ ok: true });
         }
         let auth;
@@ -193,18 +326,35 @@ export const Route = createFileRoute("/api/admin-settings")({
           const body = (await request.json().catch(() => null)) as BrokerBody | null;
           const payload = cleanBrokerBody(body ?? {});
           if (payload instanceof Response) return payload;
-          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
-          const { data, error } = await supabaseAdmin.from("recommended_brokers").insert(payload).select("*").single();
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+          const supabaseAdmin = _saRaw as any;
+          const { data, error } = await supabaseAdmin
+            .from("recommended_brokers")
+            .insert(payload)
+            .select("*")
+            .single();
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ broker: data }, { status: 201 });
         }
         if (params.get("news") !== "1") return new Response("Not found", { status: 404 });
         const payload = validNewsBody(await request.json().catch(() => null));
         if (payload instanceof Response) return payload;
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
-        const { data, error } = await supabaseAdmin.from("market_news").insert({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, created_by: auth.userId }).select().single();
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        const supabaseAdmin = _saRaw as any;
+        const { data, error } = await supabaseAdmin
+          .from("market_news")
+          .insert({
+            title: payload.title,
+            summary: payload.summary,
+            kind: payload.kind,
+            impact: payload.impact,
+            scheduled_for: payload.scheduledFor,
+            source_url: payload.sourceUrl,
+            published: payload.published,
+            created_by: auth.userId,
+          })
+          .select()
+          .single();
         if (error) return new Response(error.message, { status: 500 });
         return Response.json({ item: data }, { status: 201 });
       },
@@ -242,9 +392,14 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (!body.id) return new Response("id required", { status: 400 });
           const payload = cleanBrokerBody(body as BrokerBody);
           if (payload instanceof Response) return payload;
-          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
-          const { data, error } = await supabaseAdmin.from("recommended_brokers").update(payload).eq("id", body.id).select("*").single();
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+          const supabaseAdmin = _saRaw as any;
+          const { data, error } = await supabaseAdmin
+            .from("recommended_brokers")
+            .update(payload)
+            .eq("id", body.id)
+            .select("*")
+            .single();
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ broker: data });
         }
@@ -252,42 +407,92 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (!body.id) return new Response("id required", { status: 400 });
           const payload = validNewsBody(body);
           if (payload instanceof Response) return payload;
-          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
-          const { data, error } = await supabaseAdmin.from("market_news").update({ title: payload.title, summary: payload.summary, kind: payload.kind, impact: payload.impact, scheduled_for: payload.scheduledFor, source_url: payload.sourceUrl, published: payload.published, updated_at: new Date().toISOString() }).eq("id", body.id).select().single();
+          const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+          const supabaseAdmin = _saRaw as any;
+          const { data, error } = await supabaseAdmin
+            .from("market_news")
+            .update({
+              title: payload.title,
+              summary: payload.summary,
+              kind: payload.kind,
+              impact: payload.impact,
+              scheduled_for: payload.scheduledFor,
+              source_url: payload.sourceUrl,
+              published: payload.published,
+              updated_at: new Date().toISOString(),
+            })
+            .eq("id", body.id)
+            .select()
+            .single();
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ item: data });
         }
 
-        const update: Record<string, unknown> = { updated_at: new Date().toISOString(), updated_by: auth.userId };
-        if (typeof body.maintenance_mode === "boolean") update.maintenance_mode = body.maintenance_mode;
+        const update: Record<string, unknown> = {
+          updated_at: new Date().toISOString(),
+          updated_by: auth.userId,
+        };
+        if (typeof body.maintenance_mode === "boolean")
+          update.maintenance_mode = body.maintenance_mode;
         if (typeof body.publish_mode === "boolean") update.publish_mode = body.publish_mode;
-        if (["everyone", "paid", "trial", "admins"].includes(String(body.maintenance_access_mode))) update.maintenance_access_mode = body.maintenance_access_mode;
+        if (["everyone", "paid", "trial", "admins"].includes(String(body.maintenance_access_mode)))
+          update.maintenance_access_mode = body.maintenance_access_mode;
         if (typeof body.trial_enabled === "boolean") update.trial_enabled = body.trial_enabled;
-        if (typeof body.trial_days === "number" && body.trial_days > 0 && body.trial_days <= 90) update.trial_days = Math.floor(body.trial_days);
-        if (body.trial_scan_limit_daily === null || (typeof body.trial_scan_limit_daily === "number" && body.trial_scan_limit_daily > 0)) {
+        if (typeof body.trial_days === "number" && body.trial_days > 0 && body.trial_days <= 90)
+          update.trial_days = Math.floor(body.trial_days);
+        if (
+          body.trial_scan_limit_daily === null ||
+          (typeof body.trial_scan_limit_daily === "number" && body.trial_scan_limit_daily > 0)
+        ) {
           update.trial_scan_limit_daily = body.trial_scan_limit_daily;
         }
-        if (body.trial_scan_limit_total === null || (typeof body.trial_scan_limit_total === "number" && body.trial_scan_limit_total > 0)) {
+        if (
+          body.trial_scan_limit_total === null ||
+          (typeof body.trial_scan_limit_total === "number" && body.trial_scan_limit_total > 0)
+        ) {
           update.trial_scan_limit_total = body.trial_scan_limit_total;
         }
-        if (body.trial_picture_limit_daily === null || (typeof body.trial_picture_limit_daily === "number" && body.trial_picture_limit_daily > 0)) {
+        if (
+          body.trial_picture_limit_daily === null ||
+          (typeof body.trial_picture_limit_daily === "number" && body.trial_picture_limit_daily > 0)
+        ) {
           update.trial_picture_limit_daily = body.trial_picture_limit_daily;
         }
 
-        for (const key of ["reentry_access_trial", "reentry_access_pro", "reentry_access_elite", "reentry_access_admin", "mentor_note_access_trial", "mentor_note_access_pro", "mentor_note_access_elite", "mentor_note_access_admin"] as const) {
+        for (const key of [
+          "reentry_access_trial",
+          "reentry_access_pro",
+          "reentry_access_elite",
+          "reentry_access_admin",
+          "mentor_note_access_trial",
+          "mentor_note_access_pro",
+          "mentor_note_access_elite",
+          "mentor_note_access_admin",
+        ] as const) {
           if (typeof body[key] === "boolean") update[key] = body[key];
         }
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
-        const { data, error } = await supabaseAdmin.from("app_settings").update(update).eq("id", "default").select("*").maybeSingle();
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        const supabaseAdmin = _saRaw as any;
+        const { data, error } = await supabaseAdmin
+          .from("app_settings")
+          .update(update)
+          .eq("id", "default")
+          .select("*")
+          .maybeSingle();
         if (error && isMissingSchema(error)) {
-          return new Response("Supabase setup is incomplete: run the app_settings migration before saving trial settings.", { status: 503 });
+          return new Response(
+            "Supabase setup is incomplete: run the app_settings migration before saving trial settings.",
+            { status: 503 },
+          );
         }
         if (error) return new Response(error.message, { status: 500 });
 
         const auditMetadata = { ...update } as unknown as Json;
-        await supabaseAdmin.from("user_activity").insert({ actor_user_id: auth.userId, action: "update_trial_settings", metadata: auditMetadata });
+        await supabaseAdmin.from("user_activity").insert({
+          actor_user_id: auth.userId,
+          action: "update_trial_settings",
+          metadata: auditMetadata,
+        });
 
         return Response.json({ settings: data });
       },
@@ -300,10 +505,10 @@ export const Route = createFileRoute("/api/admin-settings")({
           return e instanceof Response ? e : new Response("err", { status: 500 });
         }
         const params = new URL(request.url).searchParams;
-        const { id } = await request.json().catch(() => ({})) as { id?: string };
+        const { id } = (await request.json().catch(() => ({}))) as { id?: string };
         if (!id) return new Response("id required", { status: 400 });
-        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server"); // eslint-disable-line @typescript-eslint/no-explicit-any
-  const supabaseAdmin = _saRaw as any;
+        const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
+        const supabaseAdmin = _saRaw as any;
         if (params.get("brokers-admin") === "1") {
           const { error } = await supabaseAdmin.from("recommended_brokers").delete().eq("id", id);
           if (error) return new Response(error.message, { status: 500 });

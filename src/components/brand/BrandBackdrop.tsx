@@ -11,7 +11,9 @@ export function BrandBackdrop({ intensity = 1 }: { intensity?: number }) {
       {/* soft orange lighting */}
       <div
         className="absolute -top-32 left-1/2 h-[420px] w-[820px] -translate-x-1/2 rounded-[50%] blur-[130px]"
-        style={{ background: `color-mix(in oklab, var(--primary) ${16 * intensity}%, transparent)` }}
+        style={{
+          background: `color-mix(in oklab, var(--primary) ${16 * intensity}%, transparent)`,
+        }}
       />
       <div
         className="absolute bottom-[-10rem] right-[-6rem] h-[360px] w-[520px] rounded-[50%] blur-[140px]"
@@ -47,8 +49,14 @@ export function BrandLoader({ label = "Loading" }: { label?: string }) {
   return (
     <div className="flex min-h-[50vh] flex-col items-center justify-center gap-5">
       <div className="relative grid h-24 w-24 place-items-center">
-        <span className="absolute inset-0 rounded-full border border-primary/40" style={{ animation: "ex-pulse-ring 1.8s ease-out infinite" }} />
-        <span className="absolute inset-0 rounded-full border border-primary/25" style={{ animation: "ex-pulse-ring 1.8s ease-out 0.6s infinite" }} />
+        <span
+          className="absolute inset-0 rounded-full border border-primary/40"
+          style={{ animation: "ex-pulse-ring 1.8s ease-out infinite" }}
+        />
+        <span
+          className="absolute inset-0 rounded-full border border-primary/25"
+          style={{ animation: "ex-pulse-ring 1.8s ease-out 0.6s infinite" }}
+        />
         <span className="absolute inset-2 rounded-full border-2 border-primary/25 border-t-primary spin-slow" />
         <motion.img
           src="/eazyxpro-icon.png"
@@ -58,7 +66,9 @@ export function BrandLoader({ label = "Loading" }: { label?: string }) {
           transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}
         />
       </div>
-      <div className="text-[11px] font-semibold uppercase tracking-[0.35em] text-muted-foreground">{label}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-[0.35em] text-muted-foreground">
+        {label}
+      </div>
     </div>
   );
 }

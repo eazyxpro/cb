@@ -39,11 +39,17 @@ export function isFirebasePushConfigured() {
 }
 
 export async function requestFirebasePushToken() {
-  if (!isFirebasePushConfigured()) throw new Error("Browser notifications are not configured for this environment.");
-  if (!("Notification" in window) || !("serviceWorker" in navigator)) throw new Error("This browser does not support notifications.");
-  if (!(await isSupported())) throw new Error("Firebase Messaging is not supported by this browser.");
+  if (!isFirebasePushConfigured())
+    throw new Error("Browser notifications are not configured for this environment.");
+  if (!("Notification" in window) || !("serviceWorker" in navigator))
+    throw new Error("This browser does not support notifications.");
+  if (!(await isSupported()))
+    throw new Error("Firebase Messaging is not supported by this browser.");
 
-  const permission = Notification.permission === "default" ? await Notification.requestPermission() : Notification.permission;
+  const permission =
+    Notification.permission === "default"
+      ? await Notification.requestPermission()
+      : Notification.permission;
   if (permission !== "granted") throw new Error("Notification permission was not granted.");
 
   const registration = await navigator.serviceWorker.register("/firebase-messaging-sw.js");
@@ -52,7 +58,10 @@ export async function requestFirebasePushToken() {
   worker?.postMessage({ type: "rfg-firebase-config", config: firebaseConfig });
 
   const app = getApps().length ? getApp() : initializeApp(firebaseConfig);
-  const token = await getToken(getMessaging(app), { vapidKey, serviceWorkerRegistration: registration });
+  const token = await getToken(getMessaging(app), {
+    vapidKey,
+    serviceWorkerRegistration: registration,
+  });
   if (!token) throw new Error("Firebase did not return a browser notification token.");
   return token;
 }

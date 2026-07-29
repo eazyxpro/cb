@@ -39,11 +39,17 @@ interface LogRow {
   purpose: string | null;
 }
 
-export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<Record<string, string>> }) {
+export function AiManagementPanel({
+  authHeaders,
+}: {
+  authHeaders: () => Promise<Record<string, string>>;
+}) {
   const [config, setConfig] = useState<AiConfigView | null>(null);
   const [catalog, setCatalog] = useState<CatalogEntry[]>([]);
   const [logs, setLogs] = useState<LogRow[]>([]);
-  const [drafts, setDrafts] = useState<Record<string, { apiKey: string; model: string; baseURL: string }>>({});
+  const [drafts, setDrafts] = useState<
+    Record<string, { apiKey: string; model: string; baseURL: string }>
+  >({});
   const [status, setStatus] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
@@ -65,7 +71,11 @@ export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<
     setBusy(key);
     try {
       const headers = { "content-type": "application/json", ...(await authHeaders()) };
-      const res = await fetch("/api/ai-providers", { method: "POST", headers, body: JSON.stringify(body) });
+      const res = await fetch("/api/ai-providers", {
+        method: "POST",
+        headers,
+        body: JSON.stringify(body),
+      });
       const data = await res.json().catch(() => ({}));
       if (data.config) setConfig(data.config);
       return data;
@@ -76,33 +86,67 @@ export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<
   };
 
   const draftFor = (id: string, provider?: ProviderState, entry?: CatalogEntry) =>
-    drafts[id] ?? { apiKey: "", model: provider?.model || entry?.defaultModel || "", baseURL: provider?.baseURL || "" };
+    drafts[id] ?? {
+      apiKey: "",
+      model: provider?.model || entry?.defaultModel || "",
+      baseURL: provider?.baseURL || "",
+    };
 
-  const setDraft = (id: string, patch: Partial<{ apiKey: string; model: string; baseURL: string }>) =>
-    setDrafts((prev) => ({ ...prev, [id]: { ...draftFor(id, config?.providers[id], catalog.find((c) => c.id === id)), ...patch } }));
+  const setDraft = (
+    id: string,
+    patch: Partial<{ apiKey: string; model: string; baseURL: string }>,
+  ) =>
+    setDrafts((prev) => ({
+      ...prev,
+      [id]: {
+        ...draftFor(
+          id,
+          config?.providers[id],
+          catalog.find((c) => c.id === id),
+        ),
+        ...patch,
+      },
+    }));
 
-  if (!config) return <div className="glass rounded-2xl p-6 text-sm text-muted-foreground">Loading AI management…</div>;
+  if (!config)
+    return (
+      <div className="glass rounded-2xl p-6 text-sm text-muted-foreground">
+        Loading AI management…
+      </div>
+    );
 
-  const options = [{ id: "", label: "— none —" }, ...catalog.map((c) => ({ id: c.id, label: c.label }))];
+  const options = [
+    { id: "", label: "— none —" },
+    ...catalog.map((c) => ({ id: c.id, label: c.label })),
+  ];
 
   return (
     <div className="space-y-6">
-      <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-2xl p-5">
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass rounded-2xl p-5"
+      >
         <h3 className="font-display text-lg font-black">AI routing</h3>
         <p className="mt-1 text-xs text-muted-foreground">
-          The scanner calls one function. This decides which provider answers, and who takes over when a provider fails.
+          The scanner calls one function. This decides which provider answers, and who takes over
+          when a provider fails.
         </p>
         <div className="mt-4 grid gap-3 sm:grid-cols-4">
           {(["primary", "fallback", "emergency"] as const).map((slot) => (
             <label key={slot} className="block text-xs">
-              <span className="font-semibold capitalize text-muted-foreground">{slot} provider</span>
+              <span className="font-semibold capitalize text-muted-foreground">
+                {slot} provider
+              </span>
               <select
                 value={(config[slot] as string) ?? ""}
                 onChange={(e) => setConfig({ ...config, [slot]: e.target.value })}
                 className="mt-1 w-full rounded-md border bg-background px-2 py-2 text-sm"
               >
                 {options.map((o) => (
-                  <option key={o.id} value={o.id}>{o.label}</option>
+                  <option key={o.id} value={o.id}>
+                    {o.label}
+                  </option>
                 ))}
               </select>
             </label>
@@ -144,13 +188,19 @@ export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<
                 <div>
                   <div className="font-semibold">{entry.label}</div>
                   <div className="text-[11px] text-muted-foreground">
-                    {provider?.hasKey ? "Key stored" : "No key stored — env var fallback may still apply"}
+                    {provider?.hasKey
+                      ? "Key stored"
+                      : "No key stored — env var fallback may still apply"}
                   </div>
                 </div>
                 <button
-                  onClick={() => post({ action: "toggle-provider", provider: entry.id }, `t-${entry.id}`)}
+                  onClick={() =>
+                    post({ action: "toggle-provider", provider: entry.id }, `t-${entry.id}`)
+                  }
                   className={`rounded-full px-3 py-1 text-[11px] font-semibold transition ${
-                    provider?.enabled ? "bg-primary/20 text-primary" : "border text-muted-foreground"
+                    provider?.enabled
+                      ? "bg-primary/20 text-primary"
+                      : "border text-muted-foreground"
                   }`}
                 >
                   {provider?.enabled ? "Enabled" : "Disabled"}
@@ -183,7 +233,9 @@ export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<
 
               <div className="mt-3 flex flex-wrap items-center gap-2">
                 <button
-                  onClick={() => post({ action: "save-provider", provider: entry.id, ...draft }, `s-${entry.id}`)}
+                  onClick={() =>
+                    post({ action: "save-provider", provider: entry.id, ...draft }, `s-${entry.id}`)
+                  }
                   disabled={busy === `s-${entry.id}`}
                   className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground disabled:opacity-50"
                 >
@@ -191,10 +243,15 @@ export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<
                 </button>
                 <button
                   onClick={async () => {
-                    const data = await post({ action: "test", provider: entry.id, ...draft }, `x-${entry.id}`);
+                    const data = await post(
+                      { action: "test", provider: entry.id, ...draft },
+                      `x-${entry.id}`,
+                    );
                     setStatus((prev) => ({
                       ...prev,
-                      [entry.id]: data?.ok ? `OK · ${data.model} · ${data.ms}ms` : `Failed · ${data?.error ?? "unknown"}`,
+                      [entry.id]: data?.ok
+                        ? `OK · ${data.model} · ${data.ms}ms`
+                        : `Failed · ${data?.error ?? "unknown"}`,
                     }));
                   }}
                   disabled={busy === `x-${entry.id}`}
@@ -203,17 +260,26 @@ export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<
                   Test
                 </button>
                 <button
-                  onClick={() => post({ action: "remove-key", provider: entry.id }, `r-${entry.id}`)}
+                  onClick={() =>
+                    post({ action: "remove-key", provider: entry.id }, `r-${entry.id}`)
+                  }
                   className="rounded-md border border-destructive/40 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10"
                 >
                   Remove key
                 </button>
-                <a href={entry.docs} target="_blank" rel="noreferrer" className="text-[11px] text-muted-foreground underline">
+                <a
+                  href={entry.docs}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="text-[11px] text-muted-foreground underline"
+                >
                   Get key
                 </a>
               </div>
               {status[entry.id] && (
-                <p className={`mt-2 text-[11px] ${status[entry.id].startsWith("OK") ? "text-bull" : "text-destructive"}`}>
+                <p
+                  className={`mt-2 text-[11px] ${status[entry.id].startsWith("OK") ? "text-bull" : "text-destructive"}`}
+                >
                   {status[entry.id]}
                 </p>
               )}
@@ -228,8 +294,14 @@ export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<
           <table className="w-full min-w-[720px] text-left text-xs">
             <thead className="text-muted-foreground">
               <tr>
-                <th className="py-2">Time</th><th>Purpose</th><th>Provider</th><th>Model</th>
-                <th>Tokens</th><th>ms</th><th>Cost</th><th>Result</th>
+                <th className="py-2">Time</th>
+                <th>Purpose</th>
+                <th>Provider</th>
+                <th>Model</th>
+                <th>Tokens</th>
+                <th>ms</th>
+                <th>Cost</th>
+                <th>Result</th>
               </tr>
             </thead>
             <tbody>
@@ -248,7 +320,11 @@ export function AiManagementPanel({ authHeaders }: { authHeaders: () => Promise<
                 </tr>
               ))}
               {!logs.length && (
-                <tr><td colSpan={8} className="py-4 text-muted-foreground">No AI requests logged yet.</td></tr>
+                <tr>
+                  <td colSpan={8} className="py-4 text-muted-foreground">
+                    No AI requests logged yet.
+                  </td>
+                </tr>
               )}
             </tbody>
           </table>

@@ -10,18 +10,37 @@ function PrivacyPage() {
   return (
     <LegalLayout title="Privacy Policy" updated="19 July 2026">
       <p>
-        This Privacy Policy explains what information EazyXPro ("we," "us") collects,
-        why, and how it's handled. By using the Service you agree to this Policy.
+        This Privacy Policy explains what information EazyXPro ("we," "us") collects, why, and how
+        it's handled. By using the Service you agree to this Policy.
       </p>
 
       <h2>1. Information We Collect</h2>
       <ul>
-        <li><strong>Account information:</strong> email address, and if you sign in with Google, your name and profile photo as provided by Google.</li>
-        <li><strong>Chart images you upload:</strong> processed to generate your AI analysis. Analysis results and image data are stored in your scan history under your account.</li>
-        <li><strong>Usage data:</strong> scan counts, timestamps, and plan/subscription status, used to enforce trial and plan limits and to operate the Service.</li>
-        <li><strong>Device signals:</strong> a browser-generated device fingerprint and IP address, used only to detect free-trial abuse (e.g. one person creating many accounts). This is never used to identify you personally beyond that purpose.</li>
-        <li><strong>Payment information:</strong> processed directly by Paystack. We store the payment status, amount, and a transaction reference — never your card details.</li>
-        <li><strong>Testimonials you submit:</strong> your display name (optional), comment, and any screenshots you choose to attach.</li>
+        <li>
+          <strong>Account information:</strong> email address, and if you sign in with Google, your
+          name and profile photo as provided by Google.
+        </li>
+        <li>
+          <strong>Chart images you upload:</strong> processed to generate your AI analysis. Analysis
+          results and image data are stored in your scan history under your account.
+        </li>
+        <li>
+          <strong>Usage data:</strong> scan counts, timestamps, and plan/subscription status, used
+          to enforce trial and plan limits and to operate the Service.
+        </li>
+        <li>
+          <strong>Device signals:</strong> a browser-generated device fingerprint and IP address,
+          used only to detect free-trial abuse (e.g. one person creating many accounts). This is
+          never used to identify you personally beyond that purpose.
+        </li>
+        <li>
+          <strong>Payment information:</strong> processed directly by Paystack. We store the payment
+          status, amount, and a transaction reference — never your card details.
+        </li>
+        <li>
+          <strong>Testimonials you submit:</strong> your display name (optional), comment, and any
+          screenshots you choose to attach.
+        </li>
       </ul>
 
       <h2>2. How We Use Information</h2>
@@ -30,19 +49,34 @@ function PrivacyPage() {
         <li>To enforce free-trial and subscription plan limits.</li>
         <li>To detect and reduce free-trial abuse.</li>
         <li>To process payments and manage your subscription.</li>
-        <li>To send you Service-related notifications via Telegram, if you've opted into that channel.</li>
+        <li>
+          To send you Service-related notifications via email or optional notification channels when
+          you opt in.
+        </li>
         <li>To improve the Service and investigate misuse or security issues.</li>
       </ul>
 
       <h2>3. Third-Party Services</h2>
       <p>We rely on the following processors to operate the Service:</p>
       <ul>
-        <li><strong>Supabase</strong> — database, authentication, and storage.</li>
-        <li><strong>Google</strong> — AI chart analysis (Gemini) and, if you choose, Google Sign-In.</li>
-        <li><strong>Paystack</strong> — payment processing.</li>
-        <li><strong>Telegram</strong> — optional notifications and public testimonial/signal posts you or an admin choose to publish.</li>
+        <li>
+          <strong>Supabase</strong> — database, authentication, and storage.
+        </li>
+        <li>
+          <strong>Google</strong> — AI chart analysis (Gemini) and, if you choose, Google Sign-In.
+        </li>
+        <li>
+          <strong>Paystack</strong> — payment processing.
+        </li>
+        <li>
+          <strong>Notification providers</strong> — optional notifications and public
+          testimonial/signal posts you or an admin choose to publish.
+        </li>
       </ul>
-      <p>Each of these processors has its own privacy practices governing data they process on our behalf.</p>
+      <p>
+        Each of these processors has its own privacy practices governing data they process on our
+        behalf.
+      </p>
 
       <h2>4. Data Retention</h2>
       <p>
@@ -55,7 +89,7 @@ function PrivacyPage() {
       <h2>5. Your Choices</h2>
       <p>
         You can request deletion of your account and associated data at any time. Contact us through
-        the address on our Telegram channel to make this request.
+        eazyxpro@support.com to make this request.
       </p>
 
       <h2>6. Security</h2>
@@ -66,10 +100,16 @@ function PrivacyPage() {
       </p>
 
       <h2>7. Children</h2>
-      <p>The Service is not directed at anyone under 18. We do not knowingly collect data from minors.</p>
+      <p>
+        The Service is not directed at anyone under 18. We do not knowingly collect data from
+        minors.
+      </p>
 
       <h2>8. Changes to This Policy</h2>
-      <p>We may update this Policy from time to time. Material changes will be reflected by updating the date above.</p>
+      <p>
+        We may update this Policy from time to time. Material changes will be reflected by updating
+        the date above.
+      </p>
     </LegalLayout>
   );
 }

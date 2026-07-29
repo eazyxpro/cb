@@ -10,7 +10,9 @@ export const Route = createFileRoute("/api/cancel-subscription")({
           const auth = await authenticate(request);
           userId = auth.userId;
         } catch (error) {
-          return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
+          return error instanceof Response
+            ? error
+            : new Response("Unable to authenticate request", { status: 500 });
         }
 
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
@@ -23,8 +25,14 @@ export const Route = createFileRoute("/api/cancel-subscription")({
           .maybeSingle();
 
         if (profileError) return new Response(profileError.message, { status: 500 });
-        const expiresAt = profile?.subscription_expires_at ? new Date(profile.subscription_expires_at) : null;
-        if (profile?.subscription_status !== "active" || !expiresAt || expiresAt.getTime() <= Date.now()) {
+        const expiresAt = profile?.subscription_expires_at
+          ? new Date(profile.subscription_expires_at)
+          : null;
+        if (
+          profile?.subscription_status !== "active" ||
+          !expiresAt ||
+          expiresAt.getTime() <= Date.now()
+        ) {
           return new Response("There is no active subscription to cancel", { status: 409 });
         }
 

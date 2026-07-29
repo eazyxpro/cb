@@ -1,11 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate } from "@/lib/server-auth.server";
 
-
 function isMissingSchema(error: unknown) {
   const value = error as { code?: string; message?: string } | null;
   const message = value?.message ?? "";
-  return value?.code === "42703" || value?.code === "42P01" || value?.code === "PGRST205" || message.includes("schema cache") || message.includes("does not exist");
+  return (
+    value?.code === "42703" ||
+    value?.code === "42P01" ||
+    value?.code === "PGRST205" ||
+    message.includes("schema cache") ||
+    message.includes("does not exist")
+  );
 }
 
 type BillingProfile = {
@@ -37,7 +42,9 @@ export const Route = createFileRoute("/api/billing-summary")({
           const auth = await authenticate(request);
           userId = auth.userId;
         } catch (error) {
-          return error instanceof Response ? error : new Response("Unable to authenticate request", { status: 500 });
+          return error instanceof Response
+            ? error
+            : new Response("Unable to authenticate request", { status: 500 });
         }
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -45,17 +52,27 @@ export const Route = createFileRoute("/api/billing-summary")({
         const [profileResult, paymentsResult] = await Promise.all([
           db
             .from("profiles")
-            .select("email, plan_code, subscription_status, subscription_expires_at, trial_started_at, trial_ends_at")
+            .select(
+              "email, plan_code, subscription_status, subscription_expires_at, trial_started_at, trial_ends_at",
+            )
             .eq("id", userId)
             .maybeSingle(),
           db
             .from("payments")
-            .select("id, provider_reference, product_code, amount_usd, amount_zar, status, verified_at, created_at")
+            .select(
+              "id, provider_reference, product_code, amount_usd, amount_zar, status, verified_at, created_at",
+            )
             .eq("user_id", userId)
             .order("created_at", { ascending: false }),
         ] as const);
-        const { data: profile, error: profileError } = profileResult as { data: BillingProfile | null; error: Error | null };
-        const { data: payments, error: paymentsError } = paymentsResult as { data: BillingPayment[] | null; error: Error | null };
+        const { data: profile, error: profileError } = profileResult as {
+          data: BillingProfile | null;
+          error: Error | null;
+        };
+        const { data: payments, error: paymentsError } = paymentsResult as {
+          data: BillingPayment[] | null;
+          error: Error | null;
+        };
 
         if (profileError && !isMissingSchema(profileError)) {
           console.error("[billing-summary] Failed to load profile billing data", profileError);
@@ -68,7 +85,11 @@ export const Route = createFileRoute("/api/billing-summary")({
 
         let safeProfile = profile;
         if (!safeProfile && isMissingSchema(profileError)) {
-          const { data: basicProfile } = await db.from("profiles").select("email").eq("id", userId).maybeSingle();
+          const { data: basicProfile } = await db
+            .from("profiles")
+            .select("email")
+            .eq("id", userId)
+            .maybeSingle();
           safeProfile = {
             email: basicProfile?.email ?? null,
             plan_code: "free_trial",
@@ -80,14 +101,18 @@ export const Route = createFileRoute("/api/billing-summary")({
         }
         if (!safeProfile) return new Response("Account profile not found", { status: 404 });
 
-        const expiresAt = safeProfile.subscription_expires_at ? new Date(safeProfile.subscription_expires_at) : null;
+        const expiresAt = safeProfile.subscription_expires_at
+          ? new Date(safeProfile.subscription_expires_at)
+          : null;
         const trialEndsAt = safeProfile.trial_ends_at ? new Date(safeProfile.trial_ends_at) : null;
         const now = Date.now();
         const subscriptionActive =
-          (safeProfile.subscription_status === "active" || safeProfile.subscription_status === "cancel_at_period_end") &&
+          (safeProfile.subscription_status === "active" ||
+            safeProfile.subscription_status === "cancel_at_period_end") &&
           !!expiresAt &&
           expiresAt.getTime() > now;
-        const trialActive = safeProfile.plan_code === "free_trial" && !!trialEndsAt && trialEndsAt.getTime() > now;
+        const trialActive =
+          safeProfile.plan_code === "free_trial" && !!trialEndsAt && trialEndsAt.getTime() > now;
 
         return Response.json({
           email: safeProfile.email,
@@ -99,7 +124,7 @@ export const Route = createFileRoute("/api/billing-summary")({
           trialStartedAt: safeProfile.trial_started_at,
           trialEndsAt: safeProfile.trial_ends_at,
           trialActive,
-          payments: isMissingSchema(paymentsError) ? [] : payments ?? [],
+          payments: isMissingSchema(paymentsError) ? [] : (payments ?? []),
         });
       },
     },

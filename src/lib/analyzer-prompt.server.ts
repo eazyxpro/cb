@@ -176,7 +176,9 @@ export function buildStrategyCorpus(
     `TOTAL STRATEGIES AVAILABLE: ${strategies.length}. You MUST evaluate every single one of them below before deciding.`,
   ];
   for (const s of strategies) {
-    parts.push(`\n===== STRATEGY: ${s.name} (id: ${s.id})${s.category ? ` [${s.category}]` : ""} =====`);
+    parts.push(
+      `\n===== STRATEGY: ${s.name} (id: ${s.id})${s.category ? ` [${s.category}]` : ""} =====`,
+    );
     if (s.description) parts.push(`Description: ${s.description}`);
     for (const d of s.docs) {
       const text = (d.extracted_text ?? "").trim();

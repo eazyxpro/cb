@@ -15,15 +15,7 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText, type ModelMessage } from "ai";
 
 export type ProviderId =
-  | "gemini"
-  | "vertex"
-  | "openai"
-  | "claude"
-  | "grok"
-  | "deepseek"
-  | "qwen"
-  | "llama"
-  | "openrouter";
+  "gemini" | "vertex" | "openai" | "claude" | "grok" | "deepseek" | "qwen" | "llama" | "openrouter";
 
 export interface ProviderDefinition {
   id: ProviderId;
@@ -220,13 +212,20 @@ export async function saveAiConfig(config: AiConfig): Promise<void> {
   const supabaseAdmin = raw as any;
   const { error } = await supabaseAdmin
     .from("app_settings")
-    .upsert({ id: "default", ai_providers: config, updated_at: new Date().toISOString() }, { onConflict: "id" });
+    .upsert(
+      { id: "default", ai_providers: config, updated_at: new Date().toISOString() },
+      { onConflict: "id" },
+    );
   if (error) throw new Error(error.message);
 }
 
 /** The ordered failover chain: primary -> fallback -> emergency -> any other enabled provider. */
 export function buildChain(config: AiConfig): ResolvedProvider[] {
-  const order: Array<ProviderId | "" | undefined> = [config.primary, config.fallback, config.emergency];
+  const order: Array<ProviderId | "" | undefined> = [
+    config.primary,
+    config.fallback,
+    config.emergency,
+  ];
   const seen = new Set<string>();
   const chain: ResolvedProvider[] = [];
   for (const id of order) {
@@ -283,7 +282,11 @@ export class AiUnavailableError extends Error {
 }
 
 function statusOf(error: unknown): number | undefined {
-  const err = error as { statusCode?: number; status?: number; lastError?: { statusCode?: number } };
+  const err = error as {
+    statusCode?: number;
+    status?: number;
+    lastError?: { statusCode?: number };
+  };
   return err?.statusCode ?? err?.status ?? err?.lastError?.statusCode;
 }
 
@@ -343,7 +346,10 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
         return { text: result.text, provider: provider.id, model: provider.model };
       } catch (error) {
         const status = statusOf(error);
-        const reason = `${status ?? "ERR"}: ${(error as Error)?.message ?? "unknown error"}`.slice(0, 500);
+        const reason = `${status ?? "ERR"}: ${(error as Error)?.message ?? "unknown error"}`.slice(
+          0,
+          500,
+        );
         lastStatus = status ?? lastStatus;
         attempts.push({ provider: provider.id, reason });
         void logAttempt({
@@ -399,7 +405,12 @@ export async function testProvider(id: ProviderId, override?: ProviderSettings) 
       maxOutputTokens: 16,
       maxRetries: 0,
     });
-    return { ok: true, model: resolved.model, ms: Date.now() - started, reply: text.trim().slice(0, 60) };
+    return {
+      ok: true,
+      model: resolved.model,
+      ms: Date.now() - started,
+      reply: text.trim().slice(0, 60),
+    };
   } catch (error) {
     return {
       ok: false,

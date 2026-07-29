@@ -16,4 +16,5 @@ export function createAiGateway() {
 }
 
 const requestedModel = process.env.GEMINI_MODEL || "gemini-2.0-flash";
-export const CHAT_MODEL = requestedModel === "gemini-2.5-flash" ? "gemini-2.0-flash" : requestedModel;
+export const CHAT_MODEL =
+  requestedModel === "gemini-2.5-flash" ? "gemini-2.0-flash" : requestedModel;

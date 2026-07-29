@@ -20,9 +20,7 @@ export const Route = createFileRoute("/api/history")({
           .from("user_roles")
           .select("role")
           .eq("user_id", userId);
-        const isAdmin = (roles ?? []).some(
-          (r) => r.role === "admin" || r.role === "super_admin",
-        );
+        const isAdmin = (roles ?? []).some((r) => r.role === "admin" || r.role === "super_admin");
 
         let q = supabaseAdmin
           .from("analyses")
@@ -80,14 +78,16 @@ export const Route = createFileRoute("/api/history")({
         }
         if ("pnl_currency" in body) {
           if (body.pnl_currency === null || body.pnl_currency === "") update.pnl_currency = null;
-          else if (typeof body.pnl_currency === "string" && ALLOWED_CURRENCIES.has(body.pnl_currency)) {
+          else if (
+            typeof body.pnl_currency === "string" &&
+            ALLOWED_CURRENCIES.has(body.pnl_currency)
+          ) {
             update.pnl_currency = body.pnl_currency;
           } else return new Response("invalid pnl_currency", { status: 400 });
         }
         if ("journal_notes" in body) {
-          update.journal_notes = typeof body.journal_notes === "string"
-            ? body.journal_notes.slice(0, 4000)
-            : null;
+          update.journal_notes =
+            typeof body.journal_notes === "string" ? body.journal_notes.slice(0, 4000) : null;
         }
         if (Object.keys(update).length === 0) return new Response("no fields", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
