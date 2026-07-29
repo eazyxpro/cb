@@ -170,7 +170,7 @@ function LandingPage() {
               <span className="h-2.5 w-2.5 rounded-full bg-destructive/70" />
               <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
               <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
-              <span className="ml-3 text-[11px] text-muted-foreground">rfg-ai · live-scan</span>
+              <span className="ml-3 text-[11px] text-muted-foreground">eazyxpro · live-scan</span>
             </div>
             <pre className="mono overflow-x-auto p-4 text-left text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
 {`# Chart screenshot  →  EazyXPro strategy match
