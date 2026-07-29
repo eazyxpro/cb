@@ -98,6 +98,7 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
       { rel: "stylesheet", href: appCss },
       { rel: "icon", href: "/eazyxpro-icon.png", type: "image/png" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+      { rel: "manifest", href: "/site.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {
@@ -456,7 +457,7 @@ function StatusPage({ title, message }: { title: string; message: string }) {
         <div className="mx-auto mb-4 h-2 w-24 rounded-full bg-primary" />
         <h1 className="text-3xl font-black tracking-tight">{title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{message}</p>
-        <a href="https://t.me/richforeverglobal" target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-md border border-primary/40 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10">Telegram support</a>
+        <a href="https://t.me/eazyxpro" target="_blank" rel="noreferrer" className="mt-6 inline-flex rounded-md border border-primary/40 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10">Telegram support</a>
       </section>
     </main>
   );
