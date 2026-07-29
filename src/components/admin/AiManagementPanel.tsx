@@ -8,6 +8,7 @@ interface CatalogEntry {
   docs: string;
   requiresBaseUrl: boolean;
   baseURL: string;
+  envKeys: string[];
 }
 
 interface ProviderState {
@@ -51,6 +52,7 @@ export function AiManagementPanel({
     Record<string, { apiKey: string; model: string; baseURL: string }>
   >({});
   const [status, setStatus] = useState<Record<string, string>>({});
+  const [models, setModels] = useState<Record<string, string[]>>({});
   const [busy, setBusy] = useState<string | null>(null);
 
   const load = useCallback(async () => {
@@ -119,6 +121,17 @@ export function AiManagementPanel({
     { id: "", label: "— none —" },
     ...catalog.map((c) => ({ id: c.id, label: c.label })),
   ];
+
+  const copyEnvNames = async (entry: CatalogEntry) => {
+    const lines = [
+      ...entry.envKeys.map((key) => `${key}=paste-your-${entry.id}-key-here`),
+      ...(entry.id === "bedrock"
+        ? ["AWS_SECRET_ACCESS_KEY=paste-your-aws-secret-access-key-here", "AWS_REGION=us-east-1"]
+        : []),
+    ];
+    await navigator.clipboard.writeText(lines.join("\n"));
+    setStatus((prev) => ({ ...prev, [entry.id]: "Copied Render ENV names" }));
+  };
 
   return (
     <div className="space-y-6">
@@ -215,12 +228,26 @@ export function AiManagementPanel({
                   onChange={(e) => setDraft(entry.id, { apiKey: e.target.value })}
                   className="w-full rounded-md border bg-background px-3 py-2 text-sm"
                 />
-                <input
-                  placeholder={entry.defaultModel}
-                  value={draft.model}
-                  onChange={(e) => setDraft(entry.id, { model: e.target.value })}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                />
+                {models[entry.id]?.length ? (
+                  <select
+                    value={draft.model || models[entry.id][0] || entry.defaultModel}
+                    onChange={(e) => setDraft(entry.id, { model: e.target.value })}
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  >
+                    {models[entry.id].map((model) => (
+                      <option key={model} value={model}>
+                        {model}
+                      </option>
+                    ))}
+                  </select>
+                ) : (
+                  <input
+                    placeholder={`${entry.defaultModel} (auto-filled after Test/Discover)`}
+                    value={draft.model}
+                    onChange={(e) => setDraft(entry.id, { model: e.target.value })}
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  />
+                )}
                 {entry.requiresBaseUrl && (
                   <input
                     placeholder="Base URL (e.g. https://LOCATION-aiplatform.googleapis.com/v1/projects/ID/locations/LOCATION/endpoints/openapi)"
@@ -244,20 +271,42 @@ export function AiManagementPanel({
                 <button
                   onClick={async () => {
                     const data = await post(
+                      { action: "discover", provider: entry.id, ...draft },
+                      `d-${entry.id}`,
+                    );
+                    if (data?.models?.length) {
+                      setModels((prev) => ({ ...prev, [entry.id]: data.models }));
+                      setDraft(entry.id, { model: draft.model || data.models[0] });
+                    }
+                    setStatus((prev) => ({
+                      ...prev,
+                      [entry.id]: data?.ok
+                        ? `Discovered ${data.models?.length ?? 0} models · ${data.ms}ms`
+                        : `Discover failed · ${data?.error ?? "key needed later"}`,
+                    }));
+                  }}
+                  disabled={busy === `d-${entry.id}`}
+                  className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-accent disabled:opacity-50"
+                >
+                  Test / discover
+                </button>
+                <button
+                  onClick={async () => {
+                    const data = await post(
                       { action: "test", provider: entry.id, ...draft },
                       `x-${entry.id}`,
                     );
                     setStatus((prev) => ({
                       ...prev,
                       [entry.id]: data?.ok
-                        ? `OK · ${data.model} · ${data.ms}ms`
-                        : `Failed · ${data?.error ?? "unknown"}`,
+                        ? `Connected · ${data.model} · ${data.ms}ms`
+                        : `Not connected yet · ${data?.error ?? "add the key when you have it"}`,
                     }));
                   }}
                   disabled={busy === `x-${entry.id}`}
                   className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-accent disabled:opacity-50"
                 >
-                  Test
+                  Check connection
                 </button>
                 <button
                   onClick={() =>
@@ -267,13 +316,19 @@ export function AiManagementPanel({
                 >
                   Remove key
                 </button>
+                <button
+                  onClick={() => void copyEnvNames(entry)}
+                  className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-accent"
+                >
+                  Copy Render ENV names
+                </button>
                 <a
                   href={entry.docs}
                   target="_blank"
                   rel="noreferrer"
                   className="text-[11px] text-muted-foreground underline"
                 >
-                  Get key
+                  Get key later
                 </a>
               </div>
               {status[entry.id] && (

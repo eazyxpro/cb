@@ -3,6 +3,7 @@ import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 import {
   DEFAULT_AI_CONFIG,
   PROVIDER_CATALOG,
+  discoverProviderModels,
   loadAiConfig,
   saveAiConfig,
   testProvider,
@@ -58,6 +59,7 @@ export const Route = createFileRoute("/api/ai-providers")({
               label,
               defaultModel,
               docs,
+              envKeys: PROVIDER_CATALOG.find((p) => p.id === id)?.envKeys ?? [],
               requiresBaseUrl: Boolean(requiresBaseUrl),
               baseURL,
             }),
@@ -80,6 +82,15 @@ export const Route = createFileRoute("/api/ai-providers")({
           config?: AiConfig;
         } | null;
         if (!body?.action) return new Response("action required", { status: 400 });
+
+        if (body.action === "discover" && body.provider) {
+          const result = await discoverProviderModels(body.provider, {
+            apiKey: body.apiKey || undefined,
+            model: body.model || undefined,
+            baseURL: body.baseURL || undefined,
+          });
+          return Response.json(result);
+        }
 
         if (body.action === "test" && body.provider) {
           const result = await testProvider(body.provider, {

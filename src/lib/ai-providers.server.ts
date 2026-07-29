@@ -15,7 +15,20 @@ import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText, type ModelMessage } from "ai";
 
 export type ProviderId =
-  "gemini" | "vertex" | "openai" | "claude" | "grok" | "deepseek" | "qwen" | "llama" | "openrouter";
+  | "gemini"
+  | "vertex"
+  | "openai"
+  | "claude"
+  | "grok"
+  | "deepseek"
+  | "qwen"
+  | "llama"
+  | "openrouter"
+  | "bedrock"
+  | "together"
+  | "edenai"
+  | "replicate"
+  | "groq";
 
 export interface ProviderDefinition {
   id: ProviderId;
@@ -27,7 +40,81 @@ export interface ProviderDefinition {
   costPerMillion: { input: number; output: number };
   /** Some providers (Vertex) require the admin to supply their own base URL. */
   requiresBaseUrl?: boolean;
+  apiStyle?: "openai" | "bedrock" | "replicate" | "edenai";
   docs: string;
+}
+
+const SEALED_PREFIX = "sealed:v1:";
+
+async function deriveSecretKey() {
+  const secret =
+    process.env.AI_KEYS_ENCRYPTION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  if (!secret) return null;
+  const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
+  return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+
+function toBase64(bytes: Uint8Array) {
+  return Buffer.from(bytes).toString("base64url");
+}
+
+function fromBase64(value: string) {
+  return new Uint8Array(Buffer.from(value, "base64url"));
+}
+
+async function encryptSecret(value?: string) {
+  if (!value || value.startsWith(SEALED_PREFIX)) return value || "";
+  const key = await deriveSecretKey();
+  if (!key) return value;
+  const iv = crypto.getRandomValues(new Uint8Array(12));
+  const cipher = await crypto.subtle.encrypt(
+    { name: "AES-GCM", iv },
+    key,
+    new TextEncoder().encode(value),
+  );
+  return `${SEALED_PREFIX}${toBase64(iv)}.${toBase64(new Uint8Array(cipher))}`;
+}
+
+async function decryptSecret(value?: string) {
+  if (!value) return "";
+  if (!value.startsWith(SEALED_PREFIX)) return value;
+  const key = await deriveSecretKey();
+  if (!key) return "";
+  const [ivRaw, cipherRaw] = value.slice(SEALED_PREFIX.length).split(".");
+  if (!ivRaw || !cipherRaw) return "";
+  try {
+    const plain = await crypto.subtle.decrypt(
+      { name: "AES-GCM", iv: fromBase64(ivRaw) },
+      key,
+      fromBase64(cipherRaw),
+    );
+    return new TextDecoder().decode(plain);
+  } catch {
+    return "";
+  }
+}
+
+async function decryptConfigSecrets(config: AiConfig) {
+  await Promise.all(
+    Object.values(config.providers ?? {}).map(async (settings) => {
+      if (settings?.apiKey) settings.apiKey = await decryptSecret(settings.apiKey);
+    }),
+  );
+  return config;
+}
+
+async function encryptConfigSecrets(config: AiConfig) {
+  const copy: AiConfig = { ...config, providers: { ...(config.providers ?? {}) } };
+  await Promise.all(
+    Object.entries(copy.providers).map(async ([id, settings]) => {
+      if (!settings) return;
+      copy.providers[id as ProviderId] = {
+        ...settings,
+        apiKey: await encryptSecret(settings.apiKey),
+      };
+    }),
+  );
+  return copy;
 }
 
 export const PROVIDER_CATALOG: ProviderDefinition[] = [
@@ -113,6 +200,54 @@ export const PROVIDER_CATALOG: ProviderDefinition[] = [
     costPerMillion: { input: 0.3, output: 0.9 },
     docs: "https://openrouter.ai/keys",
   },
+  {
+    id: "bedrock",
+    label: "AWS Bedrock",
+    baseURL: "https://bedrock-runtime.{region}.amazonaws.com",
+    defaultModel: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+    envKeys: ["AWS_ACCESS_KEY_ID"],
+    costPerMillion: { input: 3, output: 15 },
+    apiStyle: "bedrock",
+    docs: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
+  },
+  {
+    id: "together",
+    label: "Together AI",
+    baseURL: "https://api.together.xyz/v1",
+    defaultModel: "meta-llama/Llama-3.2-90B-Vision-Instruct-Turbo",
+    envKeys: ["TOGETHER_API_KEY"],
+    costPerMillion: { input: 0.9, output: 0.9 },
+    docs: "https://api.together.xyz/settings/api-keys",
+  },
+  {
+    id: "edenai",
+    label: "Eden AI",
+    baseURL: "https://api.edenai.run/v2",
+    defaultModel: "openai/gpt-4o-mini",
+    envKeys: ["EDENAI_API_KEY", "EDEN_AI_API_KEY"],
+    costPerMillion: { input: 0.3, output: 0.9 },
+    apiStyle: "edenai",
+    docs: "https://app.edenai.run/user/api-settings",
+  },
+  {
+    id: "replicate",
+    label: "Replicate",
+    baseURL: "https://api.replicate.com/v1",
+    defaultModel: "meta/meta-llama-3.2-90b-vision-instruct",
+    envKeys: ["REPLICATE_API_TOKEN", "REPLICATE_API_KEY"],
+    costPerMillion: { input: 0.5, output: 0.5 },
+    apiStyle: "replicate",
+    docs: "https://replicate.com/account/api-tokens",
+  },
+  {
+    id: "groq",
+    label: "Groq",
+    baseURL: "https://api.groq.com/openai/v1",
+    defaultModel: "meta-llama/llama-4-scout-17b-16e-instruct",
+    envKeys: ["GROQ_API_KEY"],
+    costPerMillion: { input: 0.11, output: 0.34 },
+    docs: "https://console.groq.com/keys",
+  },
 ];
 
 export function getProviderDefinition(id: string): ProviderDefinition | undefined {
@@ -170,14 +305,21 @@ export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvi
   const model =
     (settings.model && settings.model.trim()) ||
     (id === "gemini" ? process.env.GEMINI_MODEL?.trim() || def.defaultModel : def.defaultModel);
-  return { id, model, apiKey, baseURL, def };
+  const region = process.env.AWS_REGION || settings.baseURL?.trim() || "us-east-1";
+  return {
+    id,
+    model,
+    apiKey,
+    baseURL: id === "bedrock" ? def.baseURL.replace("{region}", region) : baseURL,
+    def,
+  };
 }
 
 /** Reads the admin-managed configuration, merged with sane defaults. */
 export async function loadAiConfig(): Promise<AiConfig> {
   try {
     const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const supabaseAdmin = raw as any;
     const { data } = await supabaseAdmin
       .from("app_settings")
@@ -199,7 +341,7 @@ export async function loadAiConfig(): Promise<AiConfig> {
         model: config.providers.gemini?.model || data.gemini_model || undefined,
       };
     }
-    return config;
+    return decryptConfigSecrets(config);
   } catch (error) {
     console.error("[ai] failed to load provider config", error);
     return { ...DEFAULT_AI_CONFIG, providers: {} };
@@ -208,14 +350,16 @@ export async function loadAiConfig(): Promise<AiConfig> {
 
 export async function saveAiConfig(config: AiConfig): Promise<void> {
   const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
   const supabaseAdmin = raw as any;
-  const { error } = await supabaseAdmin
-    .from("app_settings")
-    .upsert(
-      { id: "default", ai_providers: config, updated_at: new Date().toISOString() },
-      { onConflict: "id" },
-    );
+  const { error } = await supabaseAdmin.from("app_settings").upsert(
+    {
+      id: "default",
+      ai_providers: await encryptConfigSecrets(config),
+      updated_at: new Date().toISOString(),
+    },
+    { onConflict: "id" },
+  );
   if (error) throw new Error(error.message);
 }
 
@@ -246,7 +390,7 @@ export function buildChain(config: AiConfig): ResolvedProvider[] {
 async function logAttempt(entry: Record<string, unknown>) {
   try {
     const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const supabaseAdmin = raw as any;
     await supabaseAdmin.from("ai_logs").insert(entry);
   } catch (error) {
@@ -381,6 +525,77 @@ export async function AnalyzeChart(options: Omit<RunAiOptions, "purpose">): Prom
 }
 
 /** Admin "Test provider" action. */
+
+export async function discoverProviderModels(id: ProviderId, override?: ProviderSettings) {
+  const config = await loadAiConfig();
+  if (override) {
+    config.providers = {
+      ...config.providers,
+      [id]: { ...config.providers?.[id], ...override, enabled: true },
+    };
+  }
+  const resolved = resolveProvider(id, config);
+  if (!resolved) return { ok: false, models: [], error: "Missing API key or base URL." };
+  const started = Date.now();
+  try {
+    if (resolved.def.apiStyle === "bedrock") {
+      const region = process.env.AWS_REGION || override?.baseURL || "us-east-1";
+      return {
+        ok: Boolean(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY && region),
+        models: [
+          "anthropic.claude-3-5-sonnet-20240620-v1:0",
+          "anthropic.claude-3-5-haiku-20241022-v1:0",
+          "amazon.nova-pro-v1:0",
+          "amazon.nova-lite-v1:0",
+          "amazon.titan-text-premier-v1:0",
+          "meta.llama3-2-90b-instruct-v1:0",
+        ],
+        capabilities: { vision: true, pdf: false, chat: true, image: false },
+        ms: Date.now() - started,
+      };
+    }
+    const res = await fetch(`${resolved.baseURL.replace(/\/$/, "")}/models`, {
+      headers: { Authorization: `Bearer ${resolved.apiKey}`, Accept: "application/json" },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!res.ok)
+      throw new Error(
+        `${res.status}: ${await res
+          .text()
+          .then((x) => x.slice(0, 200))
+          .catch(() => res.statusText)}`,
+      );
+    const json = (await res.json()) as {
+      data?: Array<{ id?: string; name?: string; architecture?: { modality?: string } }>;
+      results?: Array<{ name?: string; owner?: string }>;
+    };
+    const rawModels = json.data ?? json.results ?? [];
+    const models = rawModels
+      .map((m) => ("id" in m ? m.id : undefined) || m.name)
+      .filter((m): m is string => Boolean(m))
+      .slice(0, 200);
+    const joined = models.join(" ").toLowerCase();
+    return {
+      ok: true,
+      models,
+      capabilities: {
+        vision: /vision|vl|gpt-4o|gemini|claude|llama-4|pixtral|qwen2\.5-vl/.test(joined),
+        pdf: /gemini|claude|document|pdf/.test(joined),
+        chat: models.length > 0,
+        image: /image|dall|flux|stable|sdxl|imagen/.test(joined),
+      },
+      ms: Date.now() - started,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      models: [],
+      ms: Date.now() - started,
+      error: (error as Error).message.slice(0, 400),
+    };
+  }
+}
+
 export async function testProvider(id: ProviderId, override?: ProviderSettings) {
   const config = await loadAiConfig();
   if (override) {

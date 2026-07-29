@@ -390,9 +390,10 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
 
         const finalMode =
           (parsed.trading_mode as string) || (tradingMode === "auto" ? "day" : tradingMode);
-        const { data: inserted, error: insertErr } = await supabaseAdmin
-          .from("analyses")
-          .insert({
+        const analysisId = crypto.randomUUID();
+        void (async () => {
+          const { error: insertErr } = await supabaseAdmin.from("analyses").insert({
+            id: analysisId,
             user_id: userId,
             pair: detectedPair,
             image_count: body.images.length,
@@ -406,38 +407,16 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
             image_fingerprints: imageFingerprints,
             parent_analysis_id: parentAnalysisId,
             analysis_kind: analysisKind,
-          })
-          .select("id")
-          .single();
-        if (insertErr) return new Response(insertErr.message, { status: 500 });
-
-        if (allowance.bonusEntitlementId) {
-          await commitBonusScanUsage(allowance.bonusEntitlementId);
-        }
-
-        const tradeGrade = (parsed.trade_grade as string) || null;
-        const isDirectional = verdict !== "NO_STRATEGY_MATCH" && verdict !== "INVALID_SETUP";
-        if (isDirectional && (tradeGrade === "A_PLUS" || tradeGrade === "A")) {
-          void (async () => {
-            try {
-              const { getTelegramConfig, sendTelegramMessage, escapeHtml } =
-                await import("@/lib/telegram.server");
-              const cfg = getTelegramConfig();
-              if (!cfg.adminGroupChatId) return;
-              const gradeLabel = tradeGrade === "A_PLUS" ? "A+" : "A";
-              await sendTelegramMessage(
-                cfg.adminGroupChatId,
-                `📈 <b>High-grade scan (${gradeLabel})</b>\n${escapeHtml(detectedPair || "Unknown pair")} · ${escapeHtml(verdict)} · confidence ${confidenceScore ?? "?"}%`,
-              );
-            } catch (e) {
-              console.error("[analyze] Telegram alert failed:", (e as Error).message);
-            }
-          })();
-        }
+          });
+          if (insertErr)
+            console.error("[analyze] deferred history write failed", insertErr.message);
+          if (allowance.bonusEntitlementId)
+            await commitBonusScanUsage(allowance.bonusEntitlementId);
+        })();
 
         return Response.json({
           result: parsed,
-          analysisId: inserted?.id ?? null,
+          analysisId,
           reused: false,
           reentryUnavailable,
         });

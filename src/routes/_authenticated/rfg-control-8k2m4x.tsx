@@ -236,15 +236,7 @@ const NAV: Array<{
   { id: "pending", label: "Pending Approvals", icon: UserPlus, group: "Users" },
   { id: "active", label: "Active Users", icon: UserCheck, group: "Users" },
   { id: "history", label: "Analysis History", icon: History, group: "Data" },
-  {
-    id: "pendingTestimonials",
-    label: "Pending Testimonials",
-    icon: MessageSquare,
-    group: "Telegram",
-  },
-  { id: "publishedTestimonials", label: "Published Testimonials", icon: Trophy, group: "Telegram" },
-  { id: "signals", label: "Signal History", icon: Radio, group: "Telegram" },
-  { id: "telegram", label: "Telegram Integration", icon: Send, group: "Telegram" },
+  { id: "publishedTestimonials", label: "Reviews", icon: Trophy, group: "Users" },
   { id: "journal", label: "Trading Journal", icon: NotebookPen, group: "Data" },
   { id: "aiManagement", label: "AI Management", icon: SettingsIcon, group: "Platform" },
   { id: "api", label: "API Integration", icon: SettingsIcon, group: "Platform" },
@@ -868,6 +860,10 @@ function DashboardView({
 
 const COMING_SOON = [
   {
+    title: "Telegram",
+    desc: "Telegram setup screens and broadcasts are parked until the active product is ready.",
+  },
+  {
     title: "Google Drive Sync",
     desc: "Auto-mirror strategy documents and scan exports to a connected Drive folder.",
   },
@@ -884,7 +880,7 @@ const COMING_SOON = [
     desc: "Scheduled encrypted snapshots of the vault, users and analysis history.",
   },
   {
-    title: "AI Marketplace",
+    title: "Marketplace",
     desc: "Install extra analysis engines and community strategy packs in one click.",
   },
 ];
@@ -1603,26 +1599,6 @@ function BrokerManagementView({ brokers, onChange }: { brokers: Broker[]; onChan
             className="w-full rounded-md border bg-background px-3 py-2 text-sm"
             required
           />
-          <div className="grid gap-2 sm:grid-cols-3">
-            <input
-              value={form.feature_1}
-              onChange={(e) => update("feature_1", e.target.value)}
-              placeholder="Feature 1"
-              className="rounded-md border bg-background px-3 py-2 text-sm"
-            />
-            <input
-              value={form.feature_2}
-              onChange={(e) => update("feature_2", e.target.value)}
-              placeholder="Feature 2"
-              className="rounded-md border bg-background px-3 py-2 text-sm"
-            />
-            <input
-              value={form.feature_3}
-              onChange={(e) => update("feature_3", e.target.value)}
-              placeholder="Feature 3"
-              className="rounded-md border bg-background px-3 py-2 text-sm"
-            />
-          </div>
           <input
             value={form.referral_url}
             onChange={(e) => update("referral_url", e.target.value)}
