@@ -196,6 +196,7 @@ type BillingAnalytics = {
 
 type Section =
   | "aiManagement"
+  | "comingSoon"| "aiManagement"
   | "dashboard"
   | "scanner"
   | "strategies"
@@ -236,7 +237,7 @@ const NAV: Array<{ id: Section; label: string; icon: React.ComponentType<{ class
   { id: "api", label: "API Integration", icon: SettingsIcon, group: "Platform" },
   { id: "brokers", label: "Recommended Brokers", icon: Trophy, group: "Platform" },
   { id: "analytics", label: "Analytics", icon: BarChart3, group: "Platform" },
-  { id: "comingSoon", label: "Coming Soon", icon: Sparkles, group: "Platform" },
+  { id: "comingSoon", label: "Coming Soon", icon: Clock, group: "Platform" },
   { id: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
   { id: "about", label: "About", icon: Info, group: "System" },
   { id: "terms", label: "Terms & Conditions", icon: FileText, group: "System" },
