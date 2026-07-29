@@ -4,7 +4,6 @@ import {
   getTelegramConfig,
   publicTestimonialCaption,
   sendTelegramPhotos,
-  testimonialCaption,
 } from "@/lib/telegram.server";
 
 const MAX_IMAGES = 6;
@@ -127,33 +126,13 @@ export const Route = createFileRoute("/api/testimonials")({
           country_flag: (body.country_flag ?? "").toString().trim().slice(0, 8) || null,
           rating: Math.max(1, Math.min(5, Math.floor(Number(body.rating) || 5))),
           image_urls: images,
-          status: "pending",
+          status: "approved",
         };
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data, error } = await db.from("testimonials").insert(row).select("*").single();
         if (error) return new Response(error.message, { status: 500 });
-        const cfg = getTelegramConfig();
-        if (cfg.botToken && cfg.adminGroupChatId) {
-          try {
-            const result = await sendTelegramPhotos(
-              cfg.adminGroupChatId,
-              images,
-              testimonialCaption(data),
-            );
-            await db
-              .from("testimonials")
-              .update({
-                telegram_admin_message_id: String(
-                  Array.isArray(result) ? result[0]?.message_id : (result?.message_id ?? ""),
-                ),
-              })
-              .eq("id", data.id);
-          } catch (e) {
-            console.error("Telegram testimonial notification failed", e);
-          }
-        }
-        return Response.json({ ok: true, testimonial: { id: data.id, status: "pending" } });
+        return Response.json({ ok: true, testimonial: { id: data.id, status: "approved" } });
       },
       PATCH: async ({ request }) => {
         let auth;
