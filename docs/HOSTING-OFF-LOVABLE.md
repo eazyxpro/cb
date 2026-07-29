@@ -1,6 +1,6 @@
 # Production Hosting Checklist
 
-Current checklist for running RFG AI Scanner independently on Vercel, Supabase, Gemini, and the custom domain.
+Current checklist for running EazyXPro AI Scanner independently on Vercel, Supabase, Gemini, and the custom domain.
 
 ## 1. Supabase — own the database
 1. Sign up at https://supabase.com (or use existing org).

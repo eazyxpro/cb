@@ -1,6 +1,6 @@
-# Migration Guide: Moving RFG Chart Scanner Away From Vercel
+# Migration Guide: Moving EazyXPro Away From Vercel
 
-This guide explains how to move Rich Forever Global Chart Scanner to another platform while preserving code, database, authentication, payments, Telegram, AI, reviews, and domain access.
+This guide explains how to move EazyXPro Chart Scanner to another platform while preserving code, database, authentication, payments, Telegram, AI, reviews, and domain access.
 
 ## Final migration source
 
@@ -130,7 +130,7 @@ The complete final repair SQL is included below so you can copy it directly from
 supabase/migrations/20260720111500_repair_production_schema.sql
 ```
 
-For an existing RFG Supabase project, run this SQL once in Supabase SQL Editor. It is designed to be safe to run more than once because it uses `IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` and avoids destructive drops.
+For an existing EazyXPro Supabase project, run this SQL once in Supabase SQL Editor. It is designed to be safe to run more than once because it uses `IF NOT EXISTS` / `ADD COLUMN IF NOT EXISTS` and avoids destructive drops.
 
 ```sql
 -- Consolidated production repair migration.
@@ -395,8 +395,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS recommended_brokers_name_key
 
 INSERT INTO public.recommended_brokers (name, description, feature_1, feature_2, feature_3, referral_url, referral_code, enabled, sort_order)
 VALUES
-  ('Weltrade', 'Open a trading account through the official RFG referral link and use the partner code when required.', 'Fast Execution', 'EA / Bot Friendly', 'RFG Partner Code', 'https://track.gowt.me/visit/?bta=45311&brand=weltrade', 'CX45311', true, 1),
-  ('XM', 'Open a trading account through the official RFG referral link and copy the partner code for manual entry if requested.', 'Global Broker', 'Fast Setup', 'RFG Partner Code', 'https://affs.click/6JhJL', 'CP9J6', true, 2)
+  ('Weltrade', 'Open a trading account through the official EazyXPro referral link and use the partner code when required.', 'Fast Execution', 'EA / Bot Friendly', 'EazyXPro Partner Code', 'https://track.gowt.me/visit/?bta=45311&brand=weltrade', 'CX45311', true, 1),
+  ('XM', 'Open a trading account through the official EazyXPro referral link and copy the partner code for manual entry if requested.', 'Global Broker', 'Fast Setup', 'EazyXPro Partner Code', 'https://affs.click/6JhJL', 'CP9J6', true, 2)
 ON CONFLICT (name) DO UPDATE SET
   description = EXCLUDED.description,
   feature_1 = EXCLUDED.feature_1,

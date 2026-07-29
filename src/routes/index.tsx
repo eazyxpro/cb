@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { BrandBackdrop } from "@/components/brand/BrandBackdrop";
 import { createFileRoute } from "@tanstack/react-router";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
@@ -281,9 +282,11 @@ function ScannerPage() {
   };
 
   return (
-    <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+    <main className="relative isolate mx-auto max-w-7xl px-4 py-8 sm:px-6 sm:py-12">
+      <BrandBackdrop />
       {/* Premium hero — 3D depth via layered gradients + glow */}
       <section className="relative mb-10 text-center">
+
         <div aria-hidden className="pointer-events-none absolute inset-x-0 -top-10 -z-10 mx-auto h-64 max-w-3xl rounded-[50%] bg-primary/20 blur-3xl" />
         <motion.div
           aria-hidden

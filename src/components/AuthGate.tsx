@@ -124,10 +124,10 @@ function RecommendedBrokerPopup() {
 }
 
 const SOCIALS = [
-  { name: "Instagram", url: "https://instagram.com/richforeverglobal", icon: Instagram, label: "Follow" },
-  { name: "Facebook", url: "https://facebook.com/richforeverglobal", icon: Facebook, label: "Follow" },
-  { name: "TikTok", url: "https://tiktok.com/@richforeverglobal", icon: Music2, label: "Follow" },
-  { name: "YouTube", url: "https://youtube.com/@richforeverglobal", icon: Youtube, label: "Subscribe" },
+  { name: "Instagram", url: "https://instagram.com/eazyxpro", icon: Instagram, label: "Follow" },
+  { name: "Facebook", url: "https://www.facebook.com/EazyXPro/", icon: Facebook, label: "Follow" },
+  { name: "TikTok", url: "https://www.tiktok.com/@easyxpro", icon: Music2, label: "Follow" },
+  { name: "YouTube", url: "https://youtube.com/@eazyxpro", icon: Youtube, label: "Subscribe" },
 ];
 
 function LandingPage() {
@@ -170,7 +170,7 @@ function LandingPage() {
               <span className="h-2.5 w-2.5 rounded-full bg-destructive/70" />
               <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
               <span className="h-2.5 w-2.5 rounded-full bg-primary/70" />
-              <span className="ml-3 text-[11px] text-muted-foreground">rfg-ai · live-scan</span>
+              <span className="ml-3 text-[11px] text-muted-foreground">eazyxpro · live-scan</span>
             </div>
             <pre className="mono overflow-x-auto p-4 text-left text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
 {`# Chart screenshot  →  EazyXPro strategy match
