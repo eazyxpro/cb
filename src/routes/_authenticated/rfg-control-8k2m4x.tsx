@@ -630,26 +630,71 @@ function DashboardView({
     { label: "Elite Subscribers", value: stats.eliteSubscribers, icon: Trophy, go: "members" as const },
   ];
   return (
-    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-      {cards.map((c) => {
-        const Icon = c.icon;
-        return (
-          <button
-            key={c.label}
-            onClick={() => onGo(c.go)}
-            className={`glass rounded-xl p-5 text-left transition hover:border-primary/50 ${c.accent ? "border-primary/50 ring-1 ring-primary/30" : ""}`}
-          >
-            <div className="flex items-center justify-between">
-              <div className="text-xs uppercase tracking-wider text-muted-foreground">{c.label}</div>
-              <Icon className="h-4 w-4 text-primary" />
-            </div>
-            <div className="mt-2 text-3xl font-black">{c.value}</div>
-          </button>
-        );
-      })}
+    <div className="relative isolate">
+      <BrandBackdrop intensity={0.8} />
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {cards.map((c, i) => {
+          const Icon = c.icon;
+          return (
+            <button
+              key={c.label}
+              onClick={() => onGo(c.go)}
+              style={{ animationDelay: `${i * 45}ms` }}
+              className={`glass-card hover-lift sheen rise-in rounded-2xl p-5 text-left ${c.accent ? "border-primary/50 ring-1 ring-primary/30" : ""}`}
+            >
+              <div className="flex items-center justify-between">
+                <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">{c.label}</div>
+                <span className="grid h-8 w-8 place-items-center rounded-lg bg-primary/12 text-primary ring-1 ring-primary/25">
+                  <Icon className="h-4 w-4" />
+                </span>
+              </div>
+              <div className="mt-3 text-3xl font-black tracking-tight">{c.value}</div>
+            </button>
+          );
+        })}
+      </div>
     </div>
   );
 }
+
+const COMING_SOON = [
+  { title: "Google Drive Sync", desc: "Auto-mirror strategy documents and scan exports to a connected Drive folder." },
+  { title: "MT5 Auto Trading", desc: "Push validated EazyXPro setups straight to MetaTrader 5 with managed risk." },
+  { title: "Broker Synchronization", desc: "Live account balance, open positions and equity pulled from your broker." },
+  { title: "Cloud Backups", desc: "Scheduled encrypted snapshots of the vault, users and analysis history." },
+  { title: "AI Marketplace", desc: "Install extra analysis engines and community strategy packs in one click." },
+];
+
+function ComingSoonView() {
+  return (
+    <div className="relative isolate">
+      <BrandBackdrop intensity={0.6} />
+      <div className="mb-6">
+        <h2 className="text-2xl font-black tracking-tight">Coming Soon</h2>
+        <p className="mt-1 text-sm text-muted-foreground">Planned modules. Nothing here is active yet — placeholders only.</p>
+      </div>
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {COMING_SOON.map((item, i) => (
+          <div
+            key={item.title}
+            style={{ animationDelay: `${i * 60}ms` }}
+            className="glass-card hover-lift rise-in relative overflow-hidden rounded-2xl p-6"
+          >
+            <span className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-2.5 py-0.5 text-[9px] font-bold uppercase tracking-[0.22em] text-primary">
+              Coming Soon
+            </span>
+            <div className="mt-4 text-lg font-bold">{item.title}</div>
+            <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{item.desc}</p>
+            <div className="mt-5 h-1 w-full overflow-hidden rounded-full bg-border/60">
+              <div className="h-full w-1/3 rounded-full bg-primary/60" />
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 
 function LiveScannerView({ analyses, onRefresh, onOpenScanner }: { analyses: Analysis[]; onRefresh: () => void; onOpenScanner: () => void }) {
   const recent = analyses.slice(0, 12);
