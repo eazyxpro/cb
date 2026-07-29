@@ -302,6 +302,50 @@ function MobileBottomNav() {
   );
 }
 
+const FOOTER_SOCIALS = [
+  {
+    name: "Facebook",
+    url: "https://www.facebook.com/EazyXPro/",
+    path: "M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h3l1-3h-4v-2c0-.6.4-1 1-1z",
+  },
+  {
+    name: "TikTok",
+    url: "https://www.tiktok.com/@easyxpro",
+    path: "M16 3c.4 2.3 1.9 3.9 4 4.2v3.1c-1.5.1-2.9-.3-4.2-1.1v5.9c0 3.4-2.7 6-6 5.9-3-.1-5.4-2.6-5.4-5.6 0-3.3 2.9-6 6.4-5.6v3.2c-.4-.1-.8-.2-1.2-.2-1.5 0-2.7 1.2-2.7 2.7S8.1 18 9.6 18s2.8-1.1 2.8-2.9V3H16z",
+  },
+  {
+    name: "Instagram",
+    url: "https://instagram.com/eazyxpro",
+    path: "M12 8.2A3.8 3.8 0 1 0 12 15.8 3.8 3.8 0 0 0 12 8.2zm0 2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM17.4 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3zm0 2A2.5 2.5 0 0 0 5 7.5v9A2.5 2.5 0 0 0 7.5 19h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 16.5 5h-9z",
+  },
+  {
+    name: "YouTube",
+    url: "https://youtube.com/@eazyxpro",
+    path: "M21.6 7.6a2.6 2.6 0 0 0-1.8-1.8C18.1 5.3 12 5.3 12 5.3s-6.1 0-7.8.5A2.6 2.6 0 0 0 2.4 7.6C2 9.3 2 12 2 12s0 2.7.4 4.4a2.6 2.6 0 0 0 1.8 1.8c1.7.5 7.8.5 7.8.5s6.1 0 7.8-.5a2.6 2.6 0 0 0 1.8-1.8c.4-1.7.4-4.4.4-4.4s0-2.7-.4-4.4zM10.2 15V9l5.2 3-5.2 3z",
+  },
+  {
+    name: "X",
+    url: "https://x.com/eazyxpro",
+    path: "M17.5 3h3.1l-6.8 7.8L21.8 21h-6l-4.7-6.1L5.7 21H2.6l7.2-8.3L2.4 3h6.2l4.2 5.6L17.5 3zm-1.1 16.1h1.7L7.7 4.8H5.9l10.5 14.3z",
+  },
+  {
+    name: "Email",
+    url: "mailto:eazyxpro@support.com",
+    path: "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm8 7.2 8-4.7V7H4v.5l8 4.7zM4 9.9V17h16V9.9l-8 4.7-8-4.7z",
+  },
+];
+
+const FOOTER_NAV: Array<{ label: string; href: string; external?: boolean }> = [
+  { label: "Home", href: "/" },
+  { label: "AI Scanner", href: "/" },
+  { label: "Trading Signals", href: "https://t.me/eazyxpro", external: true },
+  { label: "Testimonials", href: "/testimonials" },
+  { label: "Reviews", href: "/testimonials" },
+  { label: "Contact", href: "mailto:eazyxpro@support.com", external: true },
+  { label: "Privacy Policy", href: "/legal/privacy" },
+  { label: "Terms", href: "/legal/terms" },
+];
+
 function SiteFooter() {
   const [isAuthed, setIsAuthed] = useState(false);
   useEffect(() => {
@@ -323,55 +367,64 @@ function SiteFooter() {
   }, []);
   if (isAuthed) return null;
   return (
-    <footer className="mt-16 border-t bg-surface/30">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 sm:grid-cols-2 md:grid-cols-4">
-        <div className="sm:col-span-2">
-          <div className="flex items-center gap-2 font-display text-base font-black">
-            <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-6 w-auto" />
-            <span className="text-primary">EazyXPro</span>
-            <span className="ml-2 text-foreground">Chart Scanner</span>
-          </div>
-          <p className="mt-3 max-w-sm text-xs text-muted-foreground leading-relaxed">
-            Grounded strictly in the EazyXPro strategy vault. Educational analysis, not financial advice.
-          </p>
+    <footer className="relative mt-20 overflow-hidden border-t border-border/60 bg-black/60">
+      <div
+        aria-hidden
+        className="pointer-events-none absolute inset-x-0 -top-px h-px"
+        style={{ background: "linear-gradient(90deg, transparent, color-mix(in oklab, var(--primary) 60%, transparent), transparent)" }}
+      />
+      <div className="mx-auto flex max-w-6xl flex-col items-center gap-8 px-4 py-12">
+        <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-9 w-auto opacity-95" />
+
+        <div className="flex flex-wrap items-center justify-center gap-3">
+          {FOOTER_SOCIALS.map((s) => (
+            <a
+              key={s.name}
+              href={s.url}
+              target={s.url.startsWith("mailto:") ? undefined : "_blank"}
+              rel="noreferrer"
+              aria-label={s.name}
+              title={s.name}
+              className="grid h-11 w-11 place-items-center rounded-xl border border-border/70 bg-surface/50 text-muted-foreground transition duration-300 hover:-translate-y-0.5 hover:border-primary/60 hover:text-primary hover:shadow-[0_10px_30px_-12px_color-mix(in_oklab,var(--primary)_70%,transparent)]"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" className="h-[18px] w-[18px]">
+                <path d={s.path} />
+              </svg>
+            </a>
+          ))}
         </div>
-        <div>
-          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Product</div>
-          <ul className="space-y-2 text-xs">
-            <li><Link to="/" className="hover:text-primary">Scanner</Link></li>
-            <li><Link to="/history" className="hover:text-primary">Journal</Link></li>
-            <li><Link to="/auth" className="hover:text-primary">Sign in</Link></li>
-          </ul>
-        </div>
-        <div>
-          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Support & Social</div>
-          <ul className="space-y-2 text-xs">
-            <li><a href="https://t.me/richforeverglobal" target="_blank" rel="noreferrer" className="hover:text-primary">Telegram support</a></li>
-            <li><a href="https://t.me/rfgaichartscanner" target="_blank" rel="noreferrer" className="hover:text-primary">Telegram updates group</a></li>
-            <li><a href="https://instagram.com/richforeverglobal" target="_blank" rel="noreferrer" className="hover:text-primary">Instagram</a></li>
-            <li><a href="https://tiktok.com/@richforeverglobal" target="_blank" rel="noreferrer" className="hover:text-primary">TikTok</a></li>
-          </ul>
-        </div>
-        <div>
-          <div className="mb-3 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">Legal & Company</div>
-          <ul className="space-y-2 text-xs">
-            <li><Link to="/legal/terms" className="hover:text-primary">Terms</Link></li>
-            <li><Link to="/about" className="hover:text-primary">About us</Link></li>
-            <li><Link to="/legal/disclaimer" className="hover:text-primary">Risk warning</Link></li>
-            <li><Link to="/legal/privacy" className="hover:text-primary">Privacy</Link></li>
-            <li><Link to="/legal/refund" className="hover:text-primary">Refund Policy</Link></li>
-          </ul>
-        </div>
-      </div>
-      <div className="border-t">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11px] text-muted-foreground">
-          <span>© {new Date().getFullYear()} EazyXPro · Chart Scanner</span>
-          <span>@richforeverglobal</span>
+
+        <nav className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs text-muted-foreground">
+          {FOOTER_NAV.map((item) =>
+            item.external ? (
+              <a
+                key={item.label}
+                href={item.href}
+                target={item.href.startsWith("mailto:") ? undefined : "_blank"}
+                rel="noreferrer"
+                className="transition-colors hover:text-primary"
+              >
+                {item.label}
+              </a>
+            ) : (
+              <a key={item.label} href={item.href} className="transition-colors hover:text-primary">
+                {item.label}
+              </a>
+            ),
+          )}
+        </nav>
+
+        <div className="h-px w-full max-w-3xl bg-border/50" />
+
+        <div className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground">
+          <span>© 2026 EazyXPro</span>
+          <span className="text-primary/80">Powered by EazyXPro</span>
         </div>
       </div>
     </footer>
   );
 }
+
 
 
 function AppStatusGate({ children }: { children: ReactNode }) {
