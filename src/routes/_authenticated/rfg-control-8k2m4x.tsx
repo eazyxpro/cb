@@ -196,7 +196,8 @@ type BillingAnalytics = {
 
 type Section =
   | "aiManagement"
-  | "comingSoon"| "aiManagement"
+  | "comingSoon"
+  | "aiManagement"
   | "dashboard"
   | "scanner"
   | "strategies"
