@@ -1,5 +1,3 @@
-  | "aiManagement"
-  | "comingSoon"
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
