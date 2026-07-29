@@ -1,3 +1,5 @@
+  | "aiManagement"
+  | "comingSoon"
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState, useCallback, useMemo } from "react";
 import { motion, AnimatePresence } from "framer-motion";
@@ -27,6 +29,7 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
 import { AiManagementPanel } from "@/components/admin/AiManagementPanel";
+import { BrandBackdrop } from "@/components/brand/BrandBackdrop";
 
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
   head: () => ({
@@ -235,6 +238,7 @@ const NAV: Array<{ id: Section; label: string; icon: React.ComponentType<{ class
   { id: "api", label: "API Integration", icon: SettingsIcon, group: "Platform" },
   { id: "brokers", label: "Recommended Brokers", icon: Trophy, group: "Platform" },
   { id: "analytics", label: "Analytics", icon: BarChart3, group: "Platform" },
+  { id: "comingSoon", label: "Coming Soon", icon: Sparkles, group: "Platform" },
   { id: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
   { id: "about", label: "About", icon: Info, group: "System" },
   { id: "terms", label: "Terms & Conditions", icon: FileText, group: "System" },
@@ -582,6 +586,7 @@ function AdminPage() {
           {section === "journal" && <JournalRollupView analyses={analyses} />}
           {section === "aiManagement" && <AiManagementPanel authHeaders={authHeaders} />}
           {section === "api" && <IntegrationVerificationView />}
+          {section === "comingSoon" && <ComingSoonView />}
           {section === "brokers" && <BrokerManagementView brokers={brokers} onChange={loadBrokers} />}
           {section === "analytics" && (
             <BillingAnalyticsView data={billingAnalytics} trialUsers={stats.trialUsers} />
