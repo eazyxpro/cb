@@ -1,4 +1,5 @@
 import { useState, useCallback, useEffect } from "react";
+import { BrandBackdrop } from "@/components/brand/BrandBackdrop";
 import { createFileRoute } from "@tanstack/react-router";
 import { useDropzone } from "react-dropzone";
 import { motion, AnimatePresence } from "framer-motion";
