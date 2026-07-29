@@ -141,6 +141,18 @@ interface Broker {
   created_at: string;
 }
 
+interface Announcement {
+  id: string;
+  title: string;
+  body: string;
+  priority: "low" | "normal" | "high" | "urgent";
+  pinned: boolean;
+  hidden: boolean;
+  scheduled_at: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
+
 interface MarketNewsItem {
   id: string;
   title: string;
@@ -212,6 +224,7 @@ type Section =
   | "telegram"
   | "journal"
   | "api"
+  | "announcements"
   | "brokers"
   | "analytics"
   | "settings"
@@ -240,6 +253,7 @@ const NAV: Array<{
   { id: "journal", label: "Trading Journal", icon: NotebookPen, group: "Data" },
   { id: "aiManagement", label: "AI Management", icon: SettingsIcon, group: "Platform" },
   { id: "api", label: "API Integration", icon: SettingsIcon, group: "Platform" },
+  { id: "announcements", label: "Announcements", icon: Info, group: "Platform" },
   { id: "brokers", label: "Recommended Brokers", icon: Trophy, group: "Platform" },
   { id: "analytics", label: "Analytics", icon: BarChart3, group: "Platform" },
   { id: "comingSoon", label: "Coming Soon", icon: Clock, group: "Platform" },
@@ -278,6 +292,7 @@ function AdminPage() {
   } | null>(null);
   const [billingAnalytics, setBillingAnalytics] = useState<BillingAnalytics | null>(null);
   const [brokers, setBrokers] = useState<Broker[]>([]);
+  const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [builtinStrategyCount, setBuiltinStrategyCount] = useState(0);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [userQuery, setUserQuery] = useState("");
@@ -376,6 +391,13 @@ function AdminPage() {
       setBrokers(data.brokers ?? []);
     }
   }, []);
+  const loadAnnouncements = useCallback(async () => {
+    const res = await apiFetch("/api/admin-settings?announcements-admin=1");
+    if (res.ok) {
+      const data = await res.json();
+      setAnnouncements(data.announcements ?? []);
+    }
+  }, []);
 
   useEffect(() => {
     if (!allowed) return;
@@ -388,6 +410,7 @@ function AdminPage() {
     loadBillingAnalytics();
     loadBuiltinStrategies();
     loadBrokers();
+    loadAnnouncements();
   }, [
     allowed,
     loadStrategies,
@@ -399,6 +422,7 @@ function AdminPage() {
     loadBillingAnalytics,
     loadBuiltinStrategies,
     loadBrokers,
+    loadAnnouncements,
   ]);
 
   const decideTestimonial = useCallback(
@@ -746,6 +770,12 @@ function AdminPage() {
           {section === "aiManagement" && <AiManagementPanel authHeaders={authHeaders} />}
           {section === "api" && <IntegrationVerificationView />}
           {section === "comingSoon" && <ComingSoonView />}
+          {section === "announcements" && (
+            <AnnouncementManagementView
+              announcements={announcements}
+              onChange={loadAnnouncements}
+            />
+          )}
           {section === "brokers" && (
             <BrokerManagementView brokers={brokers} onChange={loadBrokers} />
           )}
@@ -1494,6 +1524,218 @@ function NewsManagementView() {
                     Source
                   </a>
                 )}
+              </div>
+            </article>
+          ))
+        )}
+      </section>
+    </div>
+  );
+}
+
+function AnnouncementManagementView({
+  announcements,
+  onChange,
+}: {
+  announcements: Announcement[];
+  onChange: () => void;
+}) {
+  const blank = {
+    title: "",
+    body: "",
+    priority: "normal" as Announcement["priority"],
+    pinned: false,
+    hidden: false,
+    scheduled_at: "",
+    expires_at: "",
+  };
+  const [form, setForm] = useState(blank);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const update = <K extends keyof typeof form>(key: K, value: (typeof form)[K]) =>
+    setForm((current) => ({ ...current, [key]: value }));
+  const edit = (announcement: Announcement) => {
+    setEditingId(announcement.id);
+    setForm({
+      title: announcement.title,
+      body: announcement.body,
+      priority: announcement.priority,
+      pinned: announcement.pinned,
+      hidden: announcement.hidden,
+      scheduled_at: announcement.scheduled_at ? announcement.scheduled_at.slice(0, 16) : "",
+      expires_at: announcement.expires_at ? announcement.expires_at.slice(0, 16) : "",
+    });
+  };
+  const reset = () => {
+    setEditingId(null);
+    setForm(blank);
+    setError(null);
+  };
+  const submit = async (event: React.FormEvent) => {
+    event.preventDefault();
+    setBusy(true);
+    setError(null);
+    const payload = {
+      ...form,
+      id: editingId,
+      scheduled_at: form.scheduled_at || null,
+      expires_at: form.expires_at || null,
+    };
+    const res = await apiFetch("/api/admin-settings?announcements-admin=1", {
+      method: editingId ? "PATCH" : "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(payload),
+    });
+    if (!res.ok) setError(await res.text());
+    else {
+      reset();
+      await onChange();
+    }
+    setBusy(false);
+  };
+  const remove = async (id: string) => {
+    if (!confirmContinue()) return;
+    const res = await apiFetch("/api/admin-settings?announcements-admin=1", {
+      method: "DELETE",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ id }),
+    });
+    if (!res.ok) setError(await res.text());
+    else await onChange();
+  };
+  return (
+    <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
+      <section className="glass h-fit rounded-xl p-5">
+        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+          Public announcements
+        </p>
+        <h2 className="mt-1 font-semibold">
+          {editingId ? "Edit announcement" : "Add announcement"}
+        </h2>
+        <form onSubmit={submit} className="mt-4 space-y-3">
+          <input
+            value={form.title}
+            onChange={(e) => update("title", e.target.value)}
+            placeholder="Announcement title"
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+            required
+          />
+          <textarea
+            value={form.body}
+            onChange={(e) => update("body", e.target.value)}
+            placeholder="Announcement message"
+            rows={5}
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+            required
+          />
+          <select
+            value={form.priority}
+            onChange={(e) => update("priority", e.target.value as Announcement["priority"])}
+            className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+          >
+            <option value="low">Low</option>
+            <option value="normal">Normal</option>
+            <option value="high">High</option>
+            <option value="urgent">Urgent</option>
+          </select>
+          <div className="grid gap-2 sm:grid-cols-2">
+            <label className="text-xs text-muted-foreground">
+              Scheduled at
+              <input
+                type="datetime-local"
+                value={form.scheduled_at}
+                onChange={(e) => update("scheduled_at", e.target.value)}
+                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              />
+            </label>
+            <label className="text-xs text-muted-foreground">
+              Expires at
+              <input
+                type="datetime-local"
+                value={form.expires_at}
+                onChange={(e) => update("expires_at", e.target.value)}
+                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+              />
+            </label>
+          </div>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.pinned}
+              onChange={(e) => update("pinned", e.target.checked)}
+            />
+            Pinned
+          </label>
+          <label className="flex items-center gap-2 text-sm">
+            <input
+              type="checkbox"
+              checked={form.hidden}
+              onChange={(e) => update("hidden", e.target.checked)}
+            />
+            Hidden
+          </label>
+          {error && <p className="text-xs text-destructive">{error}</p>}
+          <div className="flex gap-2">
+            <button
+              disabled={busy}
+              className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
+            >
+              {busy ? "Saving..." : editingId ? "Save announcement" : "Add announcement"}
+            </button>
+            {editingId && (
+              <button type="button" onClick={reset} className="rounded-md border px-3 py-2 text-xs">
+                Cancel
+              </button>
+            )}
+          </div>
+        </form>
+      </section>
+      <section className="space-y-3">
+        <div>
+          <h2 className="text-xl font-bold">Announcements</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            These show as their own public announcement popup, separate from recommended brokers.
+          </p>
+        </div>
+        {announcements.length === 0 ? (
+          <div className="glass rounded-xl p-8 text-sm text-muted-foreground">
+            No announcements configured yet.
+          </div>
+        ) : (
+          announcements.map((announcement) => (
+            <article key={announcement.id} className="glass rounded-xl p-5">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold">{announcement.title}</h3>
+                    <span className="rounded-full border px-2 py-0.5 text-[10px] text-primary">
+                      {announcement.priority}
+                    </span>
+                    <span
+                      className={`rounded-full border px-2 py-0.5 text-[10px] ${announcement.hidden ? "text-muted-foreground" : "text-bull border-bull/40"}`}
+                    >
+                      {announcement.hidden ? "Hidden" : "Visible"}
+                    </span>
+                  </div>
+                  <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
+                    {announcement.body}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => edit(announcement)}
+                    className="rounded-md border px-2.5 py-1.5 text-xs"
+                  >
+                    Edit
+                  </button>
+                  <button
+                    onClick={() => void remove(announcement.id)}
+                    className="rounded-md border border-destructive/40 px-2.5 py-1.5 text-xs text-destructive"
+                  >
+                    Delete
+                  </button>
+                </div>
               </div>
             </article>
           ))
