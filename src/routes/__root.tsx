@@ -474,7 +474,6 @@ const FOOTER_NAV: Array<{ label: string; href: string; external?: boolean }> = [
 ];
 
 function SiteFooter() {
-
   return (
     <footer className="relative mt-20 overflow-hidden border-t border-border/60 bg-black/60">
       <div

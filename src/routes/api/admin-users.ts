@@ -5,8 +5,6 @@ import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 /** Permanent owner account: can remove any admin/super admin, can never be removed. */
 const OWNER_EMAIL = "eazyxpro@gmail.com";
 
-
-
 async function guard(request: Request) {
   const auth = await authenticate(request);
   await requireAdmin(auth);
@@ -195,9 +193,11 @@ export const Route = createFileRoute("/api/admin-users")({
             body.convertToPlan === "free_trial");
         if (targetIsOwner && body.id !== auth.userId)
           return new Response("The owner account is permanently protected.", { status: 403 });
-        if (!actorIsOwner && (destructiveAgainstSuperAdmin || (targetIsSuperAdmin && !isSuperAdmin)))
+        if (
+          !actorIsOwner &&
+          (destructiveAgainstSuperAdmin || (targetIsSuperAdmin && !isSuperAdmin))
+        )
           return new Response("Original Super Admin accounts are protected.", { status: 403 });
-
 
         if (body.status) {
           if (!["pending", "approved", "rejected", "suspended"].includes(body.status))
