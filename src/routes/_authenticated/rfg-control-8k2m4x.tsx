@@ -121,14 +121,20 @@ interface Testimonial {
 
 interface TelegramSignal {
   id: string;
-  analysis_id: string | null;
   pair: string | null;
-  timeframe: string | null;
-  direction: string | null;
+  order_type: string | null;
+  entry: string | null;
+  stop_loss: string | null;
+  tp1: string | null;
+  tp2: string | null;
+  tp3: string | null;
+  risk_note: string | null;
   confidence: number | null;
   status: string;
-  published_at: string;
+  published_at: string | null;
+  created_at: string;
 }
+
 
 interface Broker {
   id: string;
@@ -3291,9 +3297,10 @@ function SignalsView({
   const statuses = [
     ["tp1_hit", "TP1 HIT"],
     ["tp2_hit", "TP2 HIT"],
-    ["full_target_hit", "FULL TARGET"],
-    ["stop_loss_hit", "STOP LOSS"],
+    ["tp3_hit", "FULL TARGET"],
+    ["sl_hit", "STOP LOSS"],
     ["still_running", "STILL RUNNING"],
+    ["closed", "CLOSED"],
   ];
   return (
     <div className="space-y-4">
@@ -3327,13 +3334,14 @@ function SignalsView({
               <tr key={s.id} className="border-t">
                 <td className="p-3">
                   <div className="font-medium">
-                    {s.pair || "Unknown"} {s.direction || ""}
+                    {s.pair || "Unknown"} {s.order_type || ""}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {s.timeframe || "Auto"} · {new Date(s.published_at).toLocaleString()}
+                    {s.entry ? `Entry ${s.entry}` : ""} · SL {s.stop_loss || "—"} · TP1{" "}
+                    {s.tp1 || "—"} · {new Date(s.published_at || s.created_at).toLocaleString()}
                   </div>
                 </td>
-                <td className="p-3">{s.confidence ?? "—"}</td>
+                <td className="p-3">{s.confidence ?? "—"}%</td>
                 <td className="p-3 text-xs uppercase">{(s.status || "").replaceAll("_", " ")}</td>
                 <td className="p-3">
                   <div className="flex flex-wrap justify-end gap-1">
@@ -3354,13 +3362,14 @@ function SignalsView({
         </table>
         {signals.length === 0 && (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            No Telegram signals published yet.
+            No signals published yet.
           </div>
         )}
       </div>
     </div>
   );
 }
+
 
 function TelegramSettings({
   status,
