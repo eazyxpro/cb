@@ -639,7 +639,6 @@ function RootComponent() {
           <Outlet />
         </div>
         {isHome && <MobileBottomNav />}
-        {isHome && <SiteFooter />}
       </AppStatusGate>
     </QueryClientProvider>
   );
