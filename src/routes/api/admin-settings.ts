@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 import type { Json } from "@/integrations/supabase/types";
 
@@ -203,7 +204,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           auth = await authenticate(request);
           await requireAdmin(auth);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-settings");
         }
         if (query.get("announcements-admin") === "1") {
           const { data, error } = await supabaseAdmin
@@ -380,7 +381,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           auth = await authenticate(request);
           await requireAdmin(auth);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-settings");
         }
         if (params.get("announcements-admin") === "1") {
           const body = (await request.json().catch(() => null)) as AnnouncementBody | null;
@@ -467,7 +468,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           auth = await authenticate(request);
           await requireAdmin(auth);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-settings");
         }
         const body = (await request.json()) as {
           id?: string;
@@ -640,7 +641,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           const auth = await authenticate(request);
           await requireAdmin(auth);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-settings");
         }
         const params = new URL(request.url).searchParams;
         const { id } = (await request.json().catch(() => ({}))) as { id?: string };

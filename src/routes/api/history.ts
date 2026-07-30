@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate } from "@/lib/server-auth.server";
 
 const ALLOWED_CURRENCIES = new Set(["USD", "ZAR", "EUR", "GBP", "NGN"]);
@@ -12,7 +13,7 @@ export const Route = createFileRoute("/api/history")({
         try {
           ({ userId } = await authenticate(request));
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "history");
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
@@ -50,7 +51,7 @@ export const Route = createFileRoute("/api/history")({
         try {
           ({ userId } = await authenticate(request));
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "history");
         }
         const body = await request.json().catch(() => null);
         if (!body || typeof body !== "object" || !body.id) {
@@ -104,7 +105,7 @@ export const Route = createFileRoute("/api/history")({
         try {
           ({ userId } = await authenticate(request));
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "history");
         }
         const url = new URL(request.url);
         const id = url.searchParams.get("id");

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate } from "@/lib/server-auth.server";
 
 export const Route = createFileRoute("/api/testimonial-reactions")({
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/api/testimonial-reactions")({
           const auth = await authenticate(request);
           userId = auth.userId;
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "testimonial-reactions");
         }
 
         const body = (await request.json().catch(() => null)) as null | { testimonial_id?: string };

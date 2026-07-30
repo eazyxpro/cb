@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
 const ORDER_TYPES = new Set(["buy", "sell", "buy_limit", "sell_limit", "buy_stop", "sell_stop"]);
@@ -78,7 +79,7 @@ export const Route = createFileRoute("/api/admin-signals")({
         try {
           ({ db } = await admin(request));
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-signals");
         }
         const { data: signals, error } = await db
           .from("signals")
@@ -105,7 +106,7 @@ export const Route = createFileRoute("/api/admin-signals")({
         try {
           ({ db, auth } = await admin(request));
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-signals");
         }
         const body = (await request.json().catch(() => null)) as
           | (SignalBody & { action?: string; signal_id?: string; kind?: string; message?: string })
@@ -159,7 +160,7 @@ export const Route = createFileRoute("/api/admin-signals")({
         try {
           ({ db } = await admin(request));
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-signals");
         }
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });
@@ -199,7 +200,7 @@ export const Route = createFileRoute("/api/admin-signals")({
         try {
           ({ db } = await admin(request));
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-signals");
         }
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });

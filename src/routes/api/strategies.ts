@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
 async function guard(request: Request) {
@@ -13,7 +14,7 @@ export const Route = createFileRoute("/api/strategies")({
         try {
           await guard(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "strategies");
         }
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const { data, error } = await supabaseAdmin
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/api/strategies")({
         try {
           await guard(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "strategies");
         }
         const body = (await request.json()) as {
           name?: string;
@@ -57,7 +58,7 @@ export const Route = createFileRoute("/api/strategies")({
         try {
           await guard(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "strategies");
         }
         const body = (await request.json()) as {
           id: string;
@@ -99,7 +100,7 @@ export const Route = createFileRoute("/api/strategies")({
         try {
           await guard(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "strategies");
         }
         const { id } = (await request.json()) as { id: string };
         if (!id) return new Response("id required", { status: 400 });
