@@ -3360,53 +3360,8 @@ function SignalsView({
 }
 
 
-function TelegramSettings({
-  status,
-}: {
-  status: { configured: boolean; missing: string[] } | null;
-}) {
-  const missing = status?.missing ?? [];
-  return (
-    <div className="glass rounded-xl p-6 max-w-4xl space-y-4">
-      <div>
-        <h2 className="text-xl font-bold">Telegram Integration</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Used for testimonial approvals and official signal broadcasts.
-        </p>
-      </div>
-      <div
-        className={`rounded-lg border p-4 ${status?.configured ? "border-bull/50 bg-bull/10 text-bull" : "border-amber-500/50 bg-amber-500/10 text-amber-300"}`}
-      >
-        {status?.configured
-          ? "Connected. Testimonial and signal publishing is live."
-          : `Telegram not configured. Missing: ${missing.join(", ") || "loading…"}`}
-      </div>
-      <ol className="list-decimal space-y-3 pl-5 text-sm text-muted-foreground">
-        <li>
-          <strong className="text-foreground">Bot Token:</strong> Open Telegram, search for
-          BotFather, send /newbot, follow the prompts, then add the token as TELEGRAM_BOT_TOKEN in
-          Vercel Environment Variables.
-        </li>
-        <li>
-          <strong className="text-foreground">Private Admin Group Chat ID:</strong> Add the bot to
-          your private admin group, send a message, open
-          https://api.telegram.org/botYOUR_BOT_TOKEN/getUpdates, then copy the group chat id into
-          TELEGRAM_ADMIN_GROUP_CHAT_ID.
-        </li>
-        <li>
-          <strong className="text-foreground">Official Channel Chat ID:</strong> Add the bot as an
-          admin in your official channel, post once, use getUpdates, then copy the channel chat id
-          into TELEGRAM_CHANNEL_CHAT_ID.
-        </li>
-        <li>
-          After adding or changing env vars, redeploy the Vercel project so the app can read them.
-        </li>
-      </ol>
-    </div>
-  );
-}
-
 function NewStrategyForm({ onCreated }: { onCreated: () => void }) {
+
   const [name, setName] = useState("");
   const [shortCode, setShortCode] = useState("");
   const [category, setCategory] = useState("");
