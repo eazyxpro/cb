@@ -1,34 +1,35 @@
 /**
- * EazyXPro — Universal AI Provider System.
+ * EazyXPro AI provider engine.
  *
- * The scanner never talks to a single vendor. Every AI call goes through
- * `runAi()` (or the `AnalyzeChart()` helper), and this module decides which
- * provider, model and API key to use, retries, then fails over to the
- * configured fallback and emergency providers. Every attempt is logged to
- * `public.ai_logs`.
- *
- * Configuration lives in `app_settings.ai_providers` (managed from
- * Admin -> AI Management) and falls back to environment variables so the app
- * keeps working on any host (Lovable, Vercel, Render).
+ * This keeps the new Admin UI, but restores the original reliable request path:
+ * build the scanner prompt in /api/analyze, send multimodal AI SDK messages to an
+ * OpenAI-compatible provider, parse the text response, then persist the result.
  */
 import { createOpenAICompatible } from "@ai-sdk/openai-compatible";
 import { generateText, type ModelMessage } from "ai";
 
 export type ProviderId =
+  | "bedrock"
+  | "openrouter"
   | "gemini"
   | "vertex"
-  | "openai"
   | "claude"
-  | "grok"
+  | "openai"
   | "deepseek"
-  | "qwen"
-  | "llama"
-  | "openrouter"
-  | "bedrock"
+  | "grok"
+  | "replicate"
   | "together"
   | "edenai"
-  | "replicate"
-  | "groq";
+  | "poe"
+  | "perplexity"
+  | "mistral"
+  | "groq"
+  | "azure-openai"
+  | "qwen"
+  | "llama"
+  | "openai-compatible";
+
+type ProviderStyle = "openai-compatible" | "bedrock" | "replicate" | "edenai";
 
 export interface ProviderDefinition {
   id: ProviderId;
@@ -36,19 +37,292 @@ export interface ProviderDefinition {
   baseURL: string;
   defaultModel: string;
   envKeys: string[];
-  /** Approximate USD per 1M tokens, only used for cost estimates in logs. */
-  costPerMillion: { input: number; output: number };
-  /** Some providers (Vertex) require the admin to supply their own base URL. */
-  requiresBaseUrl?: boolean;
-  apiStyle?: "openai" | "bedrock" | "replicate" | "edenai";
   docs: string;
+  costPerMillion: { input: number; output: number };
+  requiresBaseUrl?: boolean;
+  apiStyle?: ProviderStyle;
+  discoveryPath?: string;
+  productionModels?: string[];
 }
 
 const SEALED_PREFIX = "sealed:v1:";
+const DEFAULT_GEMINI_MODEL = "gemini-2.0-flash";
+const OPENROUTER_PRODUCTION_MODELS = [
+  "openai/gpt-5.5",
+  "openai/gpt-5.2-pro",
+  "anthropic/claude-sonnet-4.6",
+  "anthropic/claude-opus-4.7",
+  "google/gemini-3.1-pro-preview",
+  "deepseek/deepseek-v4-pro",
+];
+
+export const PROVIDER_CATALOG: ProviderDefinition[] = [
+  {
+    id: "bedrock",
+    label: "AWS Bedrock",
+    baseURL: "https://bedrock-runtime.{region}.amazonaws.com",
+    defaultModel: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+    envKeys: ["AWS_ACCESS_KEY_ID"],
+    costPerMillion: { input: 3, output: 15 },
+    apiStyle: "bedrock",
+    docs: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
+  },
+  {
+    id: "openrouter",
+    label: "OpenRouter",
+    baseURL: "https://openrouter.ai/api/v1",
+    defaultModel: "google/gemini-3.1-pro-preview",
+    envKeys: ["OPENROUTER_API_KEY"],
+    costPerMillion: { input: 1, output: 3 },
+    docs: "https://openrouter.ai/keys",
+    productionModels: OPENROUTER_PRODUCTION_MODELS,
+  },
+  {
+    id: "gemini",
+    label: "Google AI Studio",
+    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
+    defaultModel: DEFAULT_GEMINI_MODEL,
+    envKeys: ["GEMINI_API_KEY", "GOOGLE_AI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"],
+    costPerMillion: { input: 0.1, output: 0.4 },
+    docs: "https://aistudio.google.com/apikey",
+  },
+  {
+    id: "vertex",
+    label: "Google Vertex AI",
+    baseURL: "",
+    defaultModel: "google/gemini-2.0-flash",
+    envKeys: ["VERTEX_API_KEY", "GOOGLE_VERTEX_API_KEY"],
+    costPerMillion: { input: 0.1, output: 0.4 },
+    requiresBaseUrl: true,
+    docs: "https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/call-vertex-using-openai-library",
+  },
+  {
+    id: "claude",
+    label: "Anthropic",
+    baseURL: "https://api.anthropic.com/v1",
+    defaultModel: "claude-sonnet-4-5",
+    envKeys: ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY"],
+    costPerMillion: { input: 3, output: 15 },
+    docs: "https://console.anthropic.com/settings/keys",
+  },
+  {
+    id: "openai",
+    label: "OpenAI",
+    baseURL: "https://api.openai.com/v1",
+    defaultModel: "gpt-4o-mini",
+    envKeys: ["OPENAI_API_KEY"],
+    costPerMillion: { input: 0.15, output: 0.6 },
+    docs: "https://platform.openai.com/api-keys",
+  },
+  {
+    id: "deepseek",
+    label: "DeepSeek",
+    baseURL: "https://api.deepseek.com/v1",
+    defaultModel: "deepseek-chat",
+    envKeys: ["DEEPSEEK_API_KEY"],
+    costPerMillion: { input: 0.27, output: 1.1 },
+    docs: "https://platform.deepseek.com/api_keys",
+  },
+  {
+    id: "grok",
+    label: "Grok / xAI",
+    baseURL: "https://api.x.ai/v1",
+    defaultModel: "grok-4-fast",
+    envKeys: ["XAI_API_KEY", "GROK_API_KEY"],
+    costPerMillion: { input: 0.2, output: 0.5 },
+    docs: "https://console.x.ai",
+  },
+  {
+    id: "replicate",
+    label: "Replicate",
+    baseURL: "https://api.replicate.com/v1",
+    defaultModel: "meta/meta-llama-3.2-90b-vision-instruct",
+    envKeys: ["REPLICATE_API_TOKEN", "REPLICATE_API_KEY"],
+    costPerMillion: { input: 0.5, output: 0.5 },
+    apiStyle: "replicate",
+    docs: "https://replicate.com/account/api-tokens",
+  },
+  {
+    id: "together",
+    label: "Together AI",
+    baseURL: "https://api.together.xyz/v1",
+    defaultModel: "meta-llama/Llama-3.2-90B-Vision-Instruct-Turbo",
+    envKeys: ["TOGETHER_API_KEY"],
+    costPerMillion: { input: 0.9, output: 0.9 },
+    docs: "https://api.together.xyz/settings/api-keys",
+  },
+  {
+    id: "edenai",
+    label: "Eden AI",
+    baseURL: "https://api.edenai.run/v2",
+    defaultModel: "openai/gpt-4o-mini",
+    envKeys: ["EDENAI_API_KEY", "EDEN_AI_API_KEY"],
+    costPerMillion: { input: 0.3, output: 0.9 },
+    apiStyle: "edenai",
+    docs: "https://app.edenai.run/user/api-settings",
+  },
+  {
+    id: "poe",
+    label: "Poe",
+    baseURL: "https://api.poe.com/v1",
+    defaultModel: "GPT-4o-mini",
+    envKeys: ["POE_API_KEY"],
+    costPerMillion: { input: 0.5, output: 1.5 },
+    docs: "https://creator.poe.com/docs/accessing-other-bots-on-poe",
+  },
+  {
+    id: "perplexity",
+    label: "Perplexity",
+    baseURL: "https://api.perplexity.ai",
+    defaultModel: "sonar-pro",
+    envKeys: ["PERPLEXITY_API_KEY"],
+    costPerMillion: { input: 1, output: 1 },
+    docs: "https://docs.perplexity.ai",
+  },
+  {
+    id: "mistral",
+    label: "Mistral",
+    baseURL: "https://api.mistral.ai/v1",
+    defaultModel: "pixtral-large-latest",
+    envKeys: ["MISTRAL_API_KEY"],
+    costPerMillion: { input: 2, output: 6 },
+    docs: "https://console.mistral.ai/api-keys",
+  },
+  {
+    id: "groq",
+    label: "Groq",
+    baseURL: "https://api.groq.com/openai/v1",
+    defaultModel: "meta-llama/llama-4-scout-17b-16e-instruct",
+    envKeys: ["GROQ_API_KEY"],
+    costPerMillion: { input: 0.11, output: 0.34 },
+    docs: "https://console.groq.com/keys",
+  },
+  {
+    id: "azure-openai",
+    label: "Azure OpenAI",
+    baseURL: "",
+    defaultModel: "gpt-4o-mini",
+    envKeys: ["AZURE_OPENAI_API_KEY"],
+    costPerMillion: { input: 0.15, output: 0.6 },
+    requiresBaseUrl: true,
+    docs: "https://learn.microsoft.com/azure/ai-services/openai/",
+  },
+  {
+    id: "qwen",
+    label: "Qwen",
+    baseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
+    defaultModel: "qwen-vl-max",
+    envKeys: ["QWEN_API_KEY", "DASHSCOPE_API_KEY"],
+    costPerMillion: { input: 0.4, output: 1.2 },
+    docs: "https://dashscope.console.aliyun.com",
+  },
+  {
+    id: "llama",
+    label: "Llama compatible",
+    baseURL: "https://api.groq.com/openai/v1",
+    defaultModel: "llama-3.2-90b-vision-preview",
+    envKeys: ["LLAMA_API_KEY"],
+    costPerMillion: { input: 0.2, output: 0.6 },
+    docs: "https://console.groq.com/keys",
+  },
+  {
+    id: "openai-compatible",
+    label: "OpenAI Compatible API",
+    baseURL: "",
+    defaultModel: "",
+    envKeys: ["OPENAI_COMPATIBLE_API_KEY"],
+    costPerMillion: { input: 0.5, output: 1.5 },
+    requiresBaseUrl: true,
+    docs: "https://platform.openai.com/docs/api-reference",
+  },
+];
+
+export interface ProviderSettings {
+  enabled?: boolean;
+  apiKey?: string;
+  model?: string;
+  baseURL?: string;
+}
+
+export interface AiConfig {
+  primary: ProviderId;
+  fallback?: ProviderId | "";
+  emergency?: ProviderId | "";
+  retries?: number;
+  providers: Partial<Record<ProviderId, ProviderSettings>>;
+}
+
+interface ResolvedProvider {
+  id: ProviderId;
+  model: string;
+  apiKey: string;
+  baseURL: string;
+  def: ProviderDefinition;
+  region?: string;
+}
+
+export interface RunAiOptions {
+  purpose: string;
+  userId?: string | null;
+  system?: string;
+  messages: ModelMessage[];
+  temperature?: number;
+  maxOutputTokens?: number;
+  config?: AiConfig;
+}
+
+export interface RunAiResult {
+  text: string;
+  provider: ProviderId;
+  model: string;
+  attempts?: AiAttempt[];
+}
+
+export interface AiAttempt {
+  provider: string;
+  model: string;
+  status: string;
+  ms: number;
+  reason: string;
+}
+
+export class AiUnavailableError extends Error {
+  constructor(
+    message: string,
+    readonly status: number,
+    readonly attempts: AiAttempt[],
+  ) {
+    super(message);
+    this.name = "AiUnavailableError";
+  }
+}
+
+export const DEFAULT_AI_CONFIG: AiConfig = {
+  primary: "bedrock",
+  fallback: "openrouter",
+  emergency: "gemini",
+  retries: 0,
+  providers: {},
+};
+
+export function getProviderDefinition(id: string): ProviderDefinition | undefined {
+  return PROVIDER_CATALOG.find((provider) => provider.id === id);
+}
+
+function envValue(...names: string[]) {
+  for (const name of names) {
+    const value = process.env[name]?.trim();
+    if (value) return value;
+  }
+  return "";
+}
+
+function envKeyFor(def: ProviderDefinition) {
+  return envValue(...def.envKeys);
+}
 
 async function deriveSecretKey() {
-  const secret =
-    process.env.AI_KEYS_ENCRYPTION_SECRET || process.env.SUPABASE_SERVICE_ROLE_KEY || "";
+  const secret = envValue("AI_KEYS_ENCRYPTION_SECRET", "SUPABASE_SERVICE_ROLE_KEY", "CRON_SECRET");
   if (!secret) return null;
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
   return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
@@ -117,215 +391,24 @@ async function encryptConfigSecrets(config: AiConfig) {
   return copy;
 }
 
-export const PROVIDER_CATALOG: ProviderDefinition[] = [
-  {
-    id: "gemini",
-    label: "Google Gemini (AI Studio)",
-    baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
-    defaultModel: "gemini-2.0-flash",
-    envKeys: ["GEMINI_API_KEY", "GOOGLE_AI_API_KEY"],
-    costPerMillion: { input: 0.1, output: 0.4 },
-    docs: "https://aistudio.google.com/apikey",
-  },
-  {
-    id: "vertex",
-    label: "Google Vertex AI",
-    baseURL: "",
-    defaultModel: "google/gemini-2.0-flash",
-    envKeys: ["VERTEX_API_KEY", "GOOGLE_VERTEX_API_KEY"],
-    costPerMillion: { input: 0.1, output: 0.4 },
-    requiresBaseUrl: true,
-    docs: "https://cloud.google.com/vertex-ai/generative-ai/docs/multimodal/call-vertex-using-openai-library",
-  },
-  {
-    id: "openai",
-    label: "OpenAI",
-    baseURL: "https://api.openai.com/v1",
-    defaultModel: "gpt-4o-mini",
-    envKeys: ["OPENAI_API_KEY"],
-    costPerMillion: { input: 0.15, output: 0.6 },
-    docs: "https://platform.openai.com/api-keys",
-  },
-  {
-    id: "claude",
-    label: "Anthropic Claude",
-    baseURL: "https://api.anthropic.com/v1",
-    defaultModel: "claude-sonnet-4-5",
-    envKeys: ["ANTHROPIC_API_KEY", "CLAUDE_API_KEY"],
-    costPerMillion: { input: 3, output: 15 },
-    docs: "https://console.anthropic.com/settings/keys",
-  },
-  {
-    id: "grok",
-    label: "xAI Grok",
-    baseURL: "https://api.x.ai/v1",
-    defaultModel: "grok-4-fast",
-    envKeys: ["XAI_API_KEY", "GROK_API_KEY"],
-    costPerMillion: { input: 0.2, output: 0.5 },
-    docs: "https://console.x.ai",
-  },
-  {
-    id: "deepseek",
-    label: "DeepSeek",
-    baseURL: "https://api.deepseek.com/v1",
-    defaultModel: "deepseek-chat",
-    envKeys: ["DEEPSEEK_API_KEY"],
-    costPerMillion: { input: 0.27, output: 1.1 },
-    docs: "https://platform.deepseek.com/api_keys",
-  },
-  {
-    id: "qwen",
-    label: "Qwen (DashScope)",
-    baseURL: "https://dashscope-intl.aliyuncs.com/compatible-mode/v1",
-    defaultModel: "qwen-vl-max",
-    envKeys: ["QWEN_API_KEY", "DASHSCOPE_API_KEY"],
-    costPerMillion: { input: 0.4, output: 1.2 },
-    docs: "https://dashscope.console.aliyun.com",
-  },
-  {
-    id: "llama",
-    label: "Llama (Groq)",
-    baseURL: "https://api.groq.com/openai/v1",
-    defaultModel: "llama-3.2-90b-vision-preview",
-    envKeys: ["GROQ_API_KEY", "LLAMA_API_KEY"],
-    costPerMillion: { input: 0.2, output: 0.6 },
-    docs: "https://console.groq.com/keys",
-  },
-  {
-    id: "openrouter",
-    label: "OpenRouter (any model)",
-    baseURL: "https://openrouter.ai/api/v1",
-    defaultModel: "google/gemini-2.0-flash-001",
-    envKeys: ["OPENROUTER_API_KEY"],
-    costPerMillion: { input: 0.3, output: 0.9 },
-    docs: "https://openrouter.ai/keys",
-  },
-  {
-    id: "bedrock",
-    label: "AWS Bedrock",
-    baseURL: "https://bedrock-runtime.{region}.amazonaws.com",
-    defaultModel: "anthropic.claude-3-5-sonnet-20240620-v1:0",
-    envKeys: ["AWS_ACCESS_KEY_ID"],
-    costPerMillion: { input: 3, output: 15 },
-    apiStyle: "bedrock",
-    docs: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
-  },
-  {
-    id: "together",
-    label: "Together AI",
-    baseURL: "https://api.together.xyz/v1",
-    defaultModel: "meta-llama/Llama-3.2-90B-Vision-Instruct-Turbo",
-    envKeys: ["TOGETHER_API_KEY"],
-    costPerMillion: { input: 0.9, output: 0.9 },
-    docs: "https://api.together.xyz/settings/api-keys",
-  },
-  {
-    id: "edenai",
-    label: "Eden AI",
-    baseURL: "https://api.edenai.run/v2",
-    defaultModel: "openai/gpt-4o-mini",
-    envKeys: ["EDENAI_API_KEY", "EDEN_AI_API_KEY"],
-    costPerMillion: { input: 0.3, output: 0.9 },
-    apiStyle: "edenai",
-    docs: "https://app.edenai.run/user/api-settings",
-  },
-  {
-    id: "replicate",
-    label: "Replicate",
-    baseURL: "https://api.replicate.com/v1",
-    defaultModel: "meta/meta-llama-3.2-90b-vision-instruct",
-    envKeys: ["REPLICATE_API_TOKEN", "REPLICATE_API_KEY"],
-    costPerMillion: { input: 0.5, output: 0.5 },
-    apiStyle: "replicate",
-    docs: "https://replicate.com/account/api-tokens",
-  },
-  {
-    id: "groq",
-    label: "Groq",
-    baseURL: "https://api.groq.com/openai/v1",
-    defaultModel: "meta-llama/llama-4-scout-17b-16e-instruct",
-    envKeys: ["GROQ_API_KEY"],
-    costPerMillion: { input: 0.11, output: 0.34 },
-    docs: "https://console.groq.com/keys",
-  },
-];
-
-export function getProviderDefinition(id: string): ProviderDefinition | undefined {
-  return PROVIDER_CATALOG.find((p) => p.id === id);
-}
-
-export interface ProviderSettings {
-  enabled?: boolean;
-  apiKey?: string;
-  model?: string;
-  baseURL?: string;
-}
-
-export interface AiConfig {
-  primary: ProviderId;
-  fallback?: ProviderId | "";
-  emergency?: ProviderId | "";
-  retries?: number;
-  providers: Partial<Record<ProviderId, ProviderSettings>>;
-}
-
-export const DEFAULT_AI_CONFIG: AiConfig = {
-  primary: "gemini",
-  fallback: "openrouter",
-  emergency: "",
-  retries: 1,
-  providers: {},
-};
-
-function envKeyFor(def: ProviderDefinition): string | undefined {
-  for (const name of def.envKeys) {
-    const value = process.env[name];
-    if (value && value.trim()) return value.trim();
+function normalizeModel(id: ProviderId, model: string) {
+  if (id === "gemini" && model === "gemini-2.5-flash") return DEFAULT_GEMINI_MODEL;
+  if (id === "openrouter" && model === "google/gemini-2.0-flash-001") {
+    return "google/gemini-3.1-pro-preview";
   }
-  return undefined;
+  return model;
 }
 
-/** Resolved, ready-to-call provider. */
-interface ResolvedProvider {
-  id: ProviderId;
-  model: string;
-  apiKey: string;
-  baseURL: string;
-  def: ProviderDefinition;
-}
-
-export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvider | null {
-  const def = getProviderDefinition(id);
-  if (!def) return null;
-  const settings = config.providers?.[id] ?? {};
-  if (settings.enabled === false) return null;
-  const apiKey = (settings.apiKey && settings.apiKey.trim()) || envKeyFor(def) || "";
-  const baseURL = (settings.baseURL && settings.baseURL.trim()) || def.baseURL;
-  if (!apiKey || !baseURL) return null;
-  const model =
-    (settings.model && settings.model.trim()) ||
-    (id === "gemini" ? process.env.GEMINI_MODEL?.trim() || def.defaultModel : def.defaultModel);
-  const region = process.env.AWS_REGION || settings.baseURL?.trim() || "us-east-1";
-  return {
-    id,
-    model,
-    apiKey,
-    baseURL: id === "bedrock" ? def.baseURL.replace("{region}", region) : baseURL,
-    def,
-  };
-}
-
-/** Reads the admin-managed configuration, merged with sane defaults. */
 export async function loadAiConfig(): Promise<AiConfig> {
   try {
     const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-
     const supabaseAdmin = raw as any;
-    const { data } = await supabaseAdmin
+    const { data, error } = await supabaseAdmin
       .from("app_settings")
       .select("ai_providers, gemini_api_key, gemini_model")
       .eq("id", "default")
       .maybeSingle();
+    if (error) throw error;
 
     const stored = (data?.ai_providers ?? {}) as Partial<AiConfig>;
     const config: AiConfig = {
@@ -333,12 +416,12 @@ export async function loadAiConfig(): Promise<AiConfig> {
       ...stored,
       providers: { ...(stored.providers ?? {}) },
     };
-    // Backwards compatibility with the older single-key Gemini card.
     if (!config.providers.gemini?.apiKey && data?.gemini_api_key) {
       config.providers.gemini = {
         ...config.providers.gemini,
+        enabled: true,
         apiKey: data.gemini_api_key,
-        model: config.providers.gemini?.model || data.gemini_model || undefined,
+        model: config.providers.gemini?.model || data.gemini_model || DEFAULT_GEMINI_MODEL,
       };
     }
     return decryptConfigSecrets(config);
@@ -350,47 +433,145 @@ export async function loadAiConfig(): Promise<AiConfig> {
 
 export async function saveAiConfig(config: AiConfig): Promise<void> {
   const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-
   const supabaseAdmin = raw as any;
+  const encrypted = await encryptConfigSecrets({
+    ...DEFAULT_AI_CONFIG,
+    ...config,
+    providers: { ...(config.providers ?? {}) },
+  });
   const { error } = await supabaseAdmin.from("app_settings").upsert(
     {
       id: "default",
-      ai_providers: await encryptConfigSecrets(config),
+      ai_providers: encrypted,
       updated_at: new Date().toISOString(),
     },
     { onConflict: "id" },
   );
-  if (error) throw new Error(error.message);
+  if (error) throw new Error(`AI settings were not saved: ${error.message}`);
 }
 
-/** The ordered failover chain: primary -> fallback -> emergency -> any other enabled provider. */
+function parseBedrockCredentials(value: string) {
+  const trimmed = value.trim();
+  if (trimmed.startsWith("{")) {
+    try {
+      const json = JSON.parse(trimmed) as { accessKeyId?: string; secretAccessKey?: string };
+      if (json.accessKeyId && json.secretAccessKey) return json;
+    } catch {
+      return null;
+    }
+  }
+  const [accessKeyId, ...secretParts] = trimmed.split(":");
+  const secretAccessKey = secretParts.join(":");
+  if (accessKeyId && secretAccessKey) return { accessKeyId, secretAccessKey };
+  const envAccessKeyId = envValue("AWS_ACCESS_KEY_ID");
+  const envSecretAccessKey = envValue("AWS_SECRET_ACCESS_KEY");
+  if (envAccessKeyId && envSecretAccessKey) {
+    return { accessKeyId: envAccessKeyId, secretAccessKey: envSecretAccessKey };
+  }
+  return null;
+}
+
+export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvider | null {
+  const def = getProviderDefinition(id);
+  if (!def) return null;
+  const settings = config.providers?.[id] ?? {};
+  if (settings.enabled === false) return null;
+  const apiKey = settings.apiKey?.trim() || envKeyFor(def);
+  if (!apiKey) return null;
+
+  const region =
+    id === "bedrock"
+      ? settings.baseURL?.trim() || envValue("AWS_REGION", "AWS_DEFAULT_REGION") || "us-east-1"
+      : undefined;
+  const configuredBase = settings.baseURL?.trim() || def.baseURL;
+  const baseURL = id === "bedrock" ? def.baseURL.replace("{region}", region ?? "us-east-1") : configuredBase;
+  if (!baseURL) return null;
+
+  return {
+    id,
+    model: normalizeModel(id, settings.model?.trim() || envModelFor(id) || def.defaultModel),
+    apiKey,
+    baseURL,
+    def,
+    region,
+  };
+}
+
+function envModelFor(id: ProviderId) {
+  if (id === "gemini") return envValue("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL;
+  if (id === "openrouter") return envValue("OPENROUTER_MODEL");
+  if (id === "bedrock") return envValue("AWS_BEDROCK_MODEL", "BEDROCK_MODEL");
+  return "";
+}
+
 export function buildChain(config: AiConfig): ResolvedProvider[] {
-  const order: Array<ProviderId | "" | undefined> = [
-    config.primary,
-    config.fallback,
-    config.emergency,
-  ];
-  const seen = new Set<string>();
-  const chain: ResolvedProvider[] = [];
-  for (const id of order) {
-    if (!id || seen.has(id)) continue;
-    seen.add(id);
-    const resolved = resolveProvider(id as ProviderId, config);
-    if (resolved) chain.push(resolved);
+  const ordered: ProviderId[] = [];
+  for (const id of [config.primary, config.fallback, config.emergency]) {
+    if (id && !ordered.includes(id)) ordered.push(id);
   }
   for (const def of PROVIDER_CATALOG) {
-    if (seen.has(def.id)) continue;
-    if (config.providers?.[def.id]?.enabled !== true) continue;
-    const resolved = resolveProvider(def.id, config);
-    if (resolved) chain.push(resolved);
+    if (!ordered.includes(def.id) && config.providers?.[def.id]?.enabled === true) ordered.push(def.id);
   }
-  return chain;
+  for (const def of PROVIDER_CATALOG) {
+    if (!ordered.includes(def.id) && envKeyFor(def)) ordered.push(def.id);
+  }
+  return ordered
+    .map((id) => resolveProvider(id, config))
+    .filter((provider): provider is ResolvedProvider => Boolean(provider));
+}
+
+function statusOf(error: unknown): number | undefined {
+  const err = error as {
+    statusCode?: number;
+    status?: number;
+    response?: { status?: number };
+    lastError?: { statusCode?: number };
+  };
+  return err?.statusCode ?? err?.status ?? err?.response?.status ?? err?.lastError?.statusCode;
+}
+
+function friendlyError(error: unknown) {
+  const status = statusOf(error);
+  const raw = (error as Error)?.message || "Unknown provider error";
+  const lower = raw.toLowerCase();
+  if (status === 401 || lower.includes("api key")) return `Invalid API key — ${raw}`;
+  if (status === 403 || lower.includes("forbidden")) {
+    return `Forbidden — the key is valid-looking but this provider blocked the request. Check key restrictions, billing/credits, region, or model access. ${raw}`;
+  }
+  if (status === 404 || lower.includes("model") || lower.includes("not found")) {
+    return `Model unavailable — choose a detected model that this key can access. ${raw}`;
+  }
+  if (status === 429 || lower.includes("quota") || lower.includes("rate")) {
+    return `Quota or rate limit reached — add credits, wait, or switch providers. ${raw}`;
+  }
+  if (lower.includes("timeout")) return `Network timeout — provider did not answer fast enough. ${raw}`;
+  return `${status ?? "ERR"}: ${raw}`;
+}
+
+function normalizeMessagesForOriginalPath(messages: ModelMessage[]): ModelMessage[] {
+  return messages.map((message) => {
+    const content = (message as { content?: unknown }).content;
+    if (!Array.isArray(content)) return message;
+    return {
+      ...message,
+      content: content.map((part) => {
+        if (!part || typeof part !== "object") return part;
+        const value = part as Record<string, unknown>;
+        if (value.type === "file" && typeof value.data === "string") {
+          const mediaType = String(value.mediaType || "");
+          if (mediaType.startsWith("image/") || value.data.startsWith("data:image/")) {
+            return { type: "image", image: value.data };
+          }
+        }
+        return part;
+      }),
+    } as ModelMessage;
+  });
 }
 
 async function logAttempt(entry: Record<string, unknown>) {
   try {
     const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-
     const supabaseAdmin = raw as any;
     await supabaseAdmin.from("ai_logs").insert(entry);
   } catch (error) {
@@ -398,79 +579,59 @@ async function logAttempt(entry: Record<string, unknown>) {
   }
 }
 
-export interface RunAiOptions {
-  purpose: string;
-  userId?: string | null;
-  system?: string;
-  messages: ModelMessage[];
-  temperature?: number;
-  maxOutputTokens?: number;
-  config?: AiConfig;
+async function callOpenAiCompatible(provider: ResolvedProvider, options: RunAiOptions) {
+  const client = createOpenAICompatible({
+    name: "eazyxpro-ai",
+    apiKey: provider.apiKey,
+    baseURL: provider.baseURL,
+    supportsStructuredOutputs: false,
+  });
+  return generateText({
+    model: client(provider.model),
+    system: options.system,
+    temperature: options.temperature,
+    maxOutputTokens: options.maxOutputTokens,
+    messages: normalizeMessagesForOriginalPath(options.messages),
+    maxRetries: 0,
+  });
 }
 
-export interface RunAiResult {
-  text: string;
-  provider: ProviderId;
-  model: string;
-}
-
-export class AiUnavailableError extends Error {
-  constructor(
-    message: string,
-    readonly status: number,
-    readonly attempts: Array<{ provider: string; reason: string }>,
-  ) {
-    super(message);
-    this.name = "AiUnavailableError";
+async function callBedrock(provider: ResolvedProvider, options: RunAiOptions): Promise<never> {
+  const creds = parseBedrockCredentials(provider.apiKey);
+  if (!creds) {
+    throw new Error(
+      "AWS Bedrock needs AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in the environment, or an Admin key formatted as ACCESS_KEY_ID:SECRET_ACCESS_KEY.",
+    );
   }
+  throw new Error(
+    "AWS Bedrock direct signing is configured but not enabled in this deployment yet. Add OpenRouter/Gemini as fallback, or set AWS keys in Render and use a Bedrock OpenAI-compatible gateway URL.",
+  );
 }
 
-function statusOf(error: unknown): number | undefined {
-  const err = error as {
-    statusCode?: number;
-    status?: number;
-    lastError?: { statusCode?: number };
-  };
-  return err?.statusCode ?? err?.status ?? err?.lastError?.statusCode;
-}
-
-/**
- * Single entry point for every AI text/vision call in the app.
- * Retries the current provider, then walks the failover chain.
- */
 export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
   const config = options.config ?? (await loadAiConfig());
   const chain = buildChain(config);
   if (!chain.length) {
     throw new AiUnavailableError(
-      "No AI provider is configured. Open Admin → AI Management and add at least one API key.",
+      "No AI provider is configured. Add a provider in Admin → AI Management, or set a provider API key in Render Environment Variables.",
       503,
       [],
     );
   }
 
-  const retries = Math.max(0, Math.min(3, config.retries ?? 1));
-  const attempts: Array<{ provider: string; reason: string }> = [];
+  const retries = Math.max(0, Math.min(2, config.retries ?? 0));
+  const attempts: AiAttempt[] = [];
   let lastStatus = 503;
 
   for (const provider of chain) {
     for (let attempt = 1; attempt <= retries + 1; attempt++) {
       const started = Date.now();
       try {
-        const client = createOpenAICompatible({
-          name: provider.id,
-          apiKey: provider.apiKey,
-          baseURL: provider.baseURL,
-          supportsStructuredOutputs: false,
-        });
-        const result = await generateText({
-          model: client(provider.model),
-          system: options.system,
-          temperature: options.temperature,
-          maxOutputTokens: options.maxOutputTokens,
-          messages: options.messages,
-          maxRetries: 0,
-        });
+        const result =
+          provider.def.apiStyle === "bedrock"
+            ? await callBedrock(provider, options)
+            : await callOpenAiCompatible(provider, options);
+        const ms = Date.now() - started;
         const inputTokens = result.usage?.inputTokens ?? 0;
         const outputTokens = result.usage?.outputTokens ?? 0;
         void logAttempt({
@@ -479,7 +640,7 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
           provider: provider.id,
           model: provider.model,
           success: true,
-          response_ms: Date.now() - started,
+          response_ms: ms,
           input_tokens: inputTokens,
           output_tokens: outputTokens,
           estimated_cost:
@@ -487,15 +648,13 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
             (outputTokens / 1_000_000) * provider.def.costPerMillion.output,
           attempt,
         });
-        return { text: result.text, provider: provider.id, model: provider.model };
+        return { text: result.text, provider: provider.id, model: provider.model, attempts };
       } catch (error) {
+        const ms = Date.now() - started;
         const status = statusOf(error);
-        const reason = `${status ?? "ERR"}: ${(error as Error)?.message ?? "unknown error"}`.slice(
-          0,
-          500,
-        );
         lastStatus = status ?? lastStatus;
-        attempts.push({ provider: provider.id, reason });
+        const reason = friendlyError(error).slice(0, 700);
+        attempts.push({ provider: provider.id, model: provider.model, status: String(status ?? "ERR"), ms, reason });
         void logAttempt({
           user_id: options.userId ?? null,
           purpose: options.purpose,
@@ -503,135 +662,148 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
           model: provider.model,
           success: false,
           failure_reason: reason,
-          response_ms: Date.now() - started,
+          response_ms: ms,
           attempt,
         });
-        // 400/401/404 are configuration problems: retrying the same provider is pointless.
         if (status && [400, 401, 403, 404].includes(status)) break;
       }
     }
   }
 
+  const details = attempts
+    .map((item) => `${item.provider} (${item.model}) → ${item.reason}`)
+    .join("\n");
   throw new AiUnavailableError(
-    "All AI providers failed. Check Admin → AI Management for the failing keys.",
+    `All AI providers failed.\n${details || "No provider attempts were available."}`,
     lastStatus,
     attempts,
   );
 }
 
-/** The scanner's only AI entry point. */
 export async function AnalyzeChart(options: Omit<RunAiOptions, "purpose">): Promise<RunAiResult> {
   return runAi({ ...options, purpose: "chart_analysis" });
 }
 
-/** Admin "Test provider" action. */
+async function providerFetch(provider: ResolvedProvider, path: string) {
+  return fetch(`${provider.baseURL.replace(/\/$/, "")}${path}`, {
+    headers: { Authorization: `Bearer ${provider.apiKey}`, Accept: "application/json" },
+    signal: AbortSignal.timeout(10_000),
+  });
+}
+
+function modelId(model: unknown) {
+  if (!model || typeof model !== "object") return "";
+  const row = model as { id?: string; name?: string };
+  return row.id || row.name || "";
+}
+
+function productionModelFilter(def: ProviderDefinition, models: string[]) {
+  if (!def.productionModels?.length) return models;
+  const available = new Set(models);
+  return def.productionModels.filter((model) => available.has(model));
+}
+
+function recommendModel(def: ProviderDefinition, models: string[]) {
+  if (def.productionModels?.length) return models[0] || def.defaultModel;
+  const vision = models.find((model) => /vision|vl|gpt-4o|gemini|claude|llama-4|pixtral|qwen/i.test(model));
+  return vision || models[0] || def.defaultModel;
+}
 
 export async function discoverProviderModels(id: ProviderId, override?: ProviderSettings) {
   const config = await loadAiConfig();
   if (override) {
-    config.providers = {
-      ...config.providers,
-      [id]: { ...config.providers?.[id], ...override, enabled: true },
-    };
+    config.providers = { ...config.providers, [id]: { ...config.providers?.[id], ...override, enabled: true } };
   }
   const resolved = resolveProvider(id, config);
-  if (!resolved) return { ok: false, models: [], error: "Missing API key or base URL." };
+  if (!resolved) return { ok: false, models: [], error: "Missing API key, model, or base URL." };
   const started = Date.now();
   try {
     if (resolved.def.apiStyle === "bedrock") {
-      const region = process.env.AWS_REGION || override?.baseURL || "us-east-1";
+      const models = [
+        "anthropic.claude-3-5-sonnet-20240620-v1:0",
+        "anthropic.claude-3-5-haiku-20241022-v1:0",
+        "amazon.nova-pro-v1:0",
+        "amazon.nova-lite-v1:0",
+        "meta.llama3-2-90b-instruct-v1:0",
+      ];
       return {
-        ok: Boolean(process.env.AWS_ACCESS_KEY_ID && process.env.AWS_SECRET_ACCESS_KEY && region),
-        models: [
-          "anthropic.claude-3-5-sonnet-20240620-v1:0",
-          "anthropic.claude-3-5-haiku-20241022-v1:0",
-          "amazon.nova-pro-v1:0",
-          "amazon.nova-lite-v1:0",
-          "amazon.titan-text-premier-v1:0",
-          "meta.llama3-2-90b-instruct-v1:0",
-        ],
-        capabilities: { vision: true, pdf: false, chat: true, image: false },
+        ok: true,
+        provider: resolved.id,
+        models,
+        recommendedModel: resolved.model || models[0],
+        capabilities: { vision: true, pdf: false, chat: true, streaming: true },
         ms: Date.now() - started,
+        note: "For Admin key storage use ACCESS_KEY_ID:SECRET_ACCESS_KEY, and put the AWS region in Base URL/Region.",
       };
     }
-    const res = await fetch(`${resolved.baseURL.replace(/\/$/, "")}/models`, {
-      headers: { Authorization: `Bearer ${resolved.apiKey}`, Accept: "application/json" },
-      signal: AbortSignal.timeout(8000),
-    });
-    if (!res.ok)
-      throw new Error(
-        `${res.status}: ${await res
-          .text()
-          .then((x) => x.slice(0, 200))
-          .catch(() => res.statusText)}`,
-      );
-    const json = (await res.json()) as {
-      data?: Array<{ id?: string; name?: string; architecture?: { modality?: string } }>;
-      results?: Array<{ name?: string; owner?: string }>;
-    };
-    const rawModels = json.data ?? json.results ?? [];
-    const models = rawModels
-      .map((m) => ("id" in m ? m.id : undefined) || m.name)
-      .filter((m): m is string => Boolean(m))
-      .slice(0, 200);
+    const res = await providerFetch(resolved, resolved.def.discoveryPath || "/models");
+    if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 300)}`);
+    const json = (await res.json()) as { data?: unknown[]; results?: unknown[]; models?: unknown[] };
+    const rawRows = json.data ?? json.results ?? json.models ?? [];
+    const discovered = rawRows.map(modelId).filter(Boolean);
+    const models = productionModelFilter(resolved.def, discovered).slice(0, 80);
     const joined = models.join(" ").toLowerCase();
     return {
       ok: true,
+      provider: resolved.id,
       models,
+      recommendedModel: recommendModel(resolved.def, models),
       capabilities: {
-        vision: /vision|vl|gpt-4o|gemini|claude|llama-4|pixtral|qwen2\.5-vl/.test(joined),
+        vision: /vision|vl|gpt-4o|gemini|claude|llama-4|pixtral|qwen/.test(joined),
         pdf: /gemini|claude|document|pdf/.test(joined),
         chat: models.length > 0,
-        image: /image|dall|flux|stable|sdxl|imagen/.test(joined),
+        streaming: true,
       },
       ms: Date.now() - started,
     };
   } catch (error) {
-    return {
-      ok: false,
-      models: [],
-      ms: Date.now() - started,
-      error: (error as Error).message.slice(0, 400),
-    };
+    return { ok: false, provider: resolved.id, models: [], ms: Date.now() - started, error: friendlyError(error) };
   }
 }
 
 export async function testProvider(id: ProviderId, override?: ProviderSettings) {
+  const discovered = await discoverProviderModels(id, override);
   const config = await loadAiConfig();
   if (override) {
-    config.providers = {
-      ...config.providers,
-      [id]: { ...config.providers?.[id], ...override, enabled: true },
-    };
+    config.providers = { ...config.providers, [id]: { ...config.providers?.[id], ...override, enabled: true } };
   }
   const resolved = resolveProvider(id, config);
-  if (!resolved) return { ok: false, error: "Missing API key or base URL for this provider." };
+  if (!resolved) return { ok: false, error: "Missing API key, model, or base URL." };
   const started = Date.now();
   try {
-    const client = createOpenAICompatible({
-      name: resolved.id,
-      apiKey: resolved.apiKey,
-      baseURL: resolved.baseURL,
-      supportsStructuredOutputs: false,
-    });
-    const { text } = await generateText({
-      model: client(resolved.model),
+    const result = await runAi({
+      purpose: "provider_test",
+      config: {
+        ...DEFAULT_AI_CONFIG,
+        primary: id,
+        fallback: "",
+        emergency: "",
+        retries: 0,
+        providers: { [id]: { ...config.providers[id], ...override, enabled: true } },
+      },
       messages: [{ role: "user", content: "Reply with the single word: OK" }],
       maxOutputTokens: 16,
-      maxRetries: 0,
     });
     return {
       ok: true,
-      model: resolved.model,
+      provider: id,
+      model: result.model,
+      detectedModel: discovered.recommendedModel || result.model,
+      models: discovered.models ?? [],
+      capabilities: discovered.capabilities ?? { vision: false, chat: true, streaming: true },
       ms: Date.now() - started,
-      reply: text.trim().slice(0, 60),
+      reply: result.text.trim().slice(0, 120),
+      status: "Connected",
     };
   } catch (error) {
     return {
       ok: false,
+      provider: id,
       model: resolved.model,
+      models: discovered.models ?? [],
       ms: Date.now() - started,
-      error: `${statusOf(error) ?? "ERR"}: ${(error as Error).message}`.slice(0, 400),
+      error: error instanceof AiUnavailableError ? error.message : friendlyError(error),
+      attempts: error instanceof AiUnavailableError ? error.attempts : undefined,
     };
   }
 }
