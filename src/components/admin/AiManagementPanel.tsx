@@ -307,7 +307,9 @@ export function AiManagementPanel({
               Check connection
             </button>
             <button
-              onClick={() => post({ action: "remove-key", provider: activeEntry.id }, `r-${activeEntry.id}`)}
+              onClick={() =>
+                post({ action: "remove-key", provider: activeEntry.id }, `r-${activeEntry.id}`)
+              }
               className="rounded-md border border-destructive/40 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10"
             >
               Remove key

@@ -139,7 +139,6 @@ function cleanBrokerBody(body: BrokerBody): BrokerBody | Response {
     return new Response("Broker referral URL is invalid", { status: 400 });
   }
   return {
-    
     name: name.slice(0, 80),
     logo_url: body.logo_url?.trim() || null,
     description: description.slice(0, 500),
@@ -165,8 +164,6 @@ export const Route = createFileRoute("/api/admin-settings")({
             .from("announcements")
             .select("id, title, body, priority, pinned, scheduled_at, expires_at, created_at")
             .eq("hidden", false)
-            .or(`scheduled_at.is.null,scheduled_at.lte.${new Date().toISOString()}`)
-            .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
             .order("pinned", { ascending: false })
             .order("created_at", { ascending: false });
           if (error && isMissingSchema(error)) return Response.json({ announcements: [] });
@@ -414,9 +411,12 @@ export const Route = createFileRoute("/api/admin-settings")({
             .select("*")
             .single();
           if (result.error && isMissingSchema(result.error)) {
+            const fallbackPayload = missingColumnMessage(result.error, "description")
+              ? modernPayload
+              : legacyPayload;
             result = await supabaseAdmin
               .from("announcements")
-              .insert(missingColumnMessage(result.error, "description") ? modernPayload : legacyPayload)
+              .insert(fallbackPayload)
               .select("*")
               .single();
           }
@@ -512,9 +512,12 @@ export const Route = createFileRoute("/api/admin-settings")({
             .select("*")
             .single();
           if (result.error && isMissingSchema(result.error)) {
+            const fallbackPayload = missingColumnMessage(result.error, "description")
+              ? modernPayload
+              : legacyPayload;
             result = await supabaseAdmin
               .from("announcements")
-              .update(missingColumnMessage(result.error, "description") ? modernPayload : legacyPayload)
+              .update(fallbackPayload)
               .eq("id", body.id)
               .select("*")
               .single();
