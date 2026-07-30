@@ -168,6 +168,19 @@ export const Route = createFileRoute("/api/admin-users")({
         const targetIsSuperAdmin = ((targetRoles ?? []) as Array<{ role: string }>).some(
           (r) => r.role === "super_admin",
         );
+        // Owner account: can act on anyone, can never be acted on.
+        const { data: actorProfile } = await db
+          .from("profiles")
+          .select("email")
+          .eq("id", auth.userId)
+          .maybeSingle();
+        const { data: targetProfile } = await db
+          .from("profiles")
+          .select("email")
+          .eq("id", body.id)
+          .maybeSingle();
+        const actorIsOwner = (actorProfile?.email ?? "").toLowerCase() === OWNER_EMAIL;
+        const targetIsOwner = (targetProfile?.email ?? "").toLowerCase() === OWNER_EMAIL;
         const destructiveAgainstSuperAdmin =
           targetIsSuperAdmin &&
           (body.status === "suspended" ||
@@ -175,8 +188,11 @@ export const Route = createFileRoute("/api/admin-users")({
             body.roleAction === "revoke_admin" ||
             body.unlimitedScans === false ||
             body.convertToPlan === "free_trial");
-        if (destructiveAgainstSuperAdmin || (targetIsSuperAdmin && !isSuperAdmin))
+        if (targetIsOwner && body.id !== auth.userId)
+          return new Response("The owner account is permanently protected.", { status: 403 });
+        if (!actorIsOwner && (destructiveAgainstSuperAdmin || (targetIsSuperAdmin && !isSuperAdmin)))
           return new Response("Original Super Admin accounts are protected.", { status: 403 });
+
 
         if (body.status) {
           if (!["pending", "approved", "rejected", "suspended"].includes(body.status))
