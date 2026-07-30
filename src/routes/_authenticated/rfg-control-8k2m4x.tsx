@@ -738,9 +738,9 @@ function AdminPage() {
             <HistoryView
               analyses={analyses}
               onSendSignal={sendSignal}
-              telegramConfigured={telegramStatus?.configured ?? false}
             />
           )}
+
           {section === "pendingTestimonials" && (
             <TestimonialsView
               title="Pending Testimonials"
