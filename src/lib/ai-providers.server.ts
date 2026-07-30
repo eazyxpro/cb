@@ -189,25 +189,42 @@ const BEDROCK_MODEL_META: ModelMeta[] = [
 
 export const PROVIDER_CATALOG: ProviderDefinition[] = [
   {
+    id: "openrouter",
+    label: "OpenRouter (primary)",
+    baseURL: "https://openrouter.ai/api/v1",
+    defaultModel: "openai/gpt-5.5",
+    envKeys: ["OPENROUTER_API_KEY"],
+    costPerMillion: { input: 1, output: 3 },
+    docs: "https://openrouter.ai/keys",
+    productionModels: OPENROUTER_PRODUCTION_MODELS,
+    visible: true,
+    modelMeta: OPENROUTER_MODEL_META,
+    taskModels: {
+      vision: "anthropic/claude-sonnet-4.6",
+      reasoning: "openai/gpt-5.5",
+      document: "google/gemini-3.1-pro-preview",
+      fast: "deepseek/deepseek-v4-pro",
+    },
+  },
+  {
     id: "bedrock",
-    label: "AWS Bedrock",
+    label: "AWS Bedrock (emergency)",
     baseURL: "https://bedrock-runtime.{region}.amazonaws.com",
     defaultModel: "anthropic.claude-3-5-sonnet-20240620-v1:0",
     envKeys: ["AWS_ACCESS_KEY_ID"],
     costPerMillion: { input: 3, output: 15 },
     apiStyle: "bedrock",
     docs: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
+    visible: true,
+    modelMeta: BEDROCK_MODEL_META,
+    taskModels: {
+      vision: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+      reasoning: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+      document: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+      fast: "anthropic.claude-3-5-haiku-20241022-v1:0",
+    },
   },
-  {
-    id: "openrouter",
-    label: "OpenRouter",
-    baseURL: "https://openrouter.ai/api/v1",
-    defaultModel: "google/gemini-3.1-pro-preview",
-    envKeys: ["OPENROUTER_API_KEY"],
-    costPerMillion: { input: 1, output: 3 },
-    docs: "https://openrouter.ai/keys",
-    productionModels: OPENROUTER_PRODUCTION_MODELS,
-  },
+
   {
     id: "gemini",
     label: "Google AI Studio",
