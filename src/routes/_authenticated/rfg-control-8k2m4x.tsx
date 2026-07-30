@@ -3144,11 +3144,9 @@ function ConceptList({ label, items }: { label: string; items?: string[] }) {
 function HistoryView({
   analyses,
   onSendSignal,
-  telegramConfigured,
 }: {
   analyses: Analysis[];
   onSendSignal: (id: string) => void;
-  telegramConfigured: boolean;
 }) {
   return (
     <div className="glass overflow-hidden rounded-xl">
@@ -3164,7 +3162,7 @@ function HistoryView({
                 <th className="p-3">Verdict</th>
                 <th className="p-3">Confidence</th>
                 <th className="p-3">Images</th>
-                <th className="p-3 text-right">Telegram</th>
+                <th className="p-3 text-right">Signal</th>
               </tr>
             </thead>
             <tbody>
@@ -3181,11 +3179,10 @@ function HistoryView({
                   <td className="p-3">{a.image_count}</td>
                   <td className="p-3 text-right">
                     <button
-                      disabled={!telegramConfigured}
                       onClick={() => onSendSignal(a.id)}
-                      className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10 disabled:opacity-40"
+                      className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10"
                     >
-                      Send to Telegram
+                      Publish Signal
                     </button>
                   </td>
                 </tr>
@@ -3197,6 +3194,7 @@ function HistoryView({
     </div>
   );
 }
+
 
 function TestimonialsView({
   title,
