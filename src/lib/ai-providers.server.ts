@@ -655,7 +655,11 @@ function parseBedrockCredentials(value: string) {
   return null;
 }
 
-export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvider | null {
+export function resolveProvider(
+  id: ProviderId,
+  config: AiConfig,
+  task: AiTask = "auto",
+): ResolvedProvider | null {
   const def = getProviderDefinition(id);
   if (!def) return null;
   const settings = config.providers?.[id] ?? {};
@@ -672,15 +676,26 @@ export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvi
     id === "bedrock" ? def.baseURL.replace("{region}", region ?? "us-east-1") : configuredBase;
   if (!baseURL) return null;
 
+  // Intelligent selection: a task-specific model wins, otherwise the admin's pick.
+  const taskModel = task !== "auto" ? def.taskModels?.[task] : "";
+  const chosen = taskModel || settings.model?.trim() || envModelFor(id) || def.defaultModel;
+
   return {
     id,
-    model: normalizeModel(id, settings.model?.trim() || envModelFor(id) || def.defaultModel),
+    model: normalizeModel(id, chosen),
     apiKey,
     baseURL,
     def,
     region,
   };
 }
+
+/** Models tried inside one provider before moving to the next provider. */
+function modelCandidates(provider: ResolvedProvider) {
+  const known = provider.def.productionModels ?? provider.def.modelMeta?.map((m) => m.id) ?? [];
+  return [provider.model, ...known.filter((model) => model !== provider.model)].slice(0, 3);
+}
+
 
 function envModelFor(id: ProviderId) {
   if (id === "gemini") return envValue("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL;
