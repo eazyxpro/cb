@@ -304,9 +304,10 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   primary: "gemini",
   fallback: "",
   emergency: "",
-  retries: 0,
+  retries: 1,
   providers: {},
 };
+
 
 export function getProviderDefinition(id: string): ProviderDefinition | undefined {
   return PROVIDER_CATALOG.find((provider) => provider.id === id);
