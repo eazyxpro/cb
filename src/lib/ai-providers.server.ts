@@ -298,9 +298,9 @@ export class AiUnavailableError extends Error {
 }
 
 export const DEFAULT_AI_CONFIG: AiConfig = {
-  primary: "bedrock",
-  fallback: "openrouter",
-  emergency: "gemini",
+  primary: "gemini",
+  fallback: "",
+  emergency: "",
   retries: 0,
   providers: {},
 };
@@ -484,7 +484,8 @@ export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvi
       ? settings.baseURL?.trim() || envValue("AWS_REGION", "AWS_DEFAULT_REGION") || "us-east-1"
       : undefined;
   const configuredBase = settings.baseURL?.trim() || def.baseURL;
-  const baseURL = id === "bedrock" ? def.baseURL.replace("{region}", region ?? "us-east-1") : configuredBase;
+  const baseURL =
+    id === "bedrock" ? def.baseURL.replace("{region}", region ?? "us-east-1") : configuredBase;
   if (!baseURL) return null;
 
   return {
@@ -509,12 +510,6 @@ export function buildChain(config: AiConfig): ResolvedProvider[] {
   for (const id of [config.primary, config.fallback, config.emergency]) {
     if (id && !ordered.includes(id)) ordered.push(id);
   }
-  for (const def of PROVIDER_CATALOG) {
-    if (!ordered.includes(def.id) && config.providers?.[def.id]?.enabled === true) ordered.push(def.id);
-  }
-  for (const def of PROVIDER_CATALOG) {
-    if (!ordered.includes(def.id) && envKeyFor(def)) ordered.push(def.id);
-  }
   return ordered
     .map((id) => resolveProvider(id, config))
     .filter((provider): provider is ResolvedProvider => Boolean(provider));
@@ -534,18 +529,18 @@ function friendlyError(error: unknown) {
   const status = statusOf(error);
   const raw = (error as Error)?.message || "Unknown provider error";
   const lower = raw.toLowerCase();
-  if (status === 401 || lower.includes("api key")) return `Invalid API key — ${raw}`;
+  if (status === 401 || lower.includes("api key")) return "Invalid API key.";
   if (status === 403 || lower.includes("forbidden")) {
-    return `Forbidden — the key is valid-looking but this provider blocked the request. Check key restrictions, billing/credits, region, or model access. ${raw}`;
+    return "Provider access is forbidden. Check key restrictions, billing, region, and model access.";
   }
   if (status === 404 || lower.includes("model") || lower.includes("not found")) {
-    return `Model unavailable — choose a detected model that this key can access. ${raw}`;
+    return "Model unavailable. Choose a model this key can access.";
   }
   if (status === 429 || lower.includes("quota") || lower.includes("rate")) {
-    return `Quota or rate limit reached — add credits, wait, or switch providers. ${raw}`;
+    return "Quota or rate limit reached. Add credits, wait, or switch providers.";
   }
-  if (lower.includes("timeout")) return `Network timeout — provider did not answer fast enough. ${raw}`;
-  return `${status ?? "ERR"}: ${raw}`;
+  if (lower.includes("timeout")) return "Network timeout. Provider did not answer fast enough.";
+  return `Provider error ${status ?? "ERR"}.`;
 }
 
 function normalizeMessagesForOriginalPath(messages: ModelMessage[]): ModelMessage[] {
@@ -654,7 +649,13 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
         const status = statusOf(error);
         lastStatus = status ?? lastStatus;
         const reason = friendlyError(error).slice(0, 700);
-        attempts.push({ provider: provider.id, model: provider.model, status: String(status ?? "ERR"), ms, reason });
+        attempts.push({
+          provider: provider.id,
+          model: provider.model,
+          status: String(status ?? "ERR"),
+          ms,
+          reason,
+        });
         void logAttempt({
           user_id: options.userId ?? null,
           purpose: options.purpose,
@@ -705,14 +706,19 @@ function productionModelFilter(def: ProviderDefinition, models: string[]) {
 
 function recommendModel(def: ProviderDefinition, models: string[]) {
   if (def.productionModels?.length) return models[0] || def.defaultModel;
-  const vision = models.find((model) => /vision|vl|gpt-4o|gemini|claude|llama-4|pixtral|qwen/i.test(model));
+  const vision = models.find((model) =>
+    /vision|vl|gpt-4o|gemini|claude|llama-4|pixtral|qwen/i.test(model),
+  );
   return vision || models[0] || def.defaultModel;
 }
 
 export async function discoverProviderModels(id: ProviderId, override?: ProviderSettings) {
   const config = await loadAiConfig();
   if (override) {
-    config.providers = { ...config.providers, [id]: { ...config.providers?.[id], ...override, enabled: true } };
+    config.providers = {
+      ...config.providers,
+      [id]: { ...config.providers?.[id], ...override, enabled: true },
+    };
   }
   const resolved = resolveProvider(id, config);
   if (!resolved) return { ok: false, models: [], error: "Missing API key, model, or base URL." };
@@ -738,7 +744,11 @@ export async function discoverProviderModels(id: ProviderId, override?: Provider
     }
     const res = await providerFetch(resolved, resolved.def.discoveryPath || "/models");
     if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const json = (await res.json()) as { data?: unknown[]; results?: unknown[]; models?: unknown[] };
+    const json = (await res.json()) as {
+      data?: unknown[];
+      results?: unknown[];
+      models?: unknown[];
+    };
     const rawRows = json.data ?? json.results ?? json.models ?? [];
     const discovered = rawRows.map(modelId).filter(Boolean);
     const models = productionModelFilter(resolved.def, discovered).slice(0, 80);
@@ -757,7 +767,13 @@ export async function discoverProviderModels(id: ProviderId, override?: Provider
       ms: Date.now() - started,
     };
   } catch (error) {
-    return { ok: false, provider: resolved.id, models: [], ms: Date.now() - started, error: friendlyError(error) };
+    return {
+      ok: false,
+      provider: resolved.id,
+      models: [],
+      ms: Date.now() - started,
+      error: friendlyError(error),
+    };
   }
 }
 
@@ -765,7 +781,10 @@ export async function testProvider(id: ProviderId, override?: ProviderSettings) 
   const discovered = await discoverProviderModels(id, override);
   const config = await loadAiConfig();
   if (override) {
-    config.providers = { ...config.providers, [id]: { ...config.providers?.[id], ...override, enabled: true } };
+    config.providers = {
+      ...config.providers,
+      [id]: { ...config.providers?.[id], ...override, enabled: true },
+    };
   }
   const resolved = resolveProvider(id, config);
   if (!resolved) return { ok: false, error: "Missing API key, model, or base URL." };

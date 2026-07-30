@@ -279,7 +279,10 @@ function ScannerPage() {
           (text.trim().startsWith("<!doctype") || text.trim().startsWith("<html"))
         ) {
           clean =
-            "The scanner hit a server configuration error. Check the required Vercel environment variables, then redeploy.";
+            "The scanner hit a server issue. Contact support with a screenshot of this issue so we can fix it.";
+        } else if (clean === text && /all ai providers failed|api key|forbidden|billing|credits|model unavailable|admin/i.test(text)) {
+          clean =
+            "The scanner could not connect to the analysis engine right now. Contact support with a screenshot of this issue so we can fix it.";
         }
         setError(clean);
         return;

@@ -11,10 +11,17 @@ function isMissingSchema(error: unknown) {
   return (
     value?.code === "42703" ||
     value?.code === "42P01" ||
+    value?.code === "PGRST204" ||
     value?.code === "PGRST205" ||
     message.includes("schema cache") ||
+    message.toLowerCase().includes("could not find") ||
     message.includes("does not exist")
   );
+}
+
+function missingColumnMessage(error: unknown, column: string) {
+  const value = error as { message?: string } | null;
+  return (value?.message ?? "").toLowerCase().includes(column.toLowerCase());
 }
 
 function validNewsBody(body: unknown):
@@ -107,25 +114,16 @@ function cleanAnnouncementBody(body: AnnouncementBody): AnnouncementBody | Respo
   const priority = ["low", "normal", "high", "urgent"].includes(String(body.priority))
     ? body.priority
     : "normal";
-  const scheduledAt = body.scheduled_at ? new Date(body.scheduled_at) : null;
-  const expiresAt = body.expires_at ? new Date(body.expires_at) : null;
   if (!title || !text)
     return new Response("Announcement title and body are required", { status: 400 });
-  if (
-    (scheduledAt && Number.isNaN(scheduledAt.getTime())) ||
-    (expiresAt && Number.isNaN(expiresAt.getTime()))
-  ) {
-    return new Response("Announcement dates are invalid", { status: 400 });
-  }
   return {
-    
     title: title.slice(0, 160),
     body: text.slice(0, 3000),
     priority,
     pinned: body.pinned === true,
     hidden: body.hidden === true,
-    scheduled_at: scheduledAt?.toISOString() ?? null,
-    expires_at: expiresAt?.toISOString() ?? null,
+    scheduled_at: null,
+    expires_at: null,
   };
 }
 
@@ -141,7 +139,6 @@ function cleanBrokerBody(body: BrokerBody): BrokerBody | Response {
     return new Response("Broker referral URL is invalid", { status: 400 });
   }
   return {
-    
     name: name.slice(0, 80),
     logo_url: body.logo_url?.trim() || null,
     description: description.slice(0, 500),
@@ -167,8 +164,6 @@ export const Route = createFileRoute("/api/admin-settings")({
             .from("announcements")
             .select("id, title, body, priority, pinned, scheduled_at, expires_at, created_at")
             .eq("hidden", false)
-            .or(`scheduled_at.is.null,scheduled_at.lte.${new Date().toISOString()}`)
-            .or(`expires_at.is.null,expires_at.gt.${new Date().toISOString()}`)
             .order("pinned", { ascending: false })
             .order("created_at", { ascending: false });
           if (error && isMissingSchema(error)) return Response.json({ announcements: [] });
@@ -393,11 +388,39 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (payload instanceof Response) return payload;
           const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
           const supabaseAdmin = _saRaw as any;
-          const { data, error } = await supabaseAdmin
+          const id = crypto.randomUUID();
+          const withLegacyDescription = {
+            id,
+            ...payload,
+            description: payload.body,
+            created_by: auth.userId,
+          };
+          const modernPayload = { id, ...payload, created_by: auth.userId };
+          const legacyPayload = {
+            id,
+            title: payload.title,
+            description: payload.body,
+            priority: payload.priority,
+            pinned: payload.pinned,
+            hidden: payload.hidden,
+            created_by: auth.userId,
+          };
+          let result = await supabaseAdmin
             .from("announcements")
-            .insert({ id: crypto.randomUUID(), ...payload, created_by: auth.userId })
+            .insert(withLegacyDescription)
             .select("*")
             .single();
+          if (result.error && isMissingSchema(result.error)) {
+            const fallbackPayload = missingColumnMessage(result.error, "description")
+              ? modernPayload
+              : legacyPayload;
+            result = await supabaseAdmin
+              .from("announcements")
+              .insert(fallbackPayload)
+              .select("*")
+              .single();
+          }
+          const { data, error } = result;
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ announcement: data }, { status: 201 });
         }
@@ -473,12 +496,33 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (payload instanceof Response) return payload;
           const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
           const supabaseAdmin = _saRaw as any;
-          const { data, error } = await supabaseAdmin
+          const legacyPayload = {
+            title: payload.title,
+            description: payload.body,
+            priority: payload.priority,
+            pinned: payload.pinned,
+            hidden: payload.hidden,
+            updated_at: new Date().toISOString(),
+          };
+          const modernPayload = { ...payload, updated_at: legacyPayload.updated_at };
+          let result = await supabaseAdmin
             .from("announcements")
-            .update({ ...payload, updated_at: new Date().toISOString() })
+            .update({ ...payload, description: payload.body, updated_at: new Date().toISOString() })
             .eq("id", body.id)
             .select("*")
             .single();
+          if (result.error && isMissingSchema(result.error)) {
+            const fallbackPayload = missingColumnMessage(result.error, "description")
+              ? modernPayload
+              : legacyPayload;
+            result = await supabaseAdmin
+              .from("announcements")
+              .update(fallbackPayload)
+              .eq("id", body.id)
+              .select("*")
+              .single();
+          }
+          const { data, error } = result;
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ announcement: data });
         }

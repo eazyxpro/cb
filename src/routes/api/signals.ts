@@ -141,10 +141,11 @@ export const Route = createFileRoute("/api/signals")({
           signal = signalFromAnalysis(analysis);
         }
         const sent = await sendTelegramMessage(cfg.channelChatId!, signalText(signal));
+        const { break_even: _breakEven, explanation: _explanation, ...dbSignal } = signal;
         const { data, error } = await db
           .from("telegram_signals")
           .insert({
-            ...signal,
+            ...dbSignal,
             telegram_message_id: String(sent?.message_id ?? ""),
             published_by: auth.userId,
           })
