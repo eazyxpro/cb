@@ -242,7 +242,10 @@ export interface ProviderSettings {
   apiKey?: string;
   model?: string;
   baseURL?: string;
+  /** True when a stored key exists but cannot be decrypted with the current secret. */
+  keyBroken?: boolean;
 }
+
 
 export interface AiConfig {
   primary: ProviderId;
