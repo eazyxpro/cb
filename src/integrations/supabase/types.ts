@@ -1,462 +1,474 @@
-export type Json = string | number | boolean | null | { [key: string]: Json | undefined } | Json[];
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
 
 export type Database = {
   // Allows to automatically instantiate createClient with right options
   // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
   __InternalSupabase: {
-    PostgrestVersion: "14.5";
-  };
+    PostgrestVersion: "14.5"
+  }
   public: {
     Tables: {
       ai_logs: {
         Row: {
-          attempt: number;
-          created_at: string;
-          estimated_cost: number | null;
-          failure_reason: string | null;
-          id: string;
-          input_tokens: number | null;
-          model: string | null;
-          output_tokens: number | null;
-          provider: string | null;
-          purpose: string | null;
-          response_ms: number | null;
-          success: boolean;
-          user_id: string | null;
-        };
+          attempt: number
+          created_at: string
+          estimated_cost: number | null
+          failure_reason: string | null
+          id: string
+          input_tokens: number | null
+          model: string | null
+          output_tokens: number | null
+          provider: string | null
+          purpose: string | null
+          response_ms: number | null
+          success: boolean
+          user_id: string | null
+        }
         Insert: {
-          attempt?: number;
-          created_at?: string;
-          estimated_cost?: number | null;
-          failure_reason?: string | null;
-          id?: string;
-          input_tokens?: number | null;
-          model?: string | null;
-          output_tokens?: number | null;
-          provider?: string | null;
-          purpose?: string | null;
-          response_ms?: number | null;
-          success?: boolean;
-          user_id?: string | null;
-        };
+          attempt?: number
+          created_at?: string
+          estimated_cost?: number | null
+          failure_reason?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          provider?: string | null
+          purpose?: string | null
+          response_ms?: number | null
+          success?: boolean
+          user_id?: string | null
+        }
         Update: {
-          attempt?: number;
-          created_at?: string;
-          estimated_cost?: number | null;
-          failure_reason?: string | null;
-          id?: string;
-          input_tokens?: number | null;
-          model?: string | null;
-          output_tokens?: number | null;
-          provider?: string | null;
-          purpose?: string | null;
-          response_ms?: number | null;
-          success?: boolean;
-          user_id?: string | null;
-        };
-        Relationships: [];
-      };
+          attempt?: number
+          created_at?: string
+          estimated_cost?: number | null
+          failure_reason?: string | null
+          id?: string
+          input_tokens?: number | null
+          model?: string | null
+          output_tokens?: number | null
+          provider?: string | null
+          purpose?: string | null
+          response_ms?: number | null
+          success?: boolean
+          user_id?: string | null
+        }
+        Relationships: []
+      }
       analyses: {
         Row: {
-          analysis_kind: string;
-          confidence: string | null;
-          confidence_score: number | null;
-          created_at: string;
-          id: string;
-          image_count: number;
-          image_fingerprints: string[] | null;
-          journal_notes: string | null;
-          matched_strategy_id: string | null;
-          mode: string | null;
-          outcome: string | null;
-          pair: string | null;
-          parent_analysis_id: string | null;
-          per_strategy_scores: Json | null;
-          pnl_amount: number | null;
-          pnl_currency: string | null;
-          request_hash: string | null;
-          result_json: Json;
-          user_id: string | null;
-          verdict: string;
-        };
+          analysis_kind: string
+          confidence: string | null
+          confidence_score: number | null
+          created_at: string
+          id: string
+          image_count: number
+          image_fingerprints: string[] | null
+          journal_notes: string | null
+          matched_strategy_id: string | null
+          mode: string | null
+          outcome: string | null
+          pair: string | null
+          parent_analysis_id: string | null
+          per_strategy_scores: Json | null
+          pnl_amount: number | null
+          pnl_currency: string | null
+          request_hash: string | null
+          result_json: Json
+          user_id: string | null
+          verdict: string
+        }
         Insert: {
-          analysis_kind?: string;
-          confidence?: string | null;
-          confidence_score?: number | null;
-          created_at?: string;
-          id?: string;
-          image_count?: number;
-          image_fingerprints?: string[] | null;
-          journal_notes?: string | null;
-          matched_strategy_id?: string | null;
-          mode?: string | null;
-          outcome?: string | null;
-          pair?: string | null;
-          parent_analysis_id?: string | null;
-          per_strategy_scores?: Json | null;
-          pnl_amount?: number | null;
-          pnl_currency?: string | null;
-          request_hash?: string | null;
-          result_json: Json;
-          user_id?: string | null;
-          verdict: string;
-        };
+          analysis_kind?: string
+          confidence?: string | null
+          confidence_score?: number | null
+          created_at?: string
+          id?: string
+          image_count?: number
+          image_fingerprints?: string[] | null
+          journal_notes?: string | null
+          matched_strategy_id?: string | null
+          mode?: string | null
+          outcome?: string | null
+          pair?: string | null
+          parent_analysis_id?: string | null
+          per_strategy_scores?: Json | null
+          pnl_amount?: number | null
+          pnl_currency?: string | null
+          request_hash?: string | null
+          result_json: Json
+          user_id?: string | null
+          verdict: string
+        }
         Update: {
-          analysis_kind?: string;
-          confidence?: string | null;
-          confidence_score?: number | null;
-          created_at?: string;
-          id?: string;
-          image_count?: number;
-          image_fingerprints?: string[] | null;
-          journal_notes?: string | null;
-          matched_strategy_id?: string | null;
-          mode?: string | null;
-          outcome?: string | null;
-          pair?: string | null;
-          parent_analysis_id?: string | null;
-          per_strategy_scores?: Json | null;
-          pnl_amount?: number | null;
-          pnl_currency?: string | null;
-          request_hash?: string | null;
-          result_json?: Json;
-          user_id?: string | null;
-          verdict?: string;
-        };
+          analysis_kind?: string
+          confidence?: string | null
+          confidence_score?: number | null
+          created_at?: string
+          id?: string
+          image_count?: number
+          image_fingerprints?: string[] | null
+          journal_notes?: string | null
+          matched_strategy_id?: string | null
+          mode?: string | null
+          outcome?: string | null
+          pair?: string | null
+          parent_analysis_id?: string | null
+          per_strategy_scores?: Json | null
+          pnl_amount?: number | null
+          pnl_currency?: string | null
+          request_hash?: string | null
+          result_json?: Json
+          user_id?: string | null
+          verdict?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "analyses_matched_strategy_id_fkey";
-            columns: ["matched_strategy_id"];
-            isOneToOne: false;
-            referencedRelation: "strategies";
-            referencedColumns: ["id"];
+            foreignKeyName: "analyses_matched_strategy_id_fkey"
+            columns: ["matched_strategy_id"]
+            isOneToOne: false
+            referencedRelation: "strategies"
+            referencedColumns: ["id"]
           },
           {
-            foreignKeyName: "analyses_parent_analysis_id_fkey";
-            columns: ["parent_analysis_id"];
-            isOneToOne: false;
-            referencedRelation: "analyses";
-            referencedColumns: ["id"];
+            foreignKeyName: "analyses_parent_analysis_id_fkey"
+            columns: ["parent_analysis_id"]
+            isOneToOne: false
+            referencedRelation: "analyses"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       app_settings: {
         Row: {
-          ai_providers: Json;
-          gemini_api_key: string | null;
-          gemini_model: string | null;
-          id: string;
-          updated_at: string;
-          updated_by: string | null;
-        };
+          ai_providers: Json
+          gemini_api_key: string | null
+          gemini_model: string | null
+          id: string
+          updated_at: string
+          updated_by: string | null
+        }
         Insert: {
-          ai_providers?: Json;
-          gemini_api_key?: string | null;
-          gemini_model?: string | null;
-          id?: string;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
+          ai_providers?: Json
+          gemini_api_key?: string | null
+          gemini_model?: string | null
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
         Update: {
-          ai_providers?: Json;
-          gemini_api_key?: string | null;
-          gemini_model?: string | null;
-          id?: string;
-          updated_at?: string;
-          updated_by?: string | null;
-        };
-        Relationships: [];
-      };
+          ai_providers?: Json
+          gemini_api_key?: string | null
+          gemini_model?: string | null
+          id?: string
+          updated_at?: string
+          updated_by?: string | null
+        }
+        Relationships: []
+      }
       profiles: {
         Row: {
-          avatar_url: string | null;
-          created_at: string;
-          email: string | null;
-          full_name: string | null;
-          id: string;
-          status: Database["public"]["Enums"]["approval_status"];
-          updated_at: string;
-        };
+          avatar_url: string | null
+          created_at: string
+          email: string | null
+          full_name: string | null
+          id: string
+          status: Database["public"]["Enums"]["approval_status"]
+          updated_at: string
+        }
         Insert: {
-          avatar_url?: string | null;
-          created_at?: string;
-          email?: string | null;
-          full_name?: string | null;
-          id: string;
-          status?: Database["public"]["Enums"]["approval_status"];
-          updated_at?: string;
-        };
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id: string
+          status?: Database["public"]["Enums"]["approval_status"]
+          updated_at?: string
+        }
         Update: {
-          avatar_url?: string | null;
-          created_at?: string;
-          email?: string | null;
-          full_name?: string | null;
-          id?: string;
-          status?: Database["public"]["Enums"]["approval_status"];
-          updated_at?: string;
-        };
-        Relationships: [];
-      };
+          avatar_url?: string | null
+          created_at?: string
+          email?: string | null
+          full_name?: string | null
+          id?: string
+          status?: Database["public"]["Enums"]["approval_status"]
+          updated_at?: string
+        }
+        Relationships: []
+      }
       reviews: {
         Row: {
-          avatar_url: string | null;
-          comment: string;
-          country_code: string | null;
-          created_at: string;
-          id: string;
-          name: string;
-        };
+          avatar_url: string | null
+          comment: string
+          country_code: string | null
+          created_at: string
+          id: string
+          name: string
+        }
         Insert: {
-          avatar_url?: string | null;
-          comment: string;
-          country_code?: string | null;
-          created_at?: string;
-          id?: string;
-          name: string;
-        };
+          avatar_url?: string | null
+          comment: string
+          country_code?: string | null
+          created_at?: string
+          id?: string
+          name: string
+        }
         Update: {
-          avatar_url?: string | null;
-          comment?: string;
-          country_code?: string | null;
-          created_at?: string;
-          id?: string;
-          name?: string;
-        };
-        Relationships: [];
-      };
+          avatar_url?: string | null
+          comment?: string
+          country_code?: string | null
+          created_at?: string
+          id?: string
+          name?: string
+        }
+        Relationships: []
+      }
       strategies: {
         Row: {
-          category: string | null;
-          created_at: string;
-          description: string | null;
-          enabled: boolean;
-          id: string;
-          name: string;
-          short_code: string | null;
-          updated_at: string;
-          weight: number;
-        };
+          category: string | null
+          created_at: string
+          description: string | null
+          enabled: boolean
+          id: string
+          name: string
+          short_code: string | null
+          updated_at: string
+          weight: number
+        }
         Insert: {
-          category?: string | null;
-          created_at?: string;
-          description?: string | null;
-          enabled?: boolean;
-          id?: string;
-          name: string;
-          short_code?: string | null;
-          updated_at?: string;
-          weight?: number;
-        };
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          name: string
+          short_code?: string | null
+          updated_at?: string
+          weight?: number
+        }
         Update: {
-          category?: string | null;
-          created_at?: string;
-          description?: string | null;
-          enabled?: boolean;
-          id?: string;
-          name?: string;
-          short_code?: string | null;
-          updated_at?: string;
-          weight?: number;
-        };
-        Relationships: [];
-      };
+          category?: string | null
+          created_at?: string
+          description?: string | null
+          enabled?: boolean
+          id?: string
+          name?: string
+          short_code?: string | null
+          updated_at?: string
+          weight?: number
+        }
+        Relationships: []
+      }
       strategy_documents: {
         Row: {
-          created_at: string;
-          extracted_text: string | null;
-          id: string;
-          kind: string;
-          mime: string | null;
-          storage_path: string | null;
-          strategy_id: string;
-          title: string;
-        };
+          created_at: string
+          extracted_text: string | null
+          id: string
+          kind: string
+          mime: string | null
+          storage_path: string | null
+          strategy_id: string
+          title: string
+        }
         Insert: {
-          created_at?: string;
-          extracted_text?: string | null;
-          id?: string;
-          kind: string;
-          mime?: string | null;
-          storage_path?: string | null;
-          strategy_id: string;
-          title: string;
-        };
+          created_at?: string
+          extracted_text?: string | null
+          id?: string
+          kind: string
+          mime?: string | null
+          storage_path?: string | null
+          strategy_id: string
+          title: string
+        }
         Update: {
-          created_at?: string;
-          extracted_text?: string | null;
-          id?: string;
-          kind?: string;
-          mime?: string | null;
-          storage_path?: string | null;
-          strategy_id?: string;
-          title?: string;
-        };
+          created_at?: string
+          extracted_text?: string | null
+          id?: string
+          kind?: string
+          mime?: string | null
+          storage_path?: string | null
+          strategy_id?: string
+          title?: string
+        }
         Relationships: [
           {
-            foreignKeyName: "strategy_documents_strategy_id_fkey";
-            columns: ["strategy_id"];
-            isOneToOne: false;
-            referencedRelation: "strategies";
-            referencedColumns: ["id"];
+            foreignKeyName: "strategy_documents_strategy_id_fkey"
+            columns: ["strategy_id"]
+            isOneToOne: false
+            referencedRelation: "strategies"
+            referencedColumns: ["id"]
           },
-        ];
-      };
+        ]
+      }
       user_roles: {
         Row: {
-          created_at: string;
-          id: string;
-          role: Database["public"]["Enums"]["app_role"];
-          user_id: string;
-        };
+          created_at: string
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
         Insert: {
-          created_at?: string;
-          id?: string;
-          role: Database["public"]["Enums"]["app_role"];
-          user_id: string;
-        };
+          created_at?: string
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
         Update: {
-          created_at?: string;
-          id?: string;
-          role?: Database["public"]["Enums"]["app_role"];
-          user_id?: string;
-        };
-        Relationships: [];
-      };
-    };
+          created_at?: string
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
     Views: {
-      [_ in never]: never;
-    };
+      [_ in never]: never
+    }
     Functions: {
       has_role: {
         Args: {
-          _role: Database["public"]["Enums"]["app_role"];
-          _user_id: string;
-        };
-        Returns: boolean;
-      };
-      is_admin: { Args: { _user_id: string }; Returns: boolean };
-      is_approved: { Args: { _user_id: string }; Returns: boolean };
-    };
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+      is_admin: { Args: { _user_id: string }; Returns: boolean }
+      is_approved: { Args: { _user_id: string }; Returns: boolean }
+    }
     Enums: {
-      app_role: "super_admin" | "admin" | "user";
-      approval_status: "pending" | "approved" | "rejected" | "suspended";
-    };
+      app_role: "super_admin" | "admin" | "user"
+      approval_status: "pending" | "approved" | "rejected" | "suspended"
+    }
     CompositeTypes: {
-      [_ in never]: never;
-    };
-  };
-};
+      [_ in never]: never
+    }
+  }
+}
 
-type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">;
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
 
-type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">];
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
 
 export type Tables<
   DefaultSchemaTableNameOrOptions extends
     | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
     | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
         DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
       DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
-      Row: infer R;
+      Row: infer R
     }
     ? R
     : never
-  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
-    ? (DefaultSchema["Tables"] & DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
-        Row: infer R;
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
       }
       ? R
       : never
-    : never;
+    : never
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Insert: infer I;
+      Insert: infer I
     }
     ? I
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Insert: infer I;
+        Insert: infer I
       }
       ? I
       : never
-    : never;
+    : never
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
-  TableName extends (DefaultSchemaTableNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaTableNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
-      Update: infer U;
+      Update: infer U
     }
     ? U
     : never
   : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
     ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
-        Update: infer U;
+        Update: infer U
       }
       ? U
       : never
-    : never;
+    : never
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
-  EnumName extends (DefaultSchemaEnumNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
-    : never) = never,
+    : never = never,
 > = DefaultSchemaEnumNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
   : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
     ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
-    : never;
+    : never
 
 export type CompositeTypes<
   PublicCompositeTypeNameOrOptions extends
-    keyof DefaultSchema["CompositeTypes"] | { schema: keyof DatabaseWithoutInternals },
-  CompositeTypeName extends (PublicCompositeTypeNameOrOptions extends {
-    schema: keyof DatabaseWithoutInternals;
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
   }
     ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
-    : never) = never,
+    : never = never,
 > = PublicCompositeTypeNameOrOptions extends {
-  schema: keyof DatabaseWithoutInternals;
+  schema: keyof DatabaseWithoutInternals
 }
   ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
   : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
     ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
-    : never;
+    : never
 
 export const Constants = {
   public: {
@@ -465,4 +477,4 @@ export const Constants = {
       approval_status: ["pending", "approved", "rejected", "suspended"],
     },
   },
-} as const;
+} as const
