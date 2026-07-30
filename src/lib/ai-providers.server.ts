@@ -649,7 +649,13 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
         const status = statusOf(error);
         lastStatus = status ?? lastStatus;
         const reason = friendlyError(error).slice(0, 700);
-        attempts.push({ provider: provider.id, model: provider.model, status: String(status ?? "ERR"), ms, reason });
+        attempts.push({
+          provider: provider.id,
+          model: provider.model,
+          status: String(status ?? "ERR"),
+          ms,
+          reason,
+        });
         void logAttempt({
           user_id: options.userId ?? null,
           purpose: options.purpose,
@@ -700,14 +706,19 @@ function productionModelFilter(def: ProviderDefinition, models: string[]) {
 
 function recommendModel(def: ProviderDefinition, models: string[]) {
   if (def.productionModels?.length) return models[0] || def.defaultModel;
-  const vision = models.find((model) => /vision|vl|gpt-4o|gemini|claude|llama-4|pixtral|qwen/i.test(model));
+  const vision = models.find((model) =>
+    /vision|vl|gpt-4o|gemini|claude|llama-4|pixtral|qwen/i.test(model),
+  );
   return vision || models[0] || def.defaultModel;
 }
 
 export async function discoverProviderModels(id: ProviderId, override?: ProviderSettings) {
   const config = await loadAiConfig();
   if (override) {
-    config.providers = { ...config.providers, [id]: { ...config.providers?.[id], ...override, enabled: true } };
+    config.providers = {
+      ...config.providers,
+      [id]: { ...config.providers?.[id], ...override, enabled: true },
+    };
   }
   const resolved = resolveProvider(id, config);
   if (!resolved) return { ok: false, models: [], error: "Missing API key, model, or base URL." };
@@ -733,7 +744,11 @@ export async function discoverProviderModels(id: ProviderId, override?: Provider
     }
     const res = await providerFetch(resolved, resolved.def.discoveryPath || "/models");
     if (!res.ok) throw new Error(`${res.status}: ${(await res.text()).slice(0, 300)}`);
-    const json = (await res.json()) as { data?: unknown[]; results?: unknown[]; models?: unknown[] };
+    const json = (await res.json()) as {
+      data?: unknown[];
+      results?: unknown[];
+      models?: unknown[];
+    };
     const rawRows = json.data ?? json.results ?? json.models ?? [];
     const discovered = rawRows.map(modelId).filter(Boolean);
     const models = productionModelFilter(resolved.def, discovered).slice(0, 80);
@@ -752,7 +767,13 @@ export async function discoverProviderModels(id: ProviderId, override?: Provider
       ms: Date.now() - started,
     };
   } catch (error) {
-    return { ok: false, provider: resolved.id, models: [], ms: Date.now() - started, error: friendlyError(error) };
+    return {
+      ok: false,
+      provider: resolved.id,
+      models: [],
+      ms: Date.now() - started,
+      error: friendlyError(error),
+    };
   }
 }
 
@@ -760,7 +781,10 @@ export async function testProvider(id: ProviderId, override?: ProviderSettings) 
   const discovered = await discoverProviderModels(id, override);
   const config = await loadAiConfig();
   if (override) {
-    config.providers = { ...config.providers, [id]: { ...config.providers?.[id], ...override, enabled: true } };
+    config.providers = {
+      ...config.providers,
+      [id]: { ...config.providers?.[id], ...override, enabled: true },
+    };
   }
   const resolved = resolveProvider(id, config);
   if (!resolved) return { ok: false, error: "Missing API key, model, or base URL." };
