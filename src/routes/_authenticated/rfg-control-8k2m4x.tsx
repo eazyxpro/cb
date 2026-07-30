@@ -443,9 +443,8 @@ function AdminPage() {
       });
       if (!res.ok) alert(await res.text());
       await loadTestimonials();
-      await loadTelegramStatus();
     },
-    [loadTestimonials, loadTelegramStatus],
+    [loadTestimonials],
   );
 
   const sendSignal = useCallback(
@@ -458,10 +457,10 @@ function AdminPage() {
       });
       if (!res.ok) alert(await res.text());
       await loadSignals();
-      await loadTelegramStatus();
     },
-    [loadSignals, loadTelegramStatus],
+    [loadSignals],
   );
+
 
   const updateSignalStatus = useCallback(
     async (id: string, status: string) => {
