@@ -231,9 +231,9 @@ type Section =
   | "pendingTestimonials"
   | "publishedTestimonials"
   | "signals"
-  | "telegram"
   | "journal"
   | "api"
+
   | "announcements"
   | "brokers"
   | "analytics"
