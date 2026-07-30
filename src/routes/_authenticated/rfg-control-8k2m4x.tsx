@@ -28,6 +28,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
 import { AiManagementPanel } from "@/components/admin/AiManagementPanel";
 import { SignalsPanel } from "@/components/admin/SignalsPanel";
+import { SystemPanel } from "@/components/admin/SystemPanel";
+
 
 import { BrandBackdrop } from "@/components/brand/BrandBackdrop";
 
