@@ -329,7 +329,7 @@ export const Route = createFileRoute("/api/admin-users")({
         }
 
         if (body.roleAction) {
-          if (!isSuperAdmin)
+          if (!isSuperAdmin && !actorIsOwner)
             return new Response("Only Super Admins can change admin roles", { status: 403 });
           if (body.roleAction === "grant_admin") {
             const { error } = await db
@@ -337,13 +337,16 @@ export const Route = createFileRoute("/api/admin-users")({
               .upsert({ user_id: body.id, role: "admin" });
             if (error) return new Response(error.message, { status: 500 });
           } else {
+            // The owner may strip super_admin too; other admins can only strip 'admin'.
+            const roles = actorIsOwner ? ["admin", "super_admin"] : ["admin"];
             const { error } = await db
               .from("user_roles")
               .delete()
               .eq("user_id", body.id)
-              .eq("role", "admin");
+              .in("role", roles);
             if (error) return new Response(error.message, { status: 500 });
           }
+
           await db.from("user_activity").insert({
             actor_user_id: auth.userId,
             target_user_id: body.id,
