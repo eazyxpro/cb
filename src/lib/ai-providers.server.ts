@@ -298,9 +298,9 @@ export class AiUnavailableError extends Error {
 }
 
 export const DEFAULT_AI_CONFIG: AiConfig = {
-  primary: "bedrock",
-  fallback: "openrouter",
-  emergency: "gemini",
+  primary: "gemini",
+  fallback: "",
+  emergency: "",
   retries: 0,
   providers: {},
 };

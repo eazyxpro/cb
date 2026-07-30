@@ -316,9 +316,13 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
           raw = text;
         } catch (e) {
           if (e instanceof AiUnavailableError) {
-            return new Response(e.message, {
+            console.error("analyze AI provider failure", e.message, e.attempts);
+            return new Response(
+              "The scanner could not connect to the analysis engine right now. Contact support with a screenshot of this issue so we can fix it.",
+              {
               status: e.status >= 400 && e.status < 600 ? e.status : 503,
-            });
+              },
+            );
           }
           const err = e as {
             statusCode?: number;
@@ -329,13 +333,13 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
           const responseBody = err.lastError?.responseBody ?? "";
           if (statusCode === 429) {
             const message = responseBody.includes("prepayment credits are depleted")
-              ? "Gemini credits are depleted. Add credits or replace GEMINI_API_KEY with a funded Google AI Studio key, then redeploy."
+              ? "The analysis engine has run out of AI credits. Contact support with a screenshot of this issue."
               : "Gemini rate limit reached. Please wait and try again shortly.";
             return new Response(message, { status: 429 });
           }
           if (statusCode === 402)
             return new Response(
-              "AI provider billing is not active. Check the Gemini API key billing/quota in Google AI Studio.",
+              "The analysis engine billing is not active. Contact support with a screenshot of this issue.",
               {
                 status: 402,
               },
@@ -343,17 +347,20 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
           console.error("analyze error", e);
           if (statusCode === 404) {
             return new Response(
-              "Gemini model is unavailable for this API key. The app now defaults to gemini-2.0-flash; redeploy or remove any stale GEMINI_MODEL value.",
+              "The selected analysis model is unavailable right now. Contact support with a screenshot of this issue.",
               { status: 500 },
             );
           }
           if (statusCode === 400 || statusCode === 401) {
             return new Response(
-              "Gemini rejected the AI request. Check that GEMINI_API_KEY is a valid Google AI Studio API key for Gemini, then redeploy.",
+              "The scanner could not verify the analysis engine. Contact support with a screenshot of this issue.",
               { status: 500 },
             );
           }
-          return new Response(err.message || "AI error", { status: 500 });
+          return new Response(
+            "The scanner hit an unexpected analysis error. Contact support with a screenshot of this issue.",
+            { status: 500 },
+          );
         }
 
         const cleaned = raw
