@@ -596,7 +596,7 @@ async function callOpenAiCompatible(provider: ResolvedProvider, options: RunAiOp
   });
 }
 
-async function callBedrock(provider: ResolvedProvider, options: RunAiOptions) {
+async function callBedrock(provider: ResolvedProvider, options: RunAiOptions): Promise<never> {
   const creds = parseBedrockCredentials(provider.apiKey);
   if (!creds) {
     throw new Error(
