@@ -398,7 +398,10 @@ export function AiManagementPanel({
               </button>
               <button
                 onClick={async () => {
-                  await post({ action: "remove-key", provider: activeEntry.id }, `r-${activeEntry.id}`);
+                  await post(
+                    { action: "remove-key", provider: activeEntry.id },
+                    `r-${activeEntry.id}`,
+                  );
                   setStatus((prev) => ({ ...prev, [activeEntry.id]: "OK · key removed" }));
                   void load();
                 }}

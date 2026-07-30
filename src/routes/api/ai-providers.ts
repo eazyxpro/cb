@@ -35,7 +35,6 @@ function redact(config: AiConfig) {
   return { ...config, providers };
 }
 
-
 function isProviderId(value: unknown): value is ProviderId {
   return typeof value === "string" && PROVIDER_CATALOG.some((provider) => provider.id === value);
 }
@@ -117,7 +116,8 @@ export const Route = createFileRoute("/api/ai-providers")({
         const current = await loadAiConfig();
 
         if (body.action === "save-provider" && body.provider) {
-          if (!isProviderId(body.provider)) return new Response("unknown provider", { status: 400 });
+          if (!isProviderId(body.provider))
+            return new Response("unknown provider", { status: 400 });
           const existing = current.providers?.[body.provider] ?? {};
           current.providers = {
             ...current.providers,
@@ -146,7 +146,8 @@ export const Route = createFileRoute("/api/ai-providers")({
         }
 
         if (body.action === "toggle-provider" && body.provider) {
-          if (!isProviderId(body.provider)) return new Response("unknown provider", { status: 400 });
+          if (!isProviderId(body.provider))
+            return new Response("unknown provider", { status: 400 });
           const existing = current.providers?.[body.provider] ?? {};
           current.providers = {
             ...current.providers,
@@ -157,7 +158,8 @@ export const Route = createFileRoute("/api/ai-providers")({
         }
 
         if (body.action === "remove-key" && body.provider) {
-          if (!isProviderId(body.provider)) return new Response("unknown provider", { status: 400 });
+          if (!isProviderId(body.provider))
+            return new Response("unknown provider", { status: 400 });
           const existing = current.providers?.[body.provider] ?? {};
           current.providers = {
             ...current.providers,
@@ -169,9 +171,12 @@ export const Route = createFileRoute("/api/ai-providers")({
 
         if (body.action === "save-routing") {
           const primary = isProviderId(body.primary) ? body.primary : DEFAULT_AI_CONFIG.primary;
-          const fallback = isProviderId(body.fallback) && body.fallback !== primary ? body.fallback : "";
+          const fallback =
+            isProviderId(body.fallback) && body.fallback !== primary ? body.fallback : "";
           const emergency =
-            isProviderId(body.emergency) && body.emergency !== primary && body.emergency !== fallback
+            isProviderId(body.emergency) &&
+            body.emergency !== primary &&
+            body.emergency !== fallback
               ? body.emergency
               : "";
           const next: AiConfig = {
@@ -194,7 +199,6 @@ export const Route = createFileRoute("/api/ai-providers")({
           const savedConfig = await saveAiConfig(next);
           return Response.json({ ok: true, config: redact(savedConfig) });
         }
-
 
         return new Response("unknown action", { status: 400 });
       },

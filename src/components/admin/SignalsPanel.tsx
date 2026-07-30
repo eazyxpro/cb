@@ -273,7 +273,11 @@ export function SignalsPanel({
       </motion.div>
 
       <div className="space-y-3">
-        {!loaded && <div className="glass rounded-2xl p-5 text-sm text-muted-foreground">Loading signals…</div>}
+        {!loaded && (
+          <div className="glass rounded-2xl p-5 text-sm text-muted-foreground">
+            Loading signals…
+          </div>
+        )}
         {loaded && !signals.length && (
           <div className="glass rounded-2xl p-5 text-sm text-muted-foreground">
             No signals yet. Publish your first one above.

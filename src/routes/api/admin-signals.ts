@@ -1,14 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
-const ORDER_TYPES = new Set([
-  "buy",
-  "sell",
-  "buy_limit",
-  "sell_limit",
-  "buy_stop",
-  "sell_stop",
-]);
+const ORDER_TYPES = new Set(["buy", "sell", "buy_limit", "sell_limit", "buy_stop", "sell_stop"]);
 
 const UPDATE_KINDS = new Set([
   "break_even",
@@ -171,8 +164,7 @@ export const Route = createFileRoute("/api/admin-signals")({
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });
         const body = (await request.json().catch(() => null)) as
-          | (SignalBody & { action?: string })
-          | null;
+          (SignalBody & { action?: string }) | null;
         if (!body) return new Response("Invalid body", { status: 400 });
 
         if (body.action === "publish" || body.action === "unpublish") {
