@@ -96,6 +96,7 @@ export function SignalsPanel({
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
 
   const load = useCallback(async () => {
     const headers = await authHeaders();
@@ -152,7 +153,76 @@ export function SignalsPanel({
     }
   };
 
+  // Runs the admin's chart screenshots through the same scan engine members
+  // use, then pre-fills this form with the result. Nothing is published
+  // automatically — you always review and edit before publishing.
+  const draftFromChart = async (fileList: FileList | null) => {
+    const files = Array.from(fileList ?? []).slice(0, 4);
+    if (!files.length) return;
+    setAiBusy(true);
+    setStatus(null);
+    try {
+      const images = await Promise.all(
+        files.map(
+          (file) =>
+            new Promise<{ dataUrl: string; mime: string }>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () =>
+                resolve({ dataUrl: String(reader.result), mime: file.type || "image/png" });
+              reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+              reader.readAsDataURL(file);
+            }),
+        ),
+      );
+      const headers = { "content-type": "application/json", ...(await authHeaders()) };
+      const res = await fetch("/api/admin-signals", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action: "analyze", images, tradingMode: "auto" }),
+      });
+      if (!res.ok) throw new Error(await res.text().catch(() => "Analysis failed"));
+      const { draft } = (await res.json()) as {
+        draft: {
+          pair: string;
+          order_type: string;
+          entry: string;
+          stop_loss: string;
+          tp1: string;
+          tp2: string;
+          tp3: string;
+          risk_note: string;
+          confidence: number | null;
+          notes: string;
+          verdict: string;
+        };
+      };
+      setForm((current) => ({
+        ...current,
+        pair: draft.pair || current.pair,
+        order_type: draft.order_type || current.order_type,
+        entry: draft.entry,
+        stop_loss: draft.stop_loss,
+        tp1: draft.tp1,
+        tp2: draft.tp2,
+        tp3: draft.tp3,
+        risk_note: draft.risk_note,
+        confidence: draft.confidence != null ? String(draft.confidence) : "",
+        notes: draft.notes,
+      }));
+      setStatus(
+        draft.verdict === "WAIT" || draft.verdict === "NO_STRATEGY_MATCH"
+          ? `Engine says ${draft.verdict.replace(/_/g, " ")} — review carefully before publishing.`
+          : `OK · draft filled from chart (${draft.verdict.replace(/_/g, " ")}). Review, then publish.`,
+      );
+    } catch (error) {
+      setStatus((error as Error).message || "Chart analysis failed");
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
   const field = (label: string, key: keyof typeof emptyForm, placeholder = "") => (
+
     <label className="block text-xs">
       <span className="font-semibold text-muted-foreground">{label}</span>
       <input
@@ -176,6 +246,30 @@ export function SignalsPanel({
           Signals live in the app. Pick who can see each one — free trial members only ever see the
           signals you tag for them.
         </p>
+
+        <div className="mt-4 rounded-xl border border-primary/40 bg-primary/5 p-4">
+          <p className="text-xs font-bold text-primary">Draft from a chart with the AI scanner</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Upload the chart screenshot and the same engine that powers member scans reads the pair,
+            direction, entry, stop loss and take profits, then fills the form below. You review and
+            edit everything before anything is published.
+          </p>
+          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              disabled={aiBusy || busy}
+              onChange={(event) => {
+                void draftFromChart(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            {aiBusy ? "Reading the chart…" : "Upload chart & auto-fill"}
+          </label>
+        </div>
+
 
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {field("Pair", "pair", "XAUUSD")}

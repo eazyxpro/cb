@@ -92,7 +92,7 @@ const RESET_MODES = [
   {
     id: "scan-history",
     label: "Clear old scan history",
-    note: "Deletes uploaded chart scans older than the age you choose.",
+    note: "Deletes scan records older than the age you choose. Chart images are never stored, so only the record and its fingerprint go.",
   },
   {
     id: "ai-cache",
@@ -100,24 +100,17 @@ const RESET_MODES = [
     note: "Forgets cached AI answers so the next upload is analysed fresh. History is kept.",
   },
   { id: "logs", label: "Clear old logs", note: "Deletes AI request logs older than the age below." },
-  {
-    id: "signals",
-    label: "Clear old signals",
-    note: "Deletes published signals and their updates older than the age below.",
-  },
-  {
-    id: "accounts",
-    label: "Delete all accounts",
-    note: 'Deletes every user except the permanent super admins. Needs "DELETE ACCOUNTS".',
-  },
 ] as const;
 
 const AGE_OPTIONS = [
+  { days: 2, label: "Older than 2 days" },
+  { days: 5, label: "Older than 5 days" },
   { days: 7, label: "Older than 7 days" },
   { days: 30, label: "Older than 30 days" },
   { days: 90, label: "Older than 90 days" },
   { days: 0, label: "Everything (no age limit)" },
 ] as const;
+
 
 
 export function SystemPanel({
@@ -130,7 +123,7 @@ export function SystemPanel({
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string>("");
-  const requiredWord = mode === "accounts" ? "DELETE ACCOUNTS" : "RESET";
+  const requiredWord = "RESET";
 
   const runReset = async () => {
     if (!window.confirm("This permanently deletes data. Continue?")) return;
@@ -190,7 +183,7 @@ export function SystemPanel({
             </button>
           ))}
         </div>
-        {mode !== "accounts" && (
+        {(
           <div className="mt-4 flex flex-wrap gap-2">
             {AGE_OPTIONS.map((option) => (
               <button
