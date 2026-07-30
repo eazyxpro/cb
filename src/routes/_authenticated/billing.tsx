@@ -37,6 +37,7 @@ function dateLabel(value: string | null) {
 }
 
 function planLabel(planCode: string) {
+  if (planCode === "signals") return "Signals";
   if (planCode === "pro") return "Pro";
   if (planCode === "elite") return "Elite";
   return "Free trial";

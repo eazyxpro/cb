@@ -79,17 +79,41 @@ export function AiManagementPanel({
   const [routingStatus, setRoutingStatus] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string>("");
   const [health, setHealth] = useState<HealthRow[]>([]);
+  const [loaded, setLoaded] = useState(false);
+  const [loadError, setLoadError] = useState<string | null>(null);
 
   const load = useCallback(async () => {
-    const headers = await authHeaders();
-    const res = await fetch("/api/ai-providers", { headers });
-    if (!res.ok) return;
-    const data = await res.json();
-    setConfig(data.config);
-    setCatalog(data.catalog);
-    setLogs(data.logs ?? []);
-    setHealth(data.health ?? []);
-    setSelectedProvider((prev) => prev || data.config?.primary || data.catalog?.[0]?.id || "");
+    setLoadError(null);
+    try {
+      const headers = await authHeaders();
+      // Never let a hung backend leave this panel spinning forever.
+      const res = await fetch("/api/ai-providers", {
+        headers,
+        signal: AbortSignal.timeout(20_000),
+      });
+      if (!res.ok) {
+        const detail = await res.text().catch(() => "");
+        throw new Error(
+          res.status === 401 || res.status === 403
+            ? "Your admin session expired. Sign out and back in, then reopen AI Management."
+            : detail || `AI Management could not load (HTTP ${res.status}).`,
+        );
+      }
+      const data = await res.json();
+      setConfig(data.config);
+      setCatalog(data.catalog);
+      setLogs(data.logs ?? []);
+      setHealth(data.health ?? []);
+      setSelectedProvider((prev) => prev || data.config?.primary || data.catalog?.[0]?.id || "");
+    } catch (error) {
+      setLoadError(
+        (error as Error).name === "TimeoutError"
+          ? "AI Management timed out while loading. Check your AI provider keys, then retry."
+          : (error as Error).message,
+      );
+    } finally {
+      setLoaded(true);
+    }
   }, [authHeaders]);
 
   useEffect(() => {
@@ -142,10 +166,25 @@ export function AiManagementPanel({
 
   if (!config)
     return (
-      <div className="glass rounded-2xl p-6 text-sm text-muted-foreground">
-        Loading AI management…
+      <div className="glass space-y-3 rounded-2xl p-6 text-sm text-muted-foreground">
+        {!loaded && <p>Loading AI management…</p>}
+        {loaded && (
+          <>
+            <p className="font-semibold text-destructive">
+              {loadError ?? "AI Management could not load."}
+            </p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            >
+              Retry
+            </button>
+          </>
+        )}
       </div>
     );
+
 
   const activeEntry =
     catalog.find((entry) => entry.id === selectedProvider) ??

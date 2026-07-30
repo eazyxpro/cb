@@ -18,8 +18,8 @@ export async function activateSubscriptionFromReference(
   const data = verified.data;
   const metadata = data.metadata ?? {};
   const userId = metadata.user_id as string | undefined;
-  const plan = metadata.plan as "scan_pack" | "pro" | "elite" | undefined;
-  if (!userId || (plan !== "scan_pack" && plan !== "pro" && plan !== "elite")) {
+  const plan = metadata.plan as "scan_pack" | "signals" | "pro" | "elite" | undefined;
+  if (!userId || (plan !== "scan_pack" && plan !== "signals" && plan !== "pro" && plan !== "elite")) {
     return { ok: false, message: "Payment verified but missing user/plan metadata" };
   }
 
@@ -102,7 +102,9 @@ export async function activateSubscriptionFromReference(
       const label =
         plan === "scan_pack"
           ? "Scan Pack ($20)"
-          : plan === "elite"
+          : plan === "signals"
+            ? "Signals (R200/mo)"
+            : plan === "elite"
             ? "Elite ($199/mo)"
             : "Pro ($45/mo)";
       await sendTelegramMessage(

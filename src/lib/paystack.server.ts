@@ -7,12 +7,19 @@
 // amount is USD price × USD_TO_ZAR_RATE. Keep the rate configurable in
 // Vercel because exchange rates move.
 
-export type PaystackProduct = "scan_pack" | "pro" | "elite";
+export type PaystackProduct = "scan_pack" | "signals" | "pro" | "elite";
 
 export const PLAN_PRICES_USD: Record<PaystackProduct, number> = {
   scan_pack: 20,
+  signals: 11,
   pro: 45,
   elite: 199,
+};
+
+/** Fixed local-currency prices that must not drift with the USD rate.
+ *  The Signals plan is advertised as exactly R200/month. */
+export const PLAN_PRICES_ZAR: Partial<Record<PaystackProduct, number>> = {
+  signals: 200,
 };
 
 export function getCurrency(): string {
@@ -47,6 +54,8 @@ export function getChargeAmountMinorUnits(product: PaystackProduct): {
     return { amount: Math.round(usd * 100), currency };
   }
   if (currency === "ZAR") {
+    const fixed = PLAN_PRICES_ZAR[product];
+    if (fixed) return { amount: Math.round(fixed * 100), currency };
     return { amount: Math.round(usd * getZarRate() * 100), currency };
   }
   // Any other Paystack-supported currency: same USD->rate approach, using
