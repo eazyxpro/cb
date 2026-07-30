@@ -1,0 +1,1 @@
+REVOKE EXECUTE ON FUNCTION public.protect_permanent_super_admins() FROM PUBLIC, anon, authenticated;
