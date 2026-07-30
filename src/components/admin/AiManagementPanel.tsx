@@ -349,11 +349,17 @@ export function AiManagementPanel({
           </div>
           {status[activeEntry.id] && (
             <p
-              className={`mt-2 text-[11px] ${status[activeEntry.id].startsWith("OK") ? "text-bull" : "text-destructive"}`}
+              className={`mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[11px] font-semibold ${
+                status[activeEntry.id].startsWith("OK")
+                  ? "border-bull/40 bg-bull/10 text-bull"
+                  : "border-destructive/40 bg-destructive/10 text-destructive"
+              }`}
             >
+              <span>{status[activeEntry.id].startsWith("OK") ? "✓" : "✕"}</span>
               {status[activeEntry.id]}
             </p>
           )}
+
         </motion.div>
       )}
 
