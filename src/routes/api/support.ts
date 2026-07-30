@@ -48,7 +48,9 @@ export const Route = createFileRoute("/api/support")({
           images.forEach((image) => content.push({ type: "image", image }));
           const { text } = await runAi({
             purpose: "support_assistant",
+            task: "fast",
             system: SUPPORT_SYSTEM_PROMPT,
+
             // The provider's multimodal content type is broader than the SDK's public union.
             // eslint-disable-next-line @typescript-eslint/no-explicit-any
             messages: [{ role: "user", content: content as any }],
