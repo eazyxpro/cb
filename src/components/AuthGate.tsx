@@ -131,8 +131,8 @@ function PublicAnnouncementPopup() {
 
 
   return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-sm">
-      <div className="relative w-full max-w-md rounded-3xl border border-primary/30 bg-black p-6 shadow-[0_0_80px_-20px] shadow-primary/60">
+    <div className="fixed inset-0 z-50 grid place-items-center bg-foreground/70 px-4 backdrop-blur-sm">
+      <div className="relative w-full max-w-md rounded-2xl border border-primary/30 bg-background p-6 shadow-[0_0_80px_-20px] shadow-primary/60">
         <button
           onClick={dismiss}
           className="absolute right-4 top-4 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
@@ -140,8 +140,11 @@ function PublicAnnouncementPopup() {
         >
           ×
         </button>
-        <div className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">
-          Announcement
+        <div className="flex items-center gap-3 pr-8">
+          <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-11 w-11 rounded-lg object-contain" />
+          <div className="inline-flex rounded-full border border-primary/40 bg-primary/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-primary">
+            EazyXPro announcement
+          </div>
         </div>
         <h3 className="mt-5 text-xl font-black">{announcement.title}</h3>
         <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground">
@@ -803,6 +806,7 @@ function PricingSection() {
             </ul>
             <Link
               to="/subscribe"
+              search={{ plan: plan.planCode }}
               className={`mt-5 rounded-lg px-4 py-2.5 text-center text-xs font-bold transition ${
                 plan.featured
                   ? "bg-primary text-primary-foreground hover:opacity-90"
