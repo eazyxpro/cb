@@ -31,6 +31,18 @@ export type ProviderId =
 
 type ProviderStyle = "openai-compatible" | "bedrock" | "replicate" | "edenai";
 
+/** What the caller is asking the AI to do. The engine picks the model from this. */
+export type AiTask = "auto" | "vision" | "reasoning" | "document" | "fast";
+
+export interface ModelMeta {
+  id: string;
+  label: string;
+  stars: number;
+  speed: "Fast" | "Balanced" | "Slower";
+  reasoning: "Basic" | "Strong" | "Highest";
+  usage: string;
+}
+
 export interface ProviderDefinition {
   id: ProviderId;
   label: string;
@@ -43,6 +55,11 @@ export interface ProviderDefinition {
   apiStyle?: ProviderStyle;
   discoveryPath?: string;
   productionModels?: string[];
+  /** Only visible providers are shown in the Admin UI. */
+  visible?: boolean;
+  /** Model chosen automatically per task. */
+  taskModels?: Partial<Record<Exclude<AiTask, "auto">, string>>;
+  modelMeta?: ModelMeta[];
 }
 
 const SEALED_PREFIX = "sealed:v1:";
@@ -55,6 +72,120 @@ const OPENROUTER_PRODUCTION_MODELS = [
   "google/gemini-3.1-pro-preview",
   "deepseek/deepseek-v4-pro",
 ];
+
+const OPENROUTER_MODEL_META: ModelMeta[] = [
+  {
+    id: "openai/gpt-5.5",
+    label: "GPT-5.5",
+    stars: 5,
+    speed: "Balanced",
+    reasoning: "Highest",
+    usage: "Best overall — complex multi-timeframe analysis",
+  },
+  {
+    id: "openai/gpt-5.2-pro",
+    label: "GPT-5.2 Pro",
+    stars: 5,
+    speed: "Slower",
+    reasoning: "Highest",
+    usage: "Deep reasoning on long strategy documents",
+  },
+  {
+    id: "anthropic/claude-sonnet-4.6",
+    label: "Claude Sonnet",
+    stars: 4,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Fast chart vision and everyday scans",
+  },
+  {
+    id: "anthropic/claude-opus-4.7",
+    label: "Claude Opus",
+    stars: 5,
+    speed: "Slower",
+    reasoning: "Highest",
+    usage: "Hardest confluence checks",
+  },
+  {
+    id: "google/gemini-3.1-pro-preview",
+    label: "Gemini 3.1 Pro",
+    stars: 4,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Large context, images plus PDFs",
+  },
+  {
+    id: "deepseek/deepseek-v4-pro",
+    label: "DeepSeek V4 Pro",
+    stars: 3,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Cheapest capable option",
+  },
+];
+
+const GEMINI_MODEL_META: ModelMeta[] = [
+  {
+    id: "gemini-2.0-flash",
+    label: "Gemini 2.0 Flash",
+    stars: 4,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Recommended — fast chart vision",
+  },
+  {
+    id: "gemini-2.5-pro",
+    label: "Gemini 2.5 Pro",
+    stars: 5,
+    speed: "Slower",
+    reasoning: "Highest",
+    usage: "Powerful — deep analysis and long PDFs",
+  },
+  {
+    id: "gemini-2.5-flash",
+    label: "Gemini 2.5 Flash",
+    stars: 4,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Balanced everyday use",
+  },
+  {
+    id: "gemini-2.5-flash-lite",
+    label: "Gemini 2.5 Flash Lite",
+    stars: 3,
+    speed: "Fast",
+    reasoning: "Basic",
+    usage: "Cheapest — simple questions",
+  },
+];
+
+const BEDROCK_MODEL_META: ModelMeta[] = [
+  {
+    id: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+    label: "Claude 3.5 Sonnet (Bedrock)",
+    stars: 4,
+    speed: "Balanced",
+    reasoning: "Strong",
+    usage: "Recommended emergency model",
+  },
+  {
+    id: "anthropic.claude-3-5-haiku-20241022-v1:0",
+    label: "Claude 3.5 Haiku (Bedrock)",
+    stars: 3,
+    speed: "Fast",
+    reasoning: "Basic",
+    usage: "Fast and cheap",
+  },
+  {
+    id: "amazon.nova-pro-v1:0",
+    label: "Amazon Nova Pro",
+    stars: 3,
+    speed: "Balanced",
+    reasoning: "Strong",
+    usage: "AWS-native alternative",
+  },
+];
+
 
 export const PROVIDER_CATALOG: ProviderDefinition[] = [
   {
