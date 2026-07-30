@@ -262,7 +262,9 @@ const NAV: Array<{
   { id: "analytics", label: "Analytics", icon: BarChart3, group: "Platform" },
   { id: "comingSoon", label: "Coming Soon", icon: Clock, group: "Platform" },
   { id: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
+  { id: "system", label: "System & Reset", icon: SettingsIcon, group: "System" },
   { id: "about", label: "About", icon: Info, group: "System" },
+
   { id: "terms", label: "Terms & Conditions", icon: FileText, group: "System" },
 ];
 
