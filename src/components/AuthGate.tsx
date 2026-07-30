@@ -1030,7 +1030,7 @@ function ReviewsSection() {
   };
 
   return (
-    <Section title="What Traders Say" subtitle="Approved testimonials from the EazyXPro community.">
+    <Section title="What Traders Say" subtitle="Real reviews from the EazyXPro community — posted instantly, no approval queue.">
       <div className="mx-auto max-w-4xl">
         {reviews.length > 0 && (
           <div className="mb-8 flex snap-x gap-4 overflow-x-auto pb-3">
