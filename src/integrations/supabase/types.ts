@@ -146,9 +146,43 @@ export type Database = {
           },
         ]
       }
+      announcements: {
+        Row: {
+          active: boolean
+          body: string
+          created_at: string
+          created_by: string | null
+          description: string | null
+          id: string
+          title: string
+          updated_at: string
+        }
+        Insert: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          title: string
+          updated_at?: string
+        }
+        Update: {
+          active?: boolean
+          body?: string
+          created_at?: string
+          created_by?: string | null
+          description?: string | null
+          id?: string
+          title?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       app_settings: {
         Row: {
           ai_providers: Json
+          free_trial_signals_enabled: boolean
           gemini_api_key: string | null
           gemini_model: string | null
           id: string
@@ -157,6 +191,7 @@ export type Database = {
         }
         Insert: {
           ai_providers?: Json
+          free_trial_signals_enabled?: boolean
           gemini_api_key?: string | null
           gemini_model?: string | null
           id?: string
@@ -165,6 +200,7 @@ export type Database = {
         }
         Update: {
           ai_providers?: Json
+          free_trial_signals_enabled?: boolean
           gemini_api_key?: string | null
           gemini_model?: string | null
           id?: string
@@ -180,6 +216,8 @@ export type Database = {
           email: string | null
           full_name: string | null
           id: string
+          plan: Database["public"]["Enums"]["member_plan"]
+          signals_access: boolean
           status: Database["public"]["Enums"]["approval_status"]
           updated_at: string
         }
@@ -189,6 +227,8 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id: string
+          plan?: Database["public"]["Enums"]["member_plan"]
+          signals_access?: boolean
           status?: Database["public"]["Enums"]["approval_status"]
           updated_at?: string
         }
@@ -198,6 +238,8 @@ export type Database = {
           email?: string | null
           full_name?: string | null
           id?: string
+          plan?: Database["public"]["Enums"]["member_plan"]
+          signals_access?: boolean
           status?: Database["public"]["Enums"]["approval_status"]
           updated_at?: string
         }
@@ -227,6 +269,110 @@ export type Database = {
           created_at?: string
           id?: string
           name?: string
+        }
+        Relationships: []
+      }
+      signal_updates: {
+        Row: {
+          analysis_json: Json | null
+          created_at: string
+          created_by: string | null
+          id: string
+          kind: string
+          message: string | null
+          signal_id: string
+        }
+        Insert: {
+          analysis_json?: Json | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind: string
+          message?: string | null
+          signal_id: string
+        }
+        Update: {
+          analysis_json?: Json | null
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          kind?: string
+          message?: string | null
+          signal_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "signal_updates_signal_id_fkey"
+            columns: ["signal_id"]
+            isOneToOne: false
+            referencedRelation: "signals"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      signals: {
+        Row: {
+          analysis_json: Json | null
+          audiences: string[]
+          chart_url: string | null
+          confidence: number | null
+          created_at: string
+          created_by: string | null
+          entry: string | null
+          id: string
+          notes: string | null
+          order_type: string
+          pair: string
+          published_at: string | null
+          risk_note: string | null
+          status: string
+          stop_loss: string | null
+          tp1: string | null
+          tp2: string | null
+          tp3: string | null
+          updated_at: string
+        }
+        Insert: {
+          analysis_json?: Json | null
+          audiences?: string[]
+          chart_url?: string | null
+          confidence?: number | null
+          created_at?: string
+          created_by?: string | null
+          entry?: string | null
+          id?: string
+          notes?: string | null
+          order_type?: string
+          pair: string
+          published_at?: string | null
+          risk_note?: string | null
+          status?: string
+          stop_loss?: string | null
+          tp1?: string | null
+          tp2?: string | null
+          tp3?: string | null
+          updated_at?: string
+        }
+        Update: {
+          analysis_json?: Json | null
+          audiences?: string[]
+          chart_url?: string | null
+          confidence?: number | null
+          created_at?: string
+          created_by?: string | null
+          entry?: string | null
+          id?: string
+          notes?: string | null
+          order_type?: string
+          pair?: string
+          published_at?: string | null
+          risk_note?: string | null
+          status?: string
+          stop_loss?: string | null
+          tp1?: string | null
+          tp2?: string | null
+          tp3?: string | null
+          updated_at?: string
         }
         Relationships: []
       }
@@ -346,6 +492,7 @@ export type Database = {
     Enums: {
       app_role: "super_admin" | "admin" | "user"
       approval_status: "pending" | "approved" | "rejected" | "suspended"
+      member_plan: "free_trial" | "scanner" | "signals" | "pro" | "elite"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -475,6 +622,7 @@ export const Constants = {
     Enums: {
       app_role: ["super_admin", "admin", "user"],
       approval_status: ["pending", "approved", "rejected", "suspended"],
+      member_plan: ["free_trial", "scanner", "signals", "pro", "elite"],
     },
   },
 } as const
