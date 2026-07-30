@@ -601,6 +601,12 @@ POST /api/analyze
         </div>
       </Section>
 
+      {/* Pricing */}
+      <PricingSection />
+
+      {/* Recommended brokers */}
+      <BrokersSection />
+
       {/* FAQ */}
       <Section title="Frequently Asked Questions">
         <div className="mx-auto max-w-3xl space-y-2">
