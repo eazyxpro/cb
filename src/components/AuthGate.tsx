@@ -413,6 +413,138 @@ POST /api/analyze
         </div>
       </Section>
 
+      {/* Product previews */}
+      <Section
+        id="products"
+        title="Two products. One membership."
+        subtitle="Scan your own charts, or follow the desk. Take one, or take both."
+      >
+        <div className="grid gap-5 lg:grid-cols-2">
+          {/* AI Scanner preview */}
+          <div
+            id="ai-scanner"
+            className="group relative overflow-hidden rounded-3xl border bg-surface/50 p-6 transition hover:border-primary/40 sm:p-8"
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-primary/20 blur-[90px]"
+            />
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-primary">
+              <ScanLine className="h-3.5 w-3.5" /> AI Chart Scanner
+            </div>
+            <h3 className="mt-4 text-2xl font-black tracking-tight sm:text-3xl">
+              Upload a chart. Get a full trade plan.
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              Pair, timeframe and trading mode are detected automatically, then the chart is graded
+              against every strategy in the vault — with entries, stops, targets and a confluence
+              count you can act on.
+            </p>
+
+            <div className="mt-6 rounded-2xl border bg-background/70 p-4 shadow-[0_24px_60px_-30px_rgba(0,0,0,0.8)]">
+              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
+                <span className="mono">XAUUSD · H1 · Day trade</span>
+                <span className="rounded-full bg-primary/15 px-2 py-0.5 font-bold text-primary">
+                  Grade A+
+                </span>
+              </div>
+              <div className="mt-3 text-xl font-black text-primary">BUY NOW</div>
+              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+                {[
+                  ["Entry 1", "2387.40"],
+                  ["Stop loss", "2381.20"],
+                  ["TP1", "2394.00"],
+                  ["TP2", "2402.60"],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-lg border bg-surface/60 px-2.5 py-2">
+                    <div className="text-[9px] uppercase tracking-widest text-muted-foreground">
+                      {label}
+                    </div>
+                    <div className="mono mt-0.5 font-bold">{value}</div>
+                  </div>
+                ))}
+              </div>
+              <div className="mt-3 flex flex-wrap gap-1.5 text-[10px] text-muted-foreground">
+                {["Liquidity sweep", "H4 order block", "FVG retest", "+14 confluences"].map((c) => (
+                  <span key={c} className="rounded-full border px-2 py-0.5">
+                    {c}
+                  </span>
+                ))}
+              </div>
+            </div>
+
+            <Link
+              to="/auth"
+              className="mt-6 inline-flex rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+            >
+              Scan your first chart →
+            </Link>
+          </div>
+
+          {/* Signals preview */}
+          <div
+            id="trading-signals"
+            className="group relative overflow-hidden rounded-3xl border bg-surface/50 p-6 transition hover:border-primary/40 sm:p-8"
+          >
+            <div
+              aria-hidden
+              className="pointer-events-none absolute -left-24 -bottom-24 h-64 w-64 rounded-full bg-primary/15 blur-[90px]"
+            />
+            <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-primary">
+              <LineChart className="h-3.5 w-3.5" /> Trading Signals
+            </div>
+            <h3 className="mt-4 text-2xl font-black tracking-tight sm:text-3xl">
+              Signals delivered inside the platform.
+            </h3>
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
+              No Telegram, no noise. Every signal lands in your dashboard with the full plan, and is
+              updated live as it moves to break-even, hits targets, or closes.
+            </p>
+
+            <div className="mt-6 space-y-2.5">
+              {[
+                { pair: "GBPJPY", side: "SELL NOW", note: "TP1 hit · stop moved to break-even" },
+                { pair: "US30", side: "BUY NOW", note: "Running · TP2 in progress" },
+                { pair: "EURUSD", side: "WAIT", note: "Consolidating — no entry yet" },
+              ].map((s) => (
+                <div
+                  key={s.pair}
+                  className="flex items-center justify-between gap-3 rounded-xl border bg-background/70 px-4 py-3"
+                >
+                  <div>
+                    <div className="mono text-sm font-bold">{s.pair}</div>
+                    <div className="mt-0.5 text-[11px] text-muted-foreground">{s.note}</div>
+                  </div>
+                  <span
+                    className={`rounded-full px-2.5 py-1 text-[10px] font-black tracking-wide ${
+                      s.side === "WAIT"
+                        ? "bg-muted text-muted-foreground"
+                        : "bg-primary/15 text-primary"
+                    }`}
+                  >
+                    {s.side}
+                  </span>
+                </div>
+              ))}
+            </div>
+
+            <div className="mt-5 flex flex-wrap items-center gap-3">
+              <Link
+                to="/subscribe"
+                className="inline-flex rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+              >
+                Get signals — R200/mo →
+              </Link>
+              <span className="text-[11px] text-muted-foreground">
+                Included free with Pro and Elite.
+              </span>
+            </div>
+          </div>
+        </div>
+      </Section>
+
+
+
       {/* How it works */}
       <Section id="how" title="How It Works" subtitle="Three steps. Under a minute per chart.">
         <div className="grid gap-4 md:grid-cols-3">
