@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 import {
   getTelegramConfig,
@@ -142,7 +143,7 @@ export const Route = createFileRoute("/api/testimonials")({
           auth = await authenticate(request);
           await requireAdmin(auth);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "testimonials");
         }
         const body = (await request.json().catch(() => null)) as null | {
           id?: string;
@@ -202,7 +203,7 @@ export const Route = createFileRoute("/api/testimonials")({
           const auth = await authenticate(request);
           await requireAdmin(auth);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "testimonials");
         }
         const id = new URL(request.url).searchParams.get("id");
         if (!id) return new Response("id required", { status: 400 });

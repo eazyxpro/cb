@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
 async function guardAdmin(request: Request) {
@@ -131,7 +132,7 @@ export const Route = createFileRoute("/api/documents")({
         try {
           await guardAdmin(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "documents");
         }
         const url = new URL(request.url);
         const intakes = url.searchParams.get("intakes") === "1";
@@ -160,7 +161,7 @@ export const Route = createFileRoute("/api/documents")({
         try {
           await guardAdmin(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "documents");
         }
         const form = await request.formData();
         if (form.get("intake") === "true") {
@@ -258,7 +259,7 @@ export const Route = createFileRoute("/api/documents")({
         try {
           auth = await guardAdmin(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "documents");
         }
         const body = (await request.json()) as {
           id: string;
@@ -359,7 +360,7 @@ export const Route = createFileRoute("/api/documents")({
         try {
           await guardAdmin(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "documents");
         }
         const body = (await request.json()) as { id: string; action?: string };
         if (body.action === "reject_intake") {

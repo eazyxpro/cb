@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate } from "@/lib/server-auth.server";
 
 export const Route = createFileRoute("/api/trial-status")({
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/api/trial-status")({
           const auth = await authenticate(request);
           userId = auth.userId;
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "trial-status");
         }
 
         const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
@@ -118,7 +119,7 @@ export const Route = createFileRoute("/api/trial-status")({
         try {
           ({ userId } = await authenticate(request));
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "trial-status");
         }
         if (new URL(request.url).searchParams.get("notifications") !== "1")
           return new Response("Not found", { status: 404 });

@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 
@@ -10,7 +11,7 @@ export const Route = createFileRoute("/api/strategy-library")({
           const auth = await authenticate(request);
           await requireAdmin(auth);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "strategy-library");
         }
         return Response.json({
           builtin: STRATEGY_LIBRARY.map((s) => ({

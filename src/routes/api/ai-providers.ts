@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 import {
   DEFAULT_AI_CONFIG,
@@ -48,7 +49,7 @@ export const Route = createFileRoute("/api/ai-providers")({
         try {
           await guardAdmin(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "ai-providers");
         }
         const config = await loadAiConfig();
         const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
@@ -82,7 +83,7 @@ export const Route = createFileRoute("/api/ai-providers")({
         try {
           await guardAdmin(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "ai-providers");
         }
         const body = (await request.json().catch(() => null)) as {
           action?: string;

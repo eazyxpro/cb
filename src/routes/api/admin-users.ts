@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
 async function guard(request: Request) {
@@ -28,7 +29,7 @@ export const Route = createFileRoute("/api/admin-users")({
         try {
           await guard(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-users");
         }
         const url = new URL(request.url);
         const search = url.searchParams.get("q")?.trim().toLowerCase() ?? "";
@@ -136,7 +137,7 @@ export const Route = createFileRoute("/api/admin-users")({
         try {
           auth = await guard(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-users");
         }
         const body = (await request.json()) as {
           id: string;
@@ -337,7 +338,7 @@ export const Route = createFileRoute("/api/admin-users")({
         try {
           auth = await guard(request);
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          return toErrorResponse(e, "admin-users");
         }
         const body = (await request.json().catch(() => ({}))) as { id?: string };
         if (!body.id) return new Response("id required", { status: 400 });

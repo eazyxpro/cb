@@ -988,7 +988,13 @@ function ReviewsSection() {
 export async function authHeaders(): Promise<Record<string, string>> {
   try {
     const { data } = await supabase.auth.getSession();
-    const token = data.session?.access_token;
+    let token = data.session?.access_token;
+    if (!token) {
+      // A silently expired session was returning no header at all, which the
+      // server answered with a bare 401 — try one refresh before giving up.
+      const { data: refreshed } = await supabase.auth.refreshSession();
+      token = refreshed.session?.access_token;
+    }
     return token ? { Authorization: `Bearer ${token}` } : {};
   } catch (e) {
     console.error("[Auth] Supabase session unavailable:", (e as Error).message);

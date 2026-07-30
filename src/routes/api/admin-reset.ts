@@ -1,4 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
 /** Accounts that can never be deleted by a reset. */
@@ -27,7 +28,7 @@ export const Route = createFileRoute("/api/admin-reset")({
           const auth = await authenticate(request);
           await requireAdmin(auth);
         } catch (error) {
-          return error instanceof Response ? error : new Response("err", { status: 500 });
+          return toErrorResponse(error, "admin-reset");
         }
 
         const body = (await request.json().catch(() => ({}))) as {
