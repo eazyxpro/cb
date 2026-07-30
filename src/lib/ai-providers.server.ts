@@ -484,7 +484,8 @@ export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvi
       ? settings.baseURL?.trim() || envValue("AWS_REGION", "AWS_DEFAULT_REGION") || "us-east-1"
       : undefined;
   const configuredBase = settings.baseURL?.trim() || def.baseURL;
-  const baseURL = id === "bedrock" ? def.baseURL.replace("{region}", region ?? "us-east-1") : configuredBase;
+  const baseURL =
+    id === "bedrock" ? def.baseURL.replace("{region}", region ?? "us-east-1") : configuredBase;
   if (!baseURL) return null;
 
   return {
