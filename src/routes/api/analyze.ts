@@ -321,7 +321,7 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
             return new Response(
               "The scanner could not connect to the analysis engine right now. Contact support with a screenshot of this issue so we can fix it.",
               {
-              status: e.status >= 400 && e.status < 600 ? e.status : 503,
+                status: e.status >= 400 && e.status < 600 ? e.status : 503,
               },
             );
           }
@@ -335,7 +335,7 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
           if (statusCode === 429) {
             const message = responseBody.includes("prepayment credits are depleted")
               ? "The analysis engine has run out of AI credits. Contact support with a screenshot of this issue."
-              : "Gemini rate limit reached. Please wait and try again shortly.";
+              : "The scanner is temporarily busy. Please try again shortly.";
             return new Response(message, { status: 429 });
           }
           if (statusCode === 402)

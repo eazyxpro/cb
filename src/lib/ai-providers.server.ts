@@ -528,18 +528,18 @@ function friendlyError(error: unknown) {
   const status = statusOf(error);
   const raw = (error as Error)?.message || "Unknown provider error";
   const lower = raw.toLowerCase();
-  if (status === 401 || lower.includes("api key")) return `Invalid API key — ${raw}`;
+  if (status === 401 || lower.includes("api key")) return "Invalid API key.";
   if (status === 403 || lower.includes("forbidden")) {
-    return `Forbidden — the key is valid-looking but this provider blocked the request. Check key restrictions, billing/credits, region, or model access. ${raw}`;
+    return "Provider access is forbidden. Check key restrictions, billing, region, and model access.";
   }
   if (status === 404 || lower.includes("model") || lower.includes("not found")) {
-    return `Model unavailable — choose a detected model that this key can access. ${raw}`;
+    return "Model unavailable. Choose a model this key can access.";
   }
   if (status === 429 || lower.includes("quota") || lower.includes("rate")) {
-    return `Quota or rate limit reached — add credits, wait, or switch providers. ${raw}`;
+    return "Quota or rate limit reached. Add credits, wait, or switch providers.";
   }
-  if (lower.includes("timeout")) return `Network timeout — provider did not answer fast enough. ${raw}`;
-  return `${status ?? "ERR"}: ${raw}`;
+  if (lower.includes("timeout")) return "Network timeout. Provider did not answer fast enough.";
+  return `Provider error ${status ?? "ERR"}.`;
 }
 
 function normalizeMessagesForOriginalPath(messages: ModelMessage[]): ModelMessage[] {
