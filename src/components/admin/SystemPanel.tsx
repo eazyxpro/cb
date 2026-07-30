@@ -79,7 +79,11 @@ const RESET_MODES = [
   { id: "everything", label: "Full production reset", note: "Everything above, in one go." },
 ] as const;
 
-export function SystemPanel({ authHeaders }: { authHeaders: Record<string, string> }) {
+export function SystemPanel({
+  authHeaders,
+}: {
+  authHeaders: () => Promise<Record<string, string>>;
+}) {
   const [mode, setMode] = useState<(typeof RESET_MODES)[number]["id"]>("scans");
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
@@ -92,7 +96,7 @@ export function SystemPanel({ authHeaders }: { authHeaders: Record<string, strin
     try {
       const response = await fetch("/api/admin-reset", {
         method: "POST",
-        headers: { "Content-Type": "application/json", ...authHeaders },
+        headers: { "Content-Type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ mode, confirm }),
       });
       const data = await response.json().catch(() => ({}));
