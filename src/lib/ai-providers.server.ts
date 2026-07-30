@@ -227,13 +227,22 @@ export const PROVIDER_CATALOG: ProviderDefinition[] = [
 
   {
     id: "gemini",
-    label: "Google AI Studio",
+    label: "Google AI Studio (secondary)",
     baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
     defaultModel: DEFAULT_GEMINI_MODEL,
     envKeys: ["GEMINI_API_KEY", "GOOGLE_AI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"],
     costPerMillion: { input: 0.1, output: 0.4 },
     docs: "https://aistudio.google.com/apikey",
+    visible: true,
+    modelMeta: GEMINI_MODEL_META,
+    taskModels: {
+      vision: "gemini-2.0-flash",
+      reasoning: "gemini-2.5-pro",
+      document: "gemini-2.5-pro",
+      fast: "gemini-2.5-flash-lite",
+    },
   },
+
   {
     id: "vertex",
     label: "Google Vertex AI",
