@@ -96,6 +96,7 @@ export function SignalsPanel({
   const [status, setStatus] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
+  const [aiBusy, setAiBusy] = useState(false);
 
   const load = useCallback(async () => {
     const headers = await authHeaders();
