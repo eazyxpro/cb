@@ -793,6 +793,8 @@ function AdminPage() {
             <BillingAnalyticsView data={billingAnalytics} trialUsers={stats.trialUsers} />
           )}
           {section === "settings" && <TrialSettingsView />}
+          {section === "system" && <SystemPanel authHeaders={authHeaders} />}
+
           {section === "about" && (
             <div className="glass rounded-xl p-6 max-w-3xl">
               <h2 className="text-xl font-bold mb-2">About EazyXPro</h2>
