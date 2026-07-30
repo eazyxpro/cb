@@ -27,6 +27,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
 import { AiManagementPanel } from "@/components/admin/AiManagementPanel";
+import { SignalsPanel } from "@/components/admin/SignalsPanel";
+
 import { BrandBackdrop } from "@/components/brand/BrandBackdrop";
 
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
