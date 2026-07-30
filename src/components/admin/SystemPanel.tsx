@@ -89,15 +89,36 @@ function CopyBox({ label, value }: { label: string; value: string }) {
 }
 
 const RESET_MODES = [
-  { id: "scans", label: "Clear scans & AI logs", note: "Deletes every analysis and AI log." },
-  { id: "signals", label: "Clear signals", note: "Deletes all signals and signal updates." },
+  {
+    id: "scan-history",
+    label: "Clear old scan history",
+    note: "Deletes uploaded chart scans older than the age you choose.",
+  },
+  {
+    id: "ai-cache",
+    label: "Clear old AI cache",
+    note: "Forgets cached AI answers so the next upload is analysed fresh. History is kept.",
+  },
+  { id: "logs", label: "Clear old logs", note: "Deletes AI request logs older than the age below." },
+  {
+    id: "signals",
+    label: "Clear old signals",
+    note: "Deletes published signals and their updates older than the age below.",
+  },
   {
     id: "accounts",
     label: "Delete all accounts",
-    note: "Deletes every user except the permanent super admins.",
+    note: 'Deletes every user except the permanent super admins. Needs "DELETE ACCOUNTS".',
   },
-  { id: "everything", label: "Full production reset", note: "Everything above, in one go." },
 ] as const;
+
+const AGE_OPTIONS = [
+  { days: 7, label: "Older than 7 days" },
+  { days: 30, label: "Older than 30 days" },
+  { days: 90, label: "Older than 90 days" },
+  { days: 0, label: "Everything (no age limit)" },
+] as const;
+
 
 export function SystemPanel({
   authHeaders,
