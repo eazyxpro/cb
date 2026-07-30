@@ -1,46 +1,66 @@
 import { useState } from "react";
 import { AlertTriangle, Check, Copy } from "lucide-react";
 
-const ENV_TEMPLATE = `# ---------- EazyXPro environment variables ----------
-# Paste into Render / Vercel / your host, then redeploy.
+const ENV_TEMPLATE = `# ================= EazyXPro environment variables =================
+# Paste into Render / Vercel -> Environment Variables, then redeploy.
+# Lines starting with # are notes, they are ignored.
 
-# --- Database & auth (required) ---
-VITE_SUPABASE_URL=
-VITE_SUPABASE_PUBLISHABLE_KEY=
-VITE_SUPABASE_PROJECT_ID=
-SUPABASE_URL=
-SUPABASE_PUBLISHABLE_KEY=
-SUPABASE_SERVICE_ROLE_KEY=
+# ---------- 1. REQUIRED: database + auth ----------
+# Where: Lovable -> Cloud -> Settings. Copy the values shown there.
+# The VITE_ ones are safe to be public. The SERVICE_ROLE one is TOP SECRET.
+VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
+VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxx
+VITE_SUPABASE_PROJECT_ID=xxxxxxxxxxxx
+SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
+SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxx
+SUPABASE_SERVICE_ROLE_KEY=sb_secret_xxxxxxxxxxxxxxxx
 
-# --- AI: OpenRouter (PRIMARY, recommended) ---
-OPENROUTER_API_KEY=
+# ---------- 2. REQUIRED: your site address ----------
+# Where: your own live URL. No slash at the end.
+# Used for links inside emails, share links and payment redirects.
+APP_URL=https://eazyxpro.com
+
+# ---------- 3. REQUIRED: one AI key (pick at least one) ----------
+# OPENROUTER = PRIMARY brain (best charts + reasoning, one key, all models).
+# Where: openrouter.ai -> Sign in -> Keys -> Create key -> add credit.
+OPENROUTER_API_KEY=sk-or-v1-xxxxxxxxxxxxxxxxxxxxxxxx
 OPENROUTER_MODEL=openai/gpt-5.5
 
-# --- AI: Google AI Studio (SECONDARY / fallback) ---
-GEMINI_API_KEY=
+# GOOGLE = SECONDARY brain, free tier available, used if OpenRouter fails.
+# Where: aistudio.google.com -> Get API key -> Create API key.
+GEMINI_API_KEY=AIzaSyXXXXXXXXXXXXXXXXXXXXXXXX
 GEMINI_MODEL=gemini-2.0-flash
 
-# --- AI: AWS Bedrock (EMERGENCY) ---
-AWS_ACCESS_KEY_ID=
-AWS_SECRET_ACCESS_KEY=
+# ---------- 4. OPTIONAL: AWS Bedrock (emergency 3rd brain) ----------
+# SKIP THIS unless you actually want a 3rd backup. The app works fine without it.
+# Where: aws.amazon.com -> sign in -> IAM -> Users -> Create user
+#        -> attach policy "AmazonBedrockFullAccess"
+#        -> Security credentials -> Create access key -> "Application running outside AWS"
+# AWS then shows you the two values below ONCE. Copy them right there.
+AWS_ACCESS_KEY_ID=AKIAXXXXXXXXXXXXXXXX
+AWS_SECRET_ACCESS_KEY=wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY
 AWS_REGION=us-east-1
 AWS_BEDROCK_MODEL=anthropic.claude-3-5-sonnet-20240620-v1:0
-# Optional, only for temporary AWS credentials:
-AWS_SESSION_TOKEN=
+# AWS_SESSION_TOKEN: LEAVE THIS OUT. It is only for temporary AWS logins
+# that expire after a few hours. A normal access key does not need it.
 
-# --- Encryption for admin-saved API keys (required in production) ---
-AI_KEYS_ENCRYPTION_SECRET=
+# ---------- 5. REQUIRED in production: key encryption ----------
+# Any long random text you invent. Used to encrypt API keys you save in the admin panel.
+# If you ever change it, saved keys stop working and must be re-entered.
+AI_KEYS_ENCRYPTION_SECRET=change-me-to-a-long-random-string-4f8a2c
 
-# --- Payments (Paystack) ---
-PAYSTACK_SECRET_KEY=
-PAYSTACK_PUBLIC_KEY=
-VITE_PAYSTACK_PUBLIC_KEY=
+# ---------- 6. OPTIONAL: payments (only if you sell plans) ----------
+# Where: dashboard.paystack.com -> Settings -> API Keys & Webhooks.
+PAYSTACK_SECRET_KEY=sk_live_xxxxxxxxxxxxxxxx
+PAYSTACK_PUBLIC_KEY=pk_live_xxxxxxxxxxxxxxxx
+VITE_PAYSTACK_PUBLIC_KEY=pk_live_xxxxxxxxxxxxxxxx
 
-# --- Optional integrations ---
-TELEGRAM_BOT_TOKEN=
-TELEGRAM_CHAT_ID=
-CRON_SECRET=
+# ---------- REMOVED ----------
+# TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID: not used any more.
+# Signals are delivered inside the website at /signals.
+# CRON_SECRET: not needed, nothing is scheduled from outside.
 `;
+
 
 function CopyBox({ label, value }: { label: string; value: string }) {
   const [copied, setCopied] = useState(false);
