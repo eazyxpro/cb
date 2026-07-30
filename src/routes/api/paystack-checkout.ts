@@ -15,13 +15,19 @@ export const Route = createFileRoute("/api/paystack-checkout")({
           const auth = await authenticate(request);
           userId = auth.userId;
         } catch (e) {
-          return e instanceof Response ? e : new Response("err", { status: 500 });
+          if (e instanceof Response) return e;
+          return new Response(
+            `Could not authorize this request: ${(e as Error).message ?? "unknown error"}`,
+            { status: 500 },
+          );
         }
 
         const body = (await request.json()) as { plan?: string; acceptRefundPolicy?: boolean };
         const plan = body.plan;
-        if (plan !== "pro" && plan !== "elite" && plan !== "scan_pack") {
-          return new Response("plan must be 'scan_pack', 'pro', or 'elite'", { status: 400 });
+        if (plan !== "pro" && plan !== "elite" && plan !== "scan_pack" && plan !== "signals") {
+          return new Response("plan must be 'scan_pack', 'signals', 'pro', or 'elite'", {
+            status: 400,
+          });
         }
         if (body.acceptRefundPolicy !== true) {
           return new Response("You must accept the refund policy before continuing to payment.", {
@@ -82,7 +88,10 @@ export const Route = createFileRoute("/api/paystack-checkout")({
           status: "pending",
           refund_terms_accepted_at: new Date().toISOString(),
         });
-        if (paymentError) return new Response("Could not record checkout consent", { status: 500 });
+        if (paymentError)
+          return new Response(`Could not record checkout consent: ${paymentError.message}`, {
+            status: 500,
+          });
 
         return Response.json({ authorizationUrl: result.data.authorization_url, reference });
       },
