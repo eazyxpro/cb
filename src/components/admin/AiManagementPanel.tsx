@@ -31,7 +31,6 @@ interface CatalogEntry {
   taskModels?: Record<string, string>;
 }
 
-
 interface ProviderState {
   enabled: boolean;
   model: string;
@@ -91,7 +90,6 @@ export function AiManagementPanel({
     setLogs(data.logs ?? []);
     setHealth(data.health ?? []);
     setSelectedProvider((prev) => prev || data.config?.primary || data.catalog?.[0]?.id || "");
-
   }, [authHeaders]);
 
   useEffect(() => {
@@ -267,7 +265,6 @@ export function AiManagementPanel({
           })}
         </div>
       </motion.div>
-
 
       <motion.div
         initial={{ opacity: 0, y: 8 }}

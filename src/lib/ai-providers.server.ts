@@ -186,7 +186,6 @@ const BEDROCK_MODEL_META: ModelMeta[] = [
   },
 ];
 
-
 export const PROVIDER_CATALOG: ProviderDefinition[] = [
   {
     id: "openrouter",
@@ -403,7 +402,6 @@ export interface ProviderSettings {
   keyBroken?: boolean;
 }
 
-
 export interface AiConfig {
   primary: ProviderId;
   fallback?: ProviderId | "";
@@ -471,8 +469,6 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
 
 /** Providers shown in Admin. Everything else stays supported but hidden. */
 export const VISIBLE_PROVIDERS = PROVIDER_CATALOG.filter((provider) => provider.visible);
-
-
 
 export function getProviderDefinition(id: string): ProviderDefinition | undefined {
   return PROVIDER_CATALOG.find((provider) => provider.id === id);
@@ -567,7 +563,6 @@ async function encryptConfigSecrets(config: AiConfig) {
   return copy;
 }
 
-
 function normalizeModel(id: ProviderId, model: string) {
   if (id === "gemini" && model === "gemini-2.5-flash") return DEFAULT_GEMINI_MODEL;
   if (id === "openrouter" && model === "google/gemini-2.0-flash-001") {
@@ -633,7 +628,6 @@ export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
   return stored;
 }
 
-
 function parseBedrockCredentials(value: string) {
   const trimmed = value.trim();
   if (trimmed.startsWith("{")) {
@@ -696,7 +690,6 @@ function modelCandidates(provider: ResolvedProvider) {
   return [provider.model, ...known.filter((model) => model !== provider.model)].slice(0, 3);
 }
 
-
 function envModelFor(id: ProviderId) {
   if (id === "gemini") return envValue("GEMINI_MODEL") || DEFAULT_GEMINI_MODEL;
   if (id === "openrouter") return envValue("OPENROUTER_MODEL");
@@ -717,7 +710,6 @@ export function buildChain(config: AiConfig, task: AiTask = "auto"): ResolvedPro
     .map((id) => resolveProvider(id, config, task))
     .filter((provider): provider is ResolvedProvider => Boolean(provider));
 }
-
 
 function statusOf(error: unknown): number | undefined {
   const err = error as {
@@ -909,7 +901,7 @@ export async function AnalyzeChart(options: Omit<RunAiOptions, "purpose">): Prom
 export async function getAiHealth() {
   try {
     const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
     const supabaseAdmin = raw as any;
     const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
     const { data } = await supabaseAdmin
@@ -923,10 +915,8 @@ export async function getAiHealth() {
       response_ms: number | null;
       estimated_cost: number | null;
     }>;
-    const byProvider: Record<
-      string,
-      { requests: number; ok: number; ms: number; cost: number }
-    > = {};
+    const byProvider: Record<string, { requests: number; ok: number; ms: number; cost: number }> =
+      {};
     for (const row of rows) {
       const key = row.provider ?? "unknown";
       byProvider[key] ??= { requests: 0, ok: 0, ms: 0, cost: 0 };
@@ -941,13 +931,13 @@ export async function getAiHealth() {
       successRate: stat.requests ? Math.round((stat.ok / stat.requests) * 100) : 0,
       avgMs: stat.requests ? Math.round(stat.ms / stat.requests) : 0,
       cost: Number(stat.cost.toFixed(4)),
-      health: stat.requests === 0 ? "Unknown" : stat.ok / stat.requests >= 0.8 ? "Healthy" : "Degraded",
+      health:
+        stat.requests === 0 ? "Unknown" : stat.ok / stat.requests >= 0.8 ? "Healthy" : "Degraded",
     }));
   } catch {
     return [];
   }
 }
-
 
 async function providerFetch(provider: ResolvedProvider, path: string) {
   return fetch(`${provider.baseURL.replace(/\/$/, "")}${path}`, {

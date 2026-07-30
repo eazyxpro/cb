@@ -13,7 +13,6 @@ import {
   type ProviderId,
 } from "@/lib/ai-providers.server";
 
-
 async function guardAdmin(request: Request) {
   const auth = await authenticate(request);
   await requireAdmin(auth);
@@ -53,7 +52,7 @@ export const Route = createFileRoute("/api/ai-providers")({
         }
         const config = await loadAiConfig();
         const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
         const supabaseAdmin = raw as any;
         const { data: logs } = await supabaseAdmin
           .from("ai_logs")
@@ -78,7 +77,6 @@ export const Route = createFileRoute("/api/ai-providers")({
           health: await getAiHealth(),
           logs: logs ?? [],
         });
-
       },
       POST: async ({ request }) => {
         try {

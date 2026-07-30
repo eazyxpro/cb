@@ -52,7 +52,7 @@ export const Route = createFileRoute("/api/support")({
             system: SUPPORT_SYSTEM_PROMPT,
 
             // The provider's multimodal content type is broader than the SDK's public union.
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
             messages: [{ role: "user", content: content as any }],
             maxOutputTokens: 600,
           });
