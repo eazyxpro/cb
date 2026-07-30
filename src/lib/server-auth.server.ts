@@ -53,6 +53,16 @@ export async function authenticate(request: Request): Promise<AuthedRequest> {
   return { userId: data.claims.sub as string, supabase };
 }
 
+/** Accounts that always keep admin access, even if a role row is missing.
+ *  Kept in sync with the handle_new_user() database trigger. */
+const PERMANENT_ADMIN_EMAILS = [
+  "eazyxpro@gmail.com",
+  "richforeverglobal@gmail.com",
+  "karabojosephmaledu@gmail.com",
+  "90371maledu@gmail.com",
+  "k4yddu@gmail.com",
+];
+
 export async function requireAdmin(auth: AuthedRequest): Promise<void> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data, error } = await supabaseAdmin
@@ -60,14 +70,16 @@ export async function requireAdmin(auth: AuthedRequest): Promise<void> {
     .select("role")
     .eq("user_id", auth.userId)
     .in("role", ["admin", "super_admin"]);
-  if (error) throw new Response("Auth check failed", { status: 500 });
+  // Surface the real reason instead of a blank 500 — a broken service key
+  // here is what made every admin panel show "err".
+  if (error) throw new Response(`Admin check failed: ${error.message}`, { status: 500 });
   if (data?.length) return;
   const { data: profile } = await supabaseAdmin
     .from("profiles")
     .select("email")
     .eq("id", auth.userId)
     .maybeSingle();
-  if (profile?.email?.toLowerCase() === "eazyxpro@gmail.com") {
+  if (PERMANENT_ADMIN_EMAILS.includes((profile?.email ?? "").toLowerCase())) {
     await supabaseAdmin.from("user_roles").upsert(
       [
         { user_id: auth.userId, role: "super_admin" },
@@ -77,7 +89,7 @@ export async function requireAdmin(auth: AuthedRequest): Promise<void> {
     );
     return;
   }
-  throw new Response("Forbidden", { status: 403 });
+  throw new Response("Forbidden — this account does not have admin access.", { status: 403 });
 }
 
 export async function requireApproved(auth: AuthedRequest): Promise<void> {
