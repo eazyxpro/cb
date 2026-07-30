@@ -6,7 +6,20 @@ import { Link } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/subscribe")({
   head: () => ({
-    meta: [{ title: "Upgrade — EazyXPro" }],
+    meta: [
+      { title: "EazyXPro Pricing — Scanner & Signals" },
+      {
+        name: "description",
+        content: "Choose an EazyXPro AI chart scanner or trading signals plan, priced clearly in USD.",
+      },
+      { property: "og:title", content: "EazyXPro Pricing — Scanner & Signals" },
+      {
+        property: "og:description",
+        content: "Compare EazyXPro scanner and signals plans with clear USD pricing.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
   }),
   component: () => (
     <AuthGate>
@@ -30,7 +43,7 @@ const PLANS = [
   {
     id: "signals" as const,
     name: "Signals",
-    price: "R200/mo",
+    price: "$11/mo",
     features: [
       "3–5 signals every trading day",
       "Entry, stop loss and all take-profit levels",

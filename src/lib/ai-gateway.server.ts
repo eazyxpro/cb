@@ -4,7 +4,7 @@ export function createAiGateway() {
   const key = process.env.GEMINI_API_KEY;
   if (!key) {
     throw new Error(
-      "Missing GEMINI_API_KEY. Add your Google AI Studio Gemini API key to Vercel Environment Variables for Production and Preview, then redeploy.",
+      "Missing GEMINI_API_KEY. Add your Google AI Studio Gemini API key to the Render web service environment, then redeploy.",
     );
   }
   return createOpenAICompatible({

@@ -425,10 +425,6 @@ POST /api/analyze
             id="ai-scanner"
             className="group relative overflow-hidden rounded-3xl border bg-surface/50 p-6 transition hover:border-primary/40 sm:p-8"
           >
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -right-24 -top-24 h-64 w-64 rounded-full bg-primary/20 blur-[90px]"
-            />
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-primary">
               <ScanLine className="h-3.5 w-3.5" /> AI Chart Scanner
             </div>
@@ -486,10 +482,6 @@ POST /api/analyze
             id="trading-signals"
             className="group relative overflow-hidden rounded-3xl border bg-surface/50 p-6 transition hover:border-primary/40 sm:p-8"
           >
-            <div
-              aria-hidden
-              className="pointer-events-none absolute -left-24 -bottom-24 h-64 w-64 rounded-full bg-primary/15 blur-[90px]"
-            />
             <div className="inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-primary">
               <LineChart className="h-3.5 w-3.5" /> Trading Signals
             </div>
@@ -533,7 +525,7 @@ POST /api/analyze
                 to="/subscribe"
                 className="inline-flex rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
               >
-                Get signals — R200/mo →
+                Get signals — $11/mo →
               </Link>
               <span className="text-[11px] text-muted-foreground">
                 Included free with Pro and Elite.
@@ -740,7 +732,7 @@ const LANDING_PLANS = [
   },
   {
     name: "Signals",
-    price: "R200",
+    price: "$11",
     cadence: "per month",
     features: [
       "3–5 signals every trading day",
@@ -1028,7 +1020,7 @@ function ReviewsSection() {
         setComment("");
         setFiles([]);
         setRating(5);
-        setStatus("Thanks — your testimonial was sent for admin approval.");
+        setStatus("Thanks — your testimonial is now live.");
       }
     } catch (e) {
       setStatus((e as Error).message);
@@ -1108,7 +1100,7 @@ function ReviewsSection() {
             <input
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="Email for admin review only (optional)"
+              placeholder="Email (optional and never published)"
               className="rounded-md border bg-background px-3 py-2 text-sm"
             />
           </div>
@@ -1154,15 +1146,15 @@ function ReviewsSection() {
           />
           <div className="mt-3 flex items-center justify-between gap-3">
             <div className="text-[11px] text-muted-foreground">
-              Upload up to 6 compressed screenshots. Submissions go to admin approval first and are
-              never published automatically.
+              Upload up to 6 compressed screenshots. Your email stays private and is never
+              published.
             </div>
             <button
               onClick={submit}
               disabled={submitting || files.length === 0}
               className="glow-primary rounded-md bg-primary px-5 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
             >
-              {submitting ? "Sending…" : "Submit for approval"}
+              {submitting ? "Publishing…" : "Publish testimonial"}
             </button>
           </div>
           {status && <div className="mt-2 text-xs text-muted-foreground">{status}</div>}

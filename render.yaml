@@ -7,6 +7,6 @@ services:
     startCommand: node .output/server/index.mjs
     envVars:
       - key: NODE_VERSION
-        value: "20"
+        value: "22"
       - key: DEPLOY_TARGET
         value: node

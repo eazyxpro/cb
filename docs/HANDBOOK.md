@@ -17,7 +17,7 @@ SELL_NOW / WAIT / etc.) with confidence, confluences, entry/SL/TP.
 - **Backend**: Supabase — Postgres, Auth, Storage, RLS
 - **AI**: Google Gemini through the OpenAI-compatible Gemini endpoint
 - **Auth**: Supabase email/password + optional Google OAuth configured directly in Supabase
-- **Deploy**: Vercel with the production domain `https://rfgchartscanner.online`
+- **Deploy**: Render with the production domain `https://rfgchartscanner.online` and Node.js 22
 
 ## 3. Routing
 
@@ -84,7 +84,7 @@ Storage bucket: `strategy-docs` (private).
 Computed **by the model** per rules in the system prompt (base 30 + 5 per confluence + HTF/strategy bonuses − mismatch penalties → mapped to bands and A+/A/B/C/D grade).
 
 ### AI provider configuration
-Set `GEMINI_API_KEY` in Vercel Environment Variables for Production and Preview. Optionally set `GEMINI_MODEL` to change the Gemini model. The prompt, strategy corpus, parsing, and result persistence stay unchanged.
+Set `GEMINI_API_KEY` in the Render web service Environment Variables. Optionally set `GEMINI_MODEL` to change the Gemini model. The prompt, strategy corpus, parsing, and result persistence stay unchanged.
 
 ## 6. Server-side patterns to preserve
 

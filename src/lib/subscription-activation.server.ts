@@ -103,7 +103,7 @@ export async function activateSubscriptionFromReference(
         plan === "scan_pack"
           ? "Scan Pack ($20)"
           : plan === "signals"
-            ? "Signals (R200/mo)"
+            ? "Signals ($11/mo)"
             : plan === "elite"
             ? "Elite ($199/mo)"
             : "Pro ($45/mo)";
