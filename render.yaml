@@ -1,0 +1,12 @@
+services:
+  - type: web
+    name: eazyxpro
+    runtime: node
+    plan: free
+    buildCommand: npm install && npm run build:render
+    startCommand: node .output/server/index.mjs
+    envVars:
+      - key: NODE_VERSION
+        value: "20"
+      - key: DEPLOY_TARGET
+        value: node

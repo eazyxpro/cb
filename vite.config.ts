@@ -6,8 +6,14 @@ import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
 // Lovable (default) builds the standard TanStack Start output in dist/.
-// Other hosts are opt-in: DEPLOY_TARGET=vercel | node | cloudflare (or VERCEL=1).
-const deployTarget = process.env.VERCEL === "1" ? "vercel" : process.env.DEPLOY_TARGET || "";
+// Other hosts are opt-in and auto-detected:
+//   Render  -> RENDER=true       -> node-server (.output/server/index.mjs)
+//   Vercel  -> VERCEL=1          -> vercel
+//   Manual  -> DEPLOY_TARGET=node | vercel | cloudflare
+const deployTarget =
+  process.env.DEPLOY_TARGET ||
+  (process.env.VERCEL === "1" ? "vercel" : "") ||
+  (process.env.RENDER ? "node" : "");
 const nitroPreset =
   deployTarget === "vercel"
     ? "vercel"
@@ -16,6 +22,7 @@ const nitroPreset =
       : deployTarget === "node"
         ? "node-server"
         : null;
+
 
 export default defineConfig({
   plugins: [
