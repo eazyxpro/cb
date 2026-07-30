@@ -672,7 +672,12 @@ export function resolveProvider(
 
   // Intelligent selection: a task-specific model wins, otherwise the admin's pick.
   const taskModel = task !== "auto" ? def.taskModels?.[task] : "";
-  const chosen = taskModel || settings.model?.trim() || envModelFor(id) || def.defaultModel;
+  let chosen = taskModel || settings.model?.trim() || envModelFor(id) || def.defaultModel;
+  // Production-only guard: never run a non-production model on a production provider.
+  if (def.productionModels?.length && !def.productionModels.includes(normalizeModel(id, chosen))) {
+    chosen = def.defaultModel;
+  }
+
 
   return {
     id,
