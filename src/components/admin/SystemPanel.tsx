@@ -183,7 +183,7 @@ export function SystemPanel({
             </button>
           ))}
         </div>
-        {mode !== "accounts" && (
+        {(
           <div className="mt-4 flex flex-wrap gap-2">
             {AGE_OPTIONS.map((option) => (
               <button
