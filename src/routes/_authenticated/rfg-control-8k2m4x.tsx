@@ -301,11 +301,8 @@ function AdminPage() {
     fullTargets: 0,
     stopLosses: 0,
   });
-  const [telegramStatus, setTelegramStatus] = useState<{
-    configured: boolean;
-    missing: string[];
-  } | null>(null);
   const [billingAnalytics, setBillingAnalytics] = useState<BillingAnalytics | null>(null);
+
   const [brokers, setBrokers] = useState<Broker[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [builtinStrategyCount, setBuiltinStrategyCount] = useState(0);
