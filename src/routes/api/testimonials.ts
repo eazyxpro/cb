@@ -148,12 +148,6 @@ export const Route = createFileRoute("/api/testimonials")({
           return new Response("id and action required", { status: 400 });
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
-        const { data: current, error: loadError } = await db
-          .from("testimonials")
-          .select("*")
-          .eq("id", body.id)
-          .single();
-        if (loadError) return new Response(loadError.message, { status: 500 });
         if (body.action === "reject") {
           const { error } = await db
             .from("testimonials")
