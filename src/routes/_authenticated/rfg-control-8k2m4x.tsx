@@ -514,8 +514,8 @@ function AdminPage() {
       pending: users.filter((u) => u.status === "pending").length,
       active: users.filter((u) => u.status === "approved").length,
       suspended: users.filter((u) => u.status === "suspended").length,
-      strategies: strategies.length + builtinStrategyCount,
-      enabledStrategies: strategies.filter((s) => s.enabled).length + builtinStrategyCount,
+      strategies: strategies.length,
+      enabledStrategies: strategies.filter((s) => s.enabled).length,
       scans: analyses.length,
       trialUsers: users.filter((u) => (u.plan_code ?? "free_trial") === "free_trial").length,
       proSubscribers: users.filter(
@@ -1209,15 +1209,17 @@ function KnowledgeMapView({
   }, [strategies, docsByStrategy, loadDocs]);
 
   const enabled = strategies.filter((strategy) => strategy.enabled);
-  const totalEnabled = enabled.length + builtinCount;
-  const totalStrategies = strategies.length + builtinCount;
-  const documentCount = Object.values(docsByStrategy).reduce(
+  const totalEnabled = enabled.length;
+  const totalStrategies = strategies.length;
+  const customDocumentCount = Object.values(docsByStrategy).reduce(
     (total, documents) => total + documents.length,
     0,
   );
-  const extractedCount = Object.values(docsByStrategy)
+  const extractedCustomCount = Object.values(docsByStrategy)
     .flat()
     .filter((document) => Boolean(document.extracted_text?.trim())).length;
+  const documentCount = customDocumentCount + builtinCount;
+  const extractedCount = extractedCustomCount + builtinCount;
 
   return (
     <div className="space-y-5">
@@ -2735,10 +2737,10 @@ function StrategiesView({
       <div className="glass rounded-xl p-5">
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="font-semibold">Built-in Strategy Vault</h2>
+          <h2 className="font-semibold">Built-in Knowledge Vault</h2>
             <p className="text-xs text-muted-foreground">
-              {builtin.length} PDF strategies bundled with the AI. Always active, always used on
-              every scan.
+              {builtin.length} extracted strategy documents bundled with the AI. Always active and
+              available on every scan.
             </p>
           </div>
           <span className="rounded-full border border-primary/40 bg-primary/10 px-2 py-0.5 text-[10px] font-semibold text-primary">
