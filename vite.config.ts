@@ -5,16 +5,17 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import tsConfigPaths from "vite-tsconfig-paths";
 
-// Render and other Node hosts need a Nitro Node server output.
-// Vercel remains opt-in via DEPLOY_TARGET=vercel or VERCEL=1.
-// Cloudflare can still be targeted explicitly with DEPLOY_TARGET=cloudflare.
-const deployTarget = process.env.VERCEL === "1" ? "vercel" : process.env.DEPLOY_TARGET || "node";
+// Lovable (default) builds the standard TanStack Start output in dist/.
+// Other hosts are opt-in: DEPLOY_TARGET=vercel | node | cloudflare (or VERCEL=1).
+const deployTarget = process.env.VERCEL === "1" ? "vercel" : process.env.DEPLOY_TARGET || "";
 const nitroPreset =
   deployTarget === "vercel"
     ? "vercel"
     : deployTarget === "cloudflare"
       ? "cloudflare-module"
-      : "node-server";
+      : deployTarget === "node"
+        ? "node-server"
+        : null;
 
 export default defineConfig({
   plugins: [
@@ -22,8 +23,9 @@ export default defineConfig({
     tanstackStart({
       server: { entry: "server" },
     }),
-    nitro({ preset: nitroPreset }),
+    ...(nitroPreset ? [nitro({ preset: nitroPreset })] : []),
     viteReact(),
     tailwindcss(),
   ],
 });
+
