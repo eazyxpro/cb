@@ -31,6 +31,18 @@ export type ProviderId =
 
 type ProviderStyle = "openai-compatible" | "bedrock" | "replicate" | "edenai";
 
+/** What the caller is asking the AI to do. The engine picks the model from this. */
+export type AiTask = "auto" | "vision" | "reasoning" | "document" | "fast";
+
+export interface ModelMeta {
+  id: string;
+  label: string;
+  stars: number;
+  speed: "Fast" | "Balanced" | "Slower";
+  reasoning: "Basic" | "Strong" | "Highest";
+  usage: string;
+}
+
 export interface ProviderDefinition {
   id: ProviderId;
   label: string;
@@ -43,6 +55,11 @@ export interface ProviderDefinition {
   apiStyle?: ProviderStyle;
   discoveryPath?: string;
   productionModels?: string[];
+  /** Only visible providers are shown in the Admin UI. */
+  visible?: boolean;
+  /** Model chosen automatically per task. */
+  taskModels?: Partial<Record<Exclude<AiTask, "auto">, string>>;
+  modelMeta?: ModelMeta[];
 }
 
 const SEALED_PREFIX = "sealed:v1:";
@@ -56,36 +73,175 @@ const OPENROUTER_PRODUCTION_MODELS = [
   "deepseek/deepseek-v4-pro",
 ];
 
+const OPENROUTER_MODEL_META: ModelMeta[] = [
+  {
+    id: "openai/gpt-5.5",
+    label: "GPT-5.5",
+    stars: 5,
+    speed: "Balanced",
+    reasoning: "Highest",
+    usage: "Best overall — complex multi-timeframe analysis",
+  },
+  {
+    id: "openai/gpt-5.2-pro",
+    label: "GPT-5.2 Pro",
+    stars: 5,
+    speed: "Slower",
+    reasoning: "Highest",
+    usage: "Deep reasoning on long strategy documents",
+  },
+  {
+    id: "anthropic/claude-sonnet-4.6",
+    label: "Claude Sonnet",
+    stars: 4,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Fast chart vision and everyday scans",
+  },
+  {
+    id: "anthropic/claude-opus-4.7",
+    label: "Claude Opus",
+    stars: 5,
+    speed: "Slower",
+    reasoning: "Highest",
+    usage: "Hardest confluence checks",
+  },
+  {
+    id: "google/gemini-3.1-pro-preview",
+    label: "Gemini 3.1 Pro",
+    stars: 4,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Large context, images plus PDFs",
+  },
+  {
+    id: "deepseek/deepseek-v4-pro",
+    label: "DeepSeek V4 Pro",
+    stars: 3,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Cheapest capable option",
+  },
+];
+
+const GEMINI_MODEL_META: ModelMeta[] = [
+  {
+    id: "gemini-2.0-flash",
+    label: "Gemini 2.0 Flash",
+    stars: 4,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Recommended — fast chart vision",
+  },
+  {
+    id: "gemini-2.5-pro",
+    label: "Gemini 2.5 Pro",
+    stars: 5,
+    speed: "Slower",
+    reasoning: "Highest",
+    usage: "Powerful — deep analysis and long PDFs",
+  },
+  {
+    id: "gemini-2.5-flash",
+    label: "Gemini 2.5 Flash",
+    stars: 4,
+    speed: "Fast",
+    reasoning: "Strong",
+    usage: "Balanced everyday use",
+  },
+  {
+    id: "gemini-2.5-flash-lite",
+    label: "Gemini 2.5 Flash Lite",
+    stars: 3,
+    speed: "Fast",
+    reasoning: "Basic",
+    usage: "Cheapest — simple questions",
+  },
+];
+
+const BEDROCK_MODEL_META: ModelMeta[] = [
+  {
+    id: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+    label: "Claude 3.5 Sonnet (Bedrock)",
+    stars: 4,
+    speed: "Balanced",
+    reasoning: "Strong",
+    usage: "Recommended emergency model",
+  },
+  {
+    id: "anthropic.claude-3-5-haiku-20241022-v1:0",
+    label: "Claude 3.5 Haiku (Bedrock)",
+    stars: 3,
+    speed: "Fast",
+    reasoning: "Basic",
+    usage: "Fast and cheap",
+  },
+  {
+    id: "amazon.nova-pro-v1:0",
+    label: "Amazon Nova Pro",
+    stars: 3,
+    speed: "Balanced",
+    reasoning: "Strong",
+    usage: "AWS-native alternative",
+  },
+];
+
 export const PROVIDER_CATALOG: ProviderDefinition[] = [
   {
+    id: "openrouter",
+    label: "OpenRouter (primary)",
+    baseURL: "https://openrouter.ai/api/v1",
+    defaultModel: "openai/gpt-5.5",
+    envKeys: ["OPENROUTER_API_KEY"],
+    costPerMillion: { input: 1, output: 3 },
+    docs: "https://openrouter.ai/keys",
+    productionModels: OPENROUTER_PRODUCTION_MODELS,
+    visible: true,
+    modelMeta: OPENROUTER_MODEL_META,
+    taskModels: {
+      vision: "anthropic/claude-sonnet-4.6",
+      reasoning: "openai/gpt-5.5",
+      document: "google/gemini-3.1-pro-preview",
+      fast: "deepseek/deepseek-v4-pro",
+    },
+  },
+  {
     id: "bedrock",
-    label: "AWS Bedrock",
+    label: "AWS Bedrock (emergency)",
     baseURL: "https://bedrock-runtime.{region}.amazonaws.com",
     defaultModel: "anthropic.claude-3-5-sonnet-20240620-v1:0",
     envKeys: ["AWS_ACCESS_KEY_ID"],
     costPerMillion: { input: 3, output: 15 },
     apiStyle: "bedrock",
     docs: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-ids.html",
+    visible: true,
+    modelMeta: BEDROCK_MODEL_META,
+    taskModels: {
+      vision: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+      reasoning: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+      document: "anthropic.claude-3-5-sonnet-20240620-v1:0",
+      fast: "anthropic.claude-3-5-haiku-20241022-v1:0",
+    },
   },
-  {
-    id: "openrouter",
-    label: "OpenRouter",
-    baseURL: "https://openrouter.ai/api/v1",
-    defaultModel: "google/gemini-3.1-pro-preview",
-    envKeys: ["OPENROUTER_API_KEY"],
-    costPerMillion: { input: 1, output: 3 },
-    docs: "https://openrouter.ai/keys",
-    productionModels: OPENROUTER_PRODUCTION_MODELS,
-  },
+
   {
     id: "gemini",
-    label: "Google AI Studio",
+    label: "Google AI Studio (secondary)",
     baseURL: "https://generativelanguage.googleapis.com/v1beta/openai",
     defaultModel: DEFAULT_GEMINI_MODEL,
     envKeys: ["GEMINI_API_KEY", "GOOGLE_AI_API_KEY", "GOOGLE_GENERATIVE_AI_API_KEY"],
     costPerMillion: { input: 0.1, output: 0.4 },
     docs: "https://aistudio.google.com/apikey",
+    visible: true,
+    modelMeta: GEMINI_MODEL_META,
+    taskModels: {
+      vision: "gemini-2.0-flash",
+      reasoning: "gemini-2.5-pro",
+      document: "gemini-2.5-pro",
+      fast: "gemini-2.5-flash-lite",
+    },
   },
+
   {
     id: "vertex",
     label: "Google Vertex AI",
@@ -246,7 +402,6 @@ export interface ProviderSettings {
   keyBroken?: boolean;
 }
 
-
 export interface AiConfig {
   primary: ProviderId;
   fallback?: ProviderId | "";
@@ -272,6 +427,10 @@ export interface RunAiOptions {
   temperature?: number;
   maxOutputTokens?: number;
   config?: AiConfig;
+  /** Lets the engine pick the right model automatically for the job. */
+  task?: AiTask;
+  /** Overrides the resolved model for a single call. */
+  modelOverride?: string;
 }
 
 export interface RunAiResult {
@@ -301,13 +460,15 @@ export class AiUnavailableError extends Error {
 }
 
 export const DEFAULT_AI_CONFIG: AiConfig = {
-  primary: "gemini",
-  fallback: "",
-  emergency: "",
+  primary: "openrouter",
+  fallback: "gemini",
+  emergency: "bedrock",
   retries: 1,
   providers: {},
 };
 
+/** Providers shown in Admin. Everything else stays supported but hidden. */
+export const VISIBLE_PROVIDERS = PROVIDER_CATALOG.filter((provider) => provider.visible);
 
 export function getProviderDefinition(id: string): ProviderDefinition | undefined {
   return PROVIDER_CATALOG.find((provider) => provider.id === id);
@@ -402,7 +563,6 @@ async function encryptConfigSecrets(config: AiConfig) {
   return copy;
 }
 
-
 function normalizeModel(id: ProviderId, model: string) {
   if (id === "gemini" && model === "gemini-2.5-flash") return DEFAULT_GEMINI_MODEL;
   if (id === "openrouter" && model === "google/gemini-2.0-flash-001") {
@@ -468,7 +628,6 @@ export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
   return stored;
 }
 
-
 function parseBedrockCredentials(value: string) {
   const trimmed = value.trim();
   if (trimmed.startsWith("{")) {
@@ -490,7 +649,11 @@ function parseBedrockCredentials(value: string) {
   return null;
 }
 
-export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvider | null {
+export function resolveProvider(
+  id: ProviderId,
+  config: AiConfig,
+  task: AiTask = "auto",
+): ResolvedProvider | null {
   const def = getProviderDefinition(id);
   if (!def) return null;
   const settings = config.providers?.[id] ?? {};
@@ -507,14 +670,24 @@ export function resolveProvider(id: ProviderId, config: AiConfig): ResolvedProvi
     id === "bedrock" ? def.baseURL.replace("{region}", region ?? "us-east-1") : configuredBase;
   if (!baseURL) return null;
 
+  // Intelligent selection: a task-specific model wins, otherwise the admin's pick.
+  const taskModel = task !== "auto" ? def.taskModels?.[task] : "";
+  const chosen = taskModel || settings.model?.trim() || envModelFor(id) || def.defaultModel;
+
   return {
     id,
-    model: normalizeModel(id, settings.model?.trim() || envModelFor(id) || def.defaultModel),
+    model: normalizeModel(id, chosen),
     apiKey,
     baseURL,
     def,
     region,
   };
+}
+
+/** Models tried inside one provider before moving to the next provider. */
+function modelCandidates(provider: ResolvedProvider) {
+  const known = provider.def.productionModels ?? provider.def.modelMeta?.map((m) => m.id) ?? [];
+  return [provider.model, ...known.filter((model) => model !== provider.model)].slice(0, 3);
 }
 
 function envModelFor(id: ProviderId) {
@@ -524,13 +697,17 @@ function envModelFor(id: ProviderId) {
   return "";
 }
 
-export function buildChain(config: AiConfig): ResolvedProvider[] {
+export function buildChain(config: AiConfig, task: AiTask = "auto"): ResolvedProvider[] {
   const ordered: ProviderId[] = [];
   for (const id of [config.primary, config.fallback, config.emergency]) {
     if (id && !ordered.includes(id)) ordered.push(id);
   }
+  // Any other configured provider becomes a last-resort link in the chain.
+  for (const id of Object.keys(config.providers ?? {}) as ProviderId[]) {
+    if (!ordered.includes(id)) ordered.push(id);
+  }
   return ordered
-    .map((id) => resolveProvider(id, config))
+    .map((id) => resolveProvider(id, config, task))
     .filter((provider): provider is ResolvedProvider => Boolean(provider));
 }
 
@@ -624,7 +801,7 @@ async function callBedrock(provider: ResolvedProvider, options: RunAiOptions): P
 
 export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
   const config = options.config ?? (await loadAiConfig());
-  const chain = buildChain(config);
+  const chain = buildChain(config, options.task ?? "auto");
   if (!chain.length) {
     throw new AiUnavailableError(
       "No AI provider is configured. Add a provider in Admin → AI Management, or set a provider API key in Render Environment Variables.",
@@ -637,56 +814,72 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
   const attempts: AiAttempt[] = [];
   let lastStatus = 503;
 
-  for (const provider of chain) {
-    for (let attempt = 1; attempt <= retries + 1; attempt++) {
-      const started = Date.now();
-      try {
-        const result =
-          provider.def.apiStyle === "bedrock"
-            ? await callBedrock(provider, options)
-            : await callOpenAiCompatible(provider, options);
-        const ms = Date.now() - started;
-        const inputTokens = result.usage?.inputTokens ?? 0;
-        const outputTokens = result.usage?.outputTokens ?? 0;
-        void logAttempt({
-          user_id: options.userId ?? null,
-          purpose: options.purpose,
-          provider: provider.id,
-          model: provider.model,
-          success: true,
-          response_ms: ms,
-          input_tokens: inputTokens,
-          output_tokens: outputTokens,
-          estimated_cost:
-            (inputTokens / 1_000_000) * provider.def.costPerMillion.input +
-            (outputTokens / 1_000_000) * provider.def.costPerMillion.output,
-          attempt,
-        });
-        return { text: result.text, provider: provider.id, model: provider.model, attempts };
-      } catch (error) {
-        const ms = Date.now() - started;
-        const status = statusOf(error);
-        lastStatus = status ?? lastStatus;
-        const reason = friendlyError(error).slice(0, 700);
-        attempts.push({
-          provider: provider.id,
-          model: provider.model,
-          status: String(status ?? "ERR"),
-          ms,
-          reason,
-        });
-        void logAttempt({
-          user_id: options.userId ?? null,
-          purpose: options.purpose,
-          provider: provider.id,
-          model: provider.model,
-          success: false,
-          failure_reason: reason,
-          response_ms: ms,
-          attempt,
-        });
-        if (status && [400, 401, 403, 404].includes(status)) break;
+  for (const link of chain) {
+    // Model-level failover first, then provider-level failover.
+    const candidates = options.modelOverride ? [options.modelOverride] : modelCandidates(link);
+    let modelFailover = false;
+    for (const model of candidates) {
+      const provider: ResolvedProvider = { ...link, model };
+      for (let attempt = 1; attempt <= retries + 1; attempt++) {
+        const started = Date.now();
+        try {
+          const result =
+            provider.def.apiStyle === "bedrock"
+              ? await callBedrock(provider, options)
+              : await callOpenAiCompatible(provider, options);
+          const ms = Date.now() - started;
+          const inputTokens = result.usage?.inputTokens ?? 0;
+          const outputTokens = result.usage?.outputTokens ?? 0;
+          void logAttempt({
+            user_id: options.userId ?? null,
+            purpose: options.purpose,
+            provider: provider.id,
+            model: provider.model,
+            success: true,
+            response_ms: ms,
+            input_tokens: inputTokens,
+            output_tokens: outputTokens,
+            estimated_cost:
+              (inputTokens / 1_000_000) * provider.def.costPerMillion.input +
+              (outputTokens / 1_000_000) * provider.def.costPerMillion.output,
+            attempt,
+          });
+          return { text: result.text, provider: provider.id, model: provider.model, attempts };
+        } catch (error) {
+          const ms = Date.now() - started;
+          const status = statusOf(error);
+          lastStatus = status ?? lastStatus;
+          const reason = friendlyError(error).slice(0, 700);
+          attempts.push({
+            provider: provider.id,
+            model: provider.model,
+            status: String(status ?? "ERR"),
+            ms,
+            reason,
+          });
+          void logAttempt({
+            user_id: options.userId ?? null,
+            purpose: options.purpose,
+            provider: provider.id,
+            model: provider.model,
+            success: false,
+            failure_reason: reason,
+            response_ms: ms,
+            attempt,
+          });
+          // A missing/blocked model is worth another model; a bad key is not.
+          if (status && [400, 404].includes(status)) {
+            modelFailover = true;
+            break;
+          }
+          if (status && [401, 403].includes(status)) {
+            modelFailover = false;
+            break;
+          }
+        }
       }
+      if (!modelFailover) break;
+      modelFailover = false;
     }
   }
 
@@ -701,7 +894,49 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
 }
 
 export async function AnalyzeChart(options: Omit<RunAiOptions, "purpose">): Promise<RunAiResult> {
-  return runAi({ ...options, purpose: "chart_analysis" });
+  return runAi({ task: "vision", ...options, purpose: "chart_analysis" });
+}
+
+/** Rolling health snapshot per provider, used by the Admin dashboard. */
+export async function getAiHealth() {
+  try {
+    const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
+
+    const supabaseAdmin = raw as any;
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data } = await supabaseAdmin
+      .from("ai_logs")
+      .select("provider, model, success, response_ms, estimated_cost, created_at")
+      .gte("created_at", since)
+      .limit(1000);
+    const rows = (data ?? []) as Array<{
+      provider: string | null;
+      success: boolean;
+      response_ms: number | null;
+      estimated_cost: number | null;
+    }>;
+    const byProvider: Record<string, { requests: number; ok: number; ms: number; cost: number }> =
+      {};
+    for (const row of rows) {
+      const key = row.provider ?? "unknown";
+      byProvider[key] ??= { requests: 0, ok: 0, ms: 0, cost: 0 };
+      byProvider[key].requests += 1;
+      if (row.success) byProvider[key].ok += 1;
+      byProvider[key].ms += row.response_ms ?? 0;
+      byProvider[key].cost += Number(row.estimated_cost ?? 0);
+    }
+    return Object.entries(byProvider).map(([provider, stat]) => ({
+      provider,
+      requests: stat.requests,
+      successRate: stat.requests ? Math.round((stat.ok / stat.requests) * 100) : 0,
+      avgMs: stat.requests ? Math.round(stat.ms / stat.requests) : 0,
+      cost: Number(stat.cost.toFixed(4)),
+      health:
+        stat.requests === 0 ? "Unknown" : stat.ok / stat.requests >= 0.8 ? "Healthy" : "Degraded",
+    }));
+  } catch {
+    return [];
+  }
 }
 
 async function providerFetch(provider: ResolvedProvider, path: string) {

@@ -40,9 +40,11 @@ async function extractTextFromFile(
 
   const { text } = await runAi({
     purpose: "document_extraction",
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    task: "document",
+
     messages: [{ role: "user", content: contentParts as any }],
   });
+
   return text;
 }
 
@@ -107,6 +109,7 @@ async function extractStrategyForReview(
     "Read this entire trading strategy PDF. Preserve every useful rule, definition, example, condition, and instruction in an exhaustive TRANSCRIPT section. Then provide a JSON object with exactly these keys: name, category, description, indicators, entries, exits, confirmations, riskManagement, marketStructure, psychology, timeframes. Each array contains concise strings. Do not invent rules. Return TRANSCRIPT followed by JSON.";
   const { text } = await runAi({
     purpose: "strategy_intake",
+    task: "reasoning",
 
     messages: [
       {

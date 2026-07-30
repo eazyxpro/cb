@@ -3,7 +3,9 @@ import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 import {
   DEFAULT_AI_CONFIG,
   PROVIDER_CATALOG,
+  VISIBLE_PROVIDERS,
   discoverProviderModels,
+  getAiHealth,
   loadAiConfig,
   saveAiConfig,
   testProvider,
@@ -50,7 +52,7 @@ export const Route = createFileRoute("/api/ai-providers")({
         }
         const config = await loadAiConfig();
         const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+
         const supabaseAdmin = raw as any;
         const { data: logs } = await supabaseAdmin
           .from("ai_logs")
@@ -61,17 +63,18 @@ export const Route = createFileRoute("/api/ai-providers")({
           .limit(40);
         return Response.json({
           config: redact(config),
-          catalog: PROVIDER_CATALOG.map(
-            ({ id, label, defaultModel, docs, requiresBaseUrl, baseURL }) => ({
-              id,
-              label,
-              defaultModel,
-              docs,
-              envKeys: PROVIDER_CATALOG.find((p) => p.id === id)?.envKeys ?? [],
-              requiresBaseUrl: Boolean(requiresBaseUrl),
-              baseURL,
-            }),
-          ),
+          catalog: VISIBLE_PROVIDERS.map((entry) => ({
+            id: entry.id,
+            label: entry.label,
+            defaultModel: entry.defaultModel,
+            docs: entry.docs,
+            envKeys: entry.envKeys,
+            requiresBaseUrl: Boolean(entry.requiresBaseUrl),
+            baseURL: entry.baseURL,
+            models: entry.modelMeta ?? [],
+            taskModels: entry.taskModels ?? {},
+          })),
+          health: await getAiHealth(),
           logs: logs ?? [],
         });
       },
