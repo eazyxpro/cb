@@ -247,6 +247,30 @@ export function SignalsPanel({
           signals you tag for them.
         </p>
 
+        <div className="mt-4 rounded-xl border border-primary/40 bg-primary/5 p-4">
+          <p className="text-xs font-bold text-primary">Draft from a chart with the AI scanner</p>
+          <p className="mt-1 text-[11px] text-muted-foreground">
+            Upload the chart screenshot and the same engine that powers member scans reads the pair,
+            direction, entry, stop loss and take profits, then fills the form below. You review and
+            edit everything before anything is published.
+          </p>
+          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
+            <input
+              type="file"
+              accept="image/*"
+              multiple
+              className="hidden"
+              disabled={aiBusy || busy}
+              onChange={(event) => {
+                void draftFromChart(event.target.files);
+                event.target.value = "";
+              }}
+            />
+            {aiBusy ? "Reading the chart…" : "Upload chart & auto-fill"}
+          </label>
+        </div>
+
+
         <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
           {field("Pair", "pair", "XAUUSD")}
           <label className="block text-xs">
