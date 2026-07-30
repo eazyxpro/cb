@@ -429,6 +429,10 @@ export interface RunAiOptions {
   temperature?: number;
   maxOutputTokens?: number;
   config?: AiConfig;
+  /** Lets the engine pick the right model automatically for the job. */
+  task?: AiTask;
+  /** Overrides the resolved model for a single call. */
+  modelOverride?: string;
 }
 
 export interface RunAiResult {
@@ -458,12 +462,16 @@ export class AiUnavailableError extends Error {
 }
 
 export const DEFAULT_AI_CONFIG: AiConfig = {
-  primary: "gemini",
-  fallback: "",
-  emergency: "",
+  primary: "openrouter",
+  fallback: "gemini",
+  emergency: "bedrock",
   retries: 1,
   providers: {},
 };
+
+/** Providers shown in Admin. Everything else stays supported but hidden. */
+export const VISIBLE_PROVIDERS = PROVIDER_CATALOG.filter((provider) => provider.visible);
+
 
 
 export function getProviderDefinition(id: string): ProviderDefinition | undefined {
