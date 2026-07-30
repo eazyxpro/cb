@@ -28,6 +28,17 @@ const PLANS = [
     ],
   },
   {
+    id: "signals" as const,
+    name: "Signals",
+    price: "R200/mo",
+    features: [
+      "3–5 signals every trading day",
+      "Entry, stop loss and all take-profit levels",
+      "Break-even, re-entry and close-trade updates",
+      "Standalone — no scanner subscription needed",
+    ],
+  },
+  {
     id: "pro" as const,
     name: "Pro",
     price: "$45/mo",
@@ -37,6 +48,7 @@ const PLANS = [
       "Multi-image uploads",
       "Priority processing",
       "Configurable daily scan allowance",
+      "Includes the full Signals feed",
     ],
   },
   {
@@ -48,6 +60,7 @@ const PLANS = [
       "Full dashboard access",
       "Priority support",
       "All premium features",
+      "Scanner + Signals + knowledge base",
       "Early access to future features",
     ],
     featured: true,
@@ -84,7 +97,7 @@ function SubscribePage() {
     setStatus(params.get("status"));
   }, []);
 
-  const subscribe = async (plan: "scan_pack" | "pro" | "elite") => {
+  const subscribe = async (plan: "scan_pack" | "signals" | "pro" | "elite") => {
     setError(null);
     if (!refundPolicyAccepted) {
       setError("Accept the refund policy before continuing to payment.");
