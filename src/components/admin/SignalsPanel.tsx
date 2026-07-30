@@ -152,7 +152,76 @@ export function SignalsPanel({
     }
   };
 
+  // Runs the admin's chart screenshots through the same scan engine members
+  // use, then pre-fills this form with the result. Nothing is published
+  // automatically — you always review and edit before publishing.
+  const draftFromChart = async (fileList: FileList | null) => {
+    const files = Array.from(fileList ?? []).slice(0, 4);
+    if (!files.length) return;
+    setAiBusy(true);
+    setStatus(null);
+    try {
+      const images = await Promise.all(
+        files.map(
+          (file) =>
+            new Promise<{ dataUrl: string; mime: string }>((resolve, reject) => {
+              const reader = new FileReader();
+              reader.onload = () =>
+                resolve({ dataUrl: String(reader.result), mime: file.type || "image/png" });
+              reader.onerror = () => reject(new Error(`Could not read ${file.name}`));
+              reader.readAsDataURL(file);
+            }),
+        ),
+      );
+      const headers = { "content-type": "application/json", ...(await authHeaders()) };
+      const res = await fetch("/api/admin-signals", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action: "analyze", images, tradingMode: "auto" }),
+      });
+      if (!res.ok) throw new Error(await res.text().catch(() => "Analysis failed"));
+      const { draft } = (await res.json()) as {
+        draft: {
+          pair: string;
+          order_type: string;
+          entry: string;
+          stop_loss: string;
+          tp1: string;
+          tp2: string;
+          tp3: string;
+          risk_note: string;
+          confidence: number | null;
+          notes: string;
+          verdict: string;
+        };
+      };
+      setForm((current) => ({
+        ...current,
+        pair: draft.pair || current.pair,
+        order_type: draft.order_type || current.order_type,
+        entry: draft.entry,
+        stop_loss: draft.stop_loss,
+        tp1: draft.tp1,
+        tp2: draft.tp2,
+        tp3: draft.tp3,
+        risk_note: draft.risk_note,
+        confidence: draft.confidence != null ? String(draft.confidence) : "",
+        notes: draft.notes,
+      }));
+      setStatus(
+        draft.verdict === "WAIT" || draft.verdict === "NO_STRATEGY_MATCH"
+          ? `Engine says ${draft.verdict.replace(/_/g, " ")} — review carefully before publishing.`
+          : `OK · draft filled from chart (${draft.verdict.replace(/_/g, " ")}). Review, then publish.`,
+      );
+    } catch (error) {
+      setStatus((error as Error).message || "Chart analysis failed");
+    } finally {
+      setAiBusy(false);
+    }
+  };
+
   const field = (label: string, key: keyof typeof emptyForm, placeholder = "") => (
+
     <label className="block text-xs">
       <span className="font-semibold text-muted-foreground">{label}</span>
       <input
