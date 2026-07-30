@@ -85,6 +85,7 @@ export const Route = createFileRoute("/api/ai-providers")({
         } catch (e) {
           return toErrorResponse(e, "ai-providers");
         }
+        try {
         const body = (await request.json().catch(() => null)) as {
           action?: string;
           provider?: ProviderId;
@@ -205,6 +206,9 @@ export const Route = createFileRoute("/api/ai-providers")({
         }
 
         return new Response("unknown action", { status: 400 });
+        } catch (error) {
+          return toErrorResponse(error, "ai-providers");
+        }
       },
     },
   },

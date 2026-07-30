@@ -702,46 +702,6 @@ POST /api/analyze
           </div>
         </div>
       </section>
-
-
-      {/* Socials / Footer */}
-      <footer className="border-t bg-background py-16">
-        <div className="mx-auto max-w-6xl px-4 text-center">
-          <div className="flex justify-center gap-4">
-            {SOCIALS.map((s) => {
-              const Icon = s.icon;
-              return (
-                <a
-                  key={s.name}
-                  href={s.url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="grid h-10 w-10 place-items-center rounded-lg border bg-surface/50 text-muted-foreground transition hover:border-primary/50 hover:text-primary"
-                  title={s.name}
-                >
-                  <Icon className="h-5 w-5" />
-                </a>
-              );
-            })}
-          </div>
-          <div className="mt-8 flex flex-wrap justify-center gap-6 text-xs text-muted-foreground">
-            <a href="/legal/privacy" className="hover:text-primary">
-              Privacy Policy
-            </a>
-            <a href="/legal/terms" className="hover:text-primary">
-              Terms of Service
-            </a>
-            <a href="/legal/disclaimer" className="hover:text-primary">
-              Risk Disclaimer
-            </a>
-          </div>
-          <p className="mt-8 text-[11px] text-muted-foreground/60">
-            © {new Date().getFullYear()} EazyXPro. All rights reserved.
-            <br />
-            Trading Forex and Leveraged Financial Instruments involves significant risk.
-          </p>
-        </div>
-      </footer>
     </div>
   );
 }
