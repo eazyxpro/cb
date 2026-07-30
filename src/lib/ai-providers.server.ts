@@ -242,7 +242,10 @@ export interface ProviderSettings {
   apiKey?: string;
   model?: string;
   baseURL?: string;
+  /** True when a stored key exists but cannot be decrypted with the current secret. */
+  keyBroken?: boolean;
 }
+
 
 export interface AiConfig {
   primary: ProviderId;
@@ -301,9 +304,10 @@ export const DEFAULT_AI_CONFIG: AiConfig = {
   primary: "gemini",
   fallback: "",
   emergency: "",
-  retries: 0,
+  retries: 1,
   providers: {},
 };
+
 
 export function getProviderDefinition(id: string): ProviderDefinition | undefined {
   return PROVIDER_CATALOG.find((provider) => provider.id === id);
@@ -371,7 +375,13 @@ async function decryptSecret(value?: string) {
 async function decryptConfigSecrets(config: AiConfig) {
   await Promise.all(
     Object.values(config.providers ?? {}).map(async (settings) => {
-      if (settings?.apiKey) settings.apiKey = await decryptSecret(settings.apiKey);
+      if (!settings?.apiKey) return;
+      const sealed = settings.apiKey.startsWith(SEALED_PREFIX);
+      const plain = await decryptSecret(settings.apiKey);
+      settings.apiKey = plain;
+      // A sealed value that will not open means the encryption secret changed.
+      // Say so instead of silently showing "no key stored".
+      settings.keyBroken = sealed && !plain;
     }),
   );
   return config;
@@ -382,14 +392,16 @@ async function encryptConfigSecrets(config: AiConfig) {
   await Promise.all(
     Object.entries(copy.providers).map(async ([id, settings]) => {
       if (!settings) return;
+      const { keyBroken: _keyBroken, ...rest } = settings;
       copy.providers[id as ProviderId] = {
-        ...settings,
+        ...rest,
         apiKey: await encryptSecret(settings.apiKey),
       };
     }),
   );
   return copy;
 }
+
 
 function normalizeModel(id: ProviderId, model: string) {
   if (id === "gemini" && model === "gemini-2.5-flash") return DEFAULT_GEMINI_MODEL;
@@ -431,7 +443,8 @@ export async function loadAiConfig(): Promise<AiConfig> {
   }
 }
 
-export async function saveAiConfig(config: AiConfig): Promise<void> {
+/** Writes the config, then reads it back so callers always show what is really stored. */
+export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
   const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
   const supabaseAdmin = raw as any;
   const encrypted = await encryptConfigSecrets({
@@ -448,7 +461,13 @@ export async function saveAiConfig(config: AiConfig): Promise<void> {
     { onConflict: "id" },
   );
   if (error) throw new Error(`AI settings were not saved: ${error.message}`);
+  const stored = await loadAiConfig();
+  if (stored.primary !== (config.primary ?? DEFAULT_AI_CONFIG.primary)) {
+    throw new Error("AI settings did not persist. Check the database connection and try again.");
+  }
+  return stored;
 }
+
 
 function parseBedrockCredentials(value: string) {
   const trimmed = value.trim();

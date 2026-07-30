@@ -27,6 +27,8 @@ import {
 import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
 import { AiManagementPanel } from "@/components/admin/AiManagementPanel";
+import { SignalsPanel } from "@/components/admin/SignalsPanel";
+
 import { BrandBackdrop } from "@/components/brand/BrandBackdrop";
 
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
@@ -746,8 +748,12 @@ function AdminPage() {
             <TestimonialsView title="Published Testimonials" testimonials={publishedTestimonials} />
           )}
           {section === "signals" && (
-            <SignalsView signals={signals} stats={signalStats} onStatus={updateSignalStatus} />
+            <div className="space-y-6">
+              <SignalsPanel authHeaders={authHeaders} />
+              <SignalsView signals={signals} stats={signalStats} onStatus={updateSignalStatus} />
+            </div>
           )}
+
           {section === "telegram" && <TelegramSettings status={telegramStatus} />}
 
           {section === "scanner" && (

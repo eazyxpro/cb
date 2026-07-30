@@ -42,8 +42,10 @@ import { Route as ApiAppStatusRouteImport } from './routes/api/app-status'
 import { Route as ApiAnalyzeRouteImport } from './routes/api/analyze'
 import { Route as ApiAiProvidersRouteImport } from './routes/api/ai-providers'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin-users'
+import { Route as ApiAdminSignalsRouteImport } from './routes/api/admin-signals'
 import { Route as ApiAdminSettingsRouteImport } from './routes/api/admin-settings'
 import { Route as ApiAdminBillingRouteImport } from './routes/api/admin-billing'
+import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
 import { Route as AuthenticatedRfgControl8k2m4xRouteImport } from './routes/_authenticated/rfg-control-8k2m4x'
 import { Route as AuthenticatedHistoryRouteImport } from './routes/_authenticated/history'
 import { Route as AuthenticatedBillingRouteImport } from './routes/_authenticated/billing'
@@ -213,6 +215,11 @@ const ApiAdminUsersRoute = ApiAdminUsersRouteImport.update({
   path: '/api/admin-users',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminSignalsRoute = ApiAdminSignalsRouteImport.update({
+  id: '/api/admin-signals',
+  path: '/api/admin-signals',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminSettingsRoute = ApiAdminSettingsRouteImport.update({
   id: '/api/admin-settings',
   path: '/api/admin-settings',
@@ -222,6 +229,11 @@ const ApiAdminBillingRoute = ApiAdminBillingRouteImport.update({
   id: '/api/admin-billing',
   path: '/api/admin-billing',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedSignalsRoute = AuthenticatedSignalsRouteImport.update({
+  id: '/signals',
+  path: '/signals',
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
 const AuthenticatedRfgControl8k2m4xRoute =
   AuthenticatedRfgControl8k2m4xRouteImport.update({
@@ -257,8 +269,10 @@ export interface FileRoutesByFullPath {
   '/billing': typeof AuthenticatedBillingRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/signals': typeof AuthenticatedSignalsRoute
   '/api/admin-billing': typeof ApiAdminBillingRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
+  '/api/admin-signals': typeof ApiAdminSignalsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/ai-providers': typeof ApiAiProvidersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
@@ -297,8 +311,10 @@ export interface FileRoutesByTo {
   '/billing': typeof AuthenticatedBillingRoute
   '/history': typeof AuthenticatedHistoryRoute
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/signals': typeof AuthenticatedSignalsRoute
   '/api/admin-billing': typeof ApiAdminBillingRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
+  '/api/admin-signals': typeof ApiAdminSignalsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/ai-providers': typeof ApiAiProvidersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
@@ -339,8 +355,10 @@ export interface FileRoutesById {
   '/_authenticated/billing': typeof AuthenticatedBillingRoute
   '/_authenticated/history': typeof AuthenticatedHistoryRoute
   '/_authenticated/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
+  '/_authenticated/signals': typeof AuthenticatedSignalsRoute
   '/api/admin-billing': typeof ApiAdminBillingRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
+  '/api/admin-signals': typeof ApiAdminSignalsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
   '/api/ai-providers': typeof ApiAiProvidersRoute
   '/api/analyze': typeof ApiAnalyzeRoute
@@ -381,8 +399,10 @@ export interface FileRouteTypes {
     | '/billing'
     | '/history'
     | '/rfg-control-8k2m4x'
+    | '/signals'
     | '/api/admin-billing'
     | '/api/admin-settings'
+    | '/api/admin-signals'
     | '/api/admin-users'
     | '/api/ai-providers'
     | '/api/analyze'
@@ -421,8 +441,10 @@ export interface FileRouteTypes {
     | '/billing'
     | '/history'
     | '/rfg-control-8k2m4x'
+    | '/signals'
     | '/api/admin-billing'
     | '/api/admin-settings'
+    | '/api/admin-signals'
     | '/api/admin-users'
     | '/api/ai-providers'
     | '/api/analyze'
@@ -462,8 +484,10 @@ export interface FileRouteTypes {
     | '/_authenticated/billing'
     | '/_authenticated/history'
     | '/_authenticated/rfg-control-8k2m4x'
+    | '/_authenticated/signals'
     | '/api/admin-billing'
     | '/api/admin-settings'
+    | '/api/admin-signals'
     | '/api/admin-users'
     | '/api/ai-providers'
     | '/api/analyze'
@@ -502,6 +526,7 @@ export interface RootRouteChildren {
   TestimonialsRoute: typeof TestimonialsRoute
   ApiAdminBillingRoute: typeof ApiAdminBillingRoute
   ApiAdminSettingsRoute: typeof ApiAdminSettingsRoute
+  ApiAdminSignalsRoute: typeof ApiAdminSignalsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
   ApiAiProvidersRoute: typeof ApiAiProvidersRoute
   ApiAnalyzeRoute: typeof ApiAnalyzeRoute
@@ -762,6 +787,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminUsersRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin-signals': {
+      id: '/api/admin-signals'
+      path: '/api/admin-signals'
+      fullPath: '/api/admin-signals'
+      preLoaderRoute: typeof ApiAdminSignalsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin-settings': {
       id: '/api/admin-settings'
       path: '/api/admin-settings'
@@ -775,6 +807,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/api/admin-billing'
       preLoaderRoute: typeof ApiAdminBillingRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/signals': {
+      id: '/_authenticated/signals'
+      path: '/signals'
+      fullPath: '/signals'
+      preLoaderRoute: typeof AuthenticatedSignalsRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/rfg-control-8k2m4x': {
       id: '/_authenticated/rfg-control-8k2m4x'
@@ -812,6 +851,7 @@ interface AuthenticatedRouteRouteChildren {
   AuthenticatedBillingRoute: typeof AuthenticatedBillingRoute
   AuthenticatedHistoryRoute: typeof AuthenticatedHistoryRoute
   AuthenticatedRfgControl8k2m4xRoute: typeof AuthenticatedRfgControl8k2m4xRoute
+  AuthenticatedSignalsRoute: typeof AuthenticatedSignalsRoute
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
@@ -819,6 +859,7 @@ const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedBillingRoute: AuthenticatedBillingRoute,
   AuthenticatedHistoryRoute: AuthenticatedHistoryRoute,
   AuthenticatedRfgControl8k2m4xRoute: AuthenticatedRfgControl8k2m4xRoute,
+  AuthenticatedSignalsRoute: AuthenticatedSignalsRoute,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -835,6 +876,7 @@ const rootRouteChildren: RootRouteChildren = {
   TestimonialsRoute: TestimonialsRoute,
   ApiAdminBillingRoute: ApiAdminBillingRoute,
   ApiAdminSettingsRoute: ApiAdminSettingsRoute,
+  ApiAdminSignalsRoute: ApiAdminSignalsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
   ApiAiProvidersRoute: ApiAiProvidersRoute,
   ApiAnalyzeRoute: ApiAnalyzeRoute,
