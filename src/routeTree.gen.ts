@@ -44,6 +44,7 @@ import { Route as ApiAiProvidersRouteImport } from './routes/api/ai-providers'
 import { Route as ApiAdminUsersRouteImport } from './routes/api/admin-users'
 import { Route as ApiAdminSignalsRouteImport } from './routes/api/admin-signals'
 import { Route as ApiAdminSettingsRouteImport } from './routes/api/admin-settings'
+import { Route as ApiAdminResetRouteImport } from './routes/api/admin-reset'
 import { Route as ApiAdminBillingRouteImport } from './routes/api/admin-billing'
 import { Route as AuthenticatedSignalsRouteImport } from './routes/_authenticated/signals'
 import { Route as AuthenticatedRfgControl8k2m4xRouteImport } from './routes/_authenticated/rfg-control-8k2m4x'
@@ -225,6 +226,11 @@ const ApiAdminSettingsRoute = ApiAdminSettingsRouteImport.update({
   path: '/api/admin-settings',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiAdminResetRoute = ApiAdminResetRouteImport.update({
+  id: '/api/admin-reset',
+  path: '/api/admin-reset',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiAdminBillingRoute = ApiAdminBillingRouteImport.update({
   id: '/api/admin-billing',
   path: '/api/admin-billing',
@@ -271,6 +277,7 @@ export interface FileRoutesByFullPath {
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/signals': typeof AuthenticatedSignalsRoute
   '/api/admin-billing': typeof ApiAdminBillingRoute
+  '/api/admin-reset': typeof ApiAdminResetRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-signals': typeof ApiAdminSignalsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
@@ -313,6 +320,7 @@ export interface FileRoutesByTo {
   '/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/signals': typeof AuthenticatedSignalsRoute
   '/api/admin-billing': typeof ApiAdminBillingRoute
+  '/api/admin-reset': typeof ApiAdminResetRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-signals': typeof ApiAdminSignalsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
@@ -357,6 +365,7 @@ export interface FileRoutesById {
   '/_authenticated/rfg-control-8k2m4x': typeof AuthenticatedRfgControl8k2m4xRoute
   '/_authenticated/signals': typeof AuthenticatedSignalsRoute
   '/api/admin-billing': typeof ApiAdminBillingRoute
+  '/api/admin-reset': typeof ApiAdminResetRoute
   '/api/admin-settings': typeof ApiAdminSettingsRoute
   '/api/admin-signals': typeof ApiAdminSignalsRoute
   '/api/admin-users': typeof ApiAdminUsersRoute
@@ -401,6 +410,7 @@ export interface FileRouteTypes {
     | '/rfg-control-8k2m4x'
     | '/signals'
     | '/api/admin-billing'
+    | '/api/admin-reset'
     | '/api/admin-settings'
     | '/api/admin-signals'
     | '/api/admin-users'
@@ -443,6 +453,7 @@ export interface FileRouteTypes {
     | '/rfg-control-8k2m4x'
     | '/signals'
     | '/api/admin-billing'
+    | '/api/admin-reset'
     | '/api/admin-settings'
     | '/api/admin-signals'
     | '/api/admin-users'
@@ -486,6 +497,7 @@ export interface FileRouteTypes {
     | '/_authenticated/rfg-control-8k2m4x'
     | '/_authenticated/signals'
     | '/api/admin-billing'
+    | '/api/admin-reset'
     | '/api/admin-settings'
     | '/api/admin-signals'
     | '/api/admin-users'
@@ -525,6 +537,7 @@ export interface RootRouteChildren {
   SubscribeRoute: typeof SubscribeRoute
   TestimonialsRoute: typeof TestimonialsRoute
   ApiAdminBillingRoute: typeof ApiAdminBillingRoute
+  ApiAdminResetRoute: typeof ApiAdminResetRoute
   ApiAdminSettingsRoute: typeof ApiAdminSettingsRoute
   ApiAdminSignalsRoute: typeof ApiAdminSignalsRoute
   ApiAdminUsersRoute: typeof ApiAdminUsersRoute
@@ -801,6 +814,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiAdminSettingsRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/admin-reset': {
+      id: '/api/admin-reset'
+      path: '/api/admin-reset'
+      fullPath: '/api/admin-reset'
+      preLoaderRoute: typeof ApiAdminResetRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/admin-billing': {
       id: '/api/admin-billing'
       path: '/api/admin-billing'
@@ -875,6 +895,7 @@ const rootRouteChildren: RootRouteChildren = {
   SubscribeRoute: SubscribeRoute,
   TestimonialsRoute: TestimonialsRoute,
   ApiAdminBillingRoute: ApiAdminBillingRoute,
+  ApiAdminResetRoute: ApiAdminResetRoute,
   ApiAdminSettingsRoute: ApiAdminSettingsRoute,
   ApiAdminSignalsRoute: ApiAdminSignalsRoute,
   ApiAdminUsersRoute: ApiAdminUsersRoute,
