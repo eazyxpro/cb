@@ -3309,7 +3309,7 @@ function SignalsView({
                   </div>
                 </td>
                 <td className="p-3">{s.confidence ?? "—"}</td>
-                <td className="p-3 text-xs uppercase">{s.status.replaceAll("_", " ")}</td>
+                <td className="p-3 text-xs uppercase">{(s.status || "").replaceAll("_", " ")}</td>
                 <td className="p-3">
                   <div className="flex flex-wrap justify-end gap-1">
                     {statuses.map(([id, label]) => (

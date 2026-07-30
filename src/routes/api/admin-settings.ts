@@ -19,6 +19,11 @@ function isMissingSchema(error: unknown) {
   );
 }
 
+function missingColumnMessage(error: unknown, column: string) {
+  const value = error as { message?: string } | null;
+  return (value?.message ?? "").toLowerCase().includes(column.toLowerCase());
+}
+
 function validNewsBody(body: unknown):
   | {
       title: string;
@@ -393,6 +398,16 @@ export const Route = createFileRoute("/api/admin-settings")({
             description: payload.body,
             created_by: auth.userId,
           };
+          const modernPayload = { id, ...payload, created_by: auth.userId };
+          const legacyPayload = {
+            id,
+            title: payload.title,
+            description: payload.body,
+            priority: payload.priority,
+            pinned: payload.pinned,
+            hidden: payload.hidden,
+            created_by: auth.userId,
+          };
           let result = await supabaseAdmin
             .from("announcements")
             .insert(withLegacyDescription)
@@ -401,7 +416,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (result.error && isMissingSchema(result.error)) {
             result = await supabaseAdmin
               .from("announcements")
-              .insert({ id, ...payload, created_by: auth.userId })
+              .insert(missingColumnMessage(result.error, "description") ? modernPayload : legacyPayload)
               .select("*")
               .single();
           }
@@ -481,6 +496,15 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (payload instanceof Response) return payload;
           const { supabaseAdmin: _saRaw } = await import("@/integrations/supabase/client.server");
           const supabaseAdmin = _saRaw as any;
+          const legacyPayload = {
+            title: payload.title,
+            description: payload.body,
+            priority: payload.priority,
+            pinned: payload.pinned,
+            hidden: payload.hidden,
+            updated_at: new Date().toISOString(),
+          };
+          const modernPayload = { ...payload, updated_at: legacyPayload.updated_at };
           let result = await supabaseAdmin
             .from("announcements")
             .update({ ...payload, description: payload.body, updated_at: new Date().toISOString() })
@@ -490,7 +514,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           if (result.error && isMissingSchema(result.error)) {
             result = await supabaseAdmin
               .from("announcements")
-              .update({ ...payload, updated_at: new Date().toISOString() })
+              .update(missingColumnMessage(result.error, "description") ? modernPayload : legacyPayload)
               .eq("id", body.id)
               .select("*")
               .single();
