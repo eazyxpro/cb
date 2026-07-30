@@ -192,11 +192,17 @@ export function AiManagementPanel({
         </button>
         {routingStatus && (
           <p
-            className={`mt-2 text-xs ${routingStatus.startsWith("OK") ? "text-bull" : "text-destructive"}`}
+            className={`mt-2 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
+              routingStatus.startsWith("OK")
+                ? "border-bull/40 bg-bull/10 text-bull"
+                : "border-destructive/40 bg-destructive/10 text-destructive"
+            }`}
           >
+            <span>{routingStatus.startsWith("OK") ? "✓" : "✕"}</span>
             {routingStatus}
           </p>
         )}
+
       </motion.div>
 
       {activeEntry && activeDraft && (
