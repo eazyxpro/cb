@@ -2,23 +2,28 @@ import { createFileRoute } from "@tanstack/react-router";
 import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
-/** Accounts that can never be deleted by a reset. */
-const PERMANENT_ADMINS = ["eazyxpro@gmail.com", "karabojosephmaledu@gmail.com"];
-
 /**
- * SAFE-BY-DESIGN RESET.
+ * SAFE-BY-DESIGN CLEANUP.
  *
  * This endpoint may ONLY ever touch temporary/operational data:
- *   analyses (scan history + cached AI responses) and ai_logs.
+ *   analyses (scan history + the deterministic AI reuse cache) and ai_logs.
  *
  * It must NEVER touch: strategies, strategy_documents, strategy_intakes,
  * storage buckets (PDFs), testimonials/reviews, payments, scan_entitlements,
- * app_settings (AI keys / billing / payment configuration), recommended_brokers.
- * Anything not in TEMPORARY_TABLES is off-limits.
+ * app_settings, recommended_brokers, announcements, signals, signal_updates,
+ * profiles or auth accounts. Anything not in TEMPORARY_TABLES is off-limits,
+ * and the `guard` below makes that a hard runtime failure, not a convention.
+ *
+ * Note on "temporary scan images": chart screenshots are never persisted by
+ * this platform. /api/analyze streams the uploaded images straight to the AI
+ * provider and stores only a SHA-256 fingerprint of each one, so there is no
+ * image storage to purge. Clearing scan history removes those fingerprints.
  */
-const TEMPORARY_TABLES = ["analyses", "ai_logs", "signals", "signal_updates"] as const;
+const TEMPORARY_TABLES = ["analyses", "ai_logs"] as const;
 
-type ResetMode = "scan-history" | "ai-cache" | "logs" | "signals" | "accounts";
+type ResetMode = "scan-history" | "ai-cache" | "logs";
+
+const VALID_MODES: ResetMode[] = ["scan-history", "ai-cache", "logs"];
 
 export const Route = createFileRoute("/api/admin-reset")({
   server: {
@@ -37,17 +42,19 @@ export const Route = createFileRoute("/api/admin-reset")({
           days?: number;
         };
         const mode = body.mode ?? "scan-history";
+        if (!VALID_MODES.includes(mode)) {
+          return Response.json(
+            {
+              error:
+                "Unknown cleanup mode. Only scan history, AI cache and old logs can be cleared.",
+            },
+            { status: 400 },
+          );
+        }
         const days = Math.max(0, Math.min(365, Math.floor(Number(body.days ?? 30))));
         const cutoff = new Date(Date.now() - days * 24 * 60 * 60 * 1000).toISOString();
 
-        if (mode === "accounts") {
-          if (body.confirm !== "DELETE ACCOUNTS") {
-            return Response.json(
-              { error: 'Type "DELETE ACCOUNTS" exactly to confirm. Nothing was deleted.' },
-              { status: 400 },
-            );
-          }
-        } else if (body.confirm !== "RESET") {
+        if (body.confirm !== "RESET") {
           return Response.json(
             { error: "Type RESET to confirm. Nothing was deleted." },
             { status: 400 },
@@ -73,43 +80,33 @@ export const Route = createFileRoute("/api/admin-reset")({
           const { error, count } = await query.select("id", { count: "exact" });
           removed[table] = error
             ? `skipped (${error.message})`
-            : `${count ?? 0} row(s) older than ${days} day(s) removed`;
+            : days > 0
+              ? `${count ?? 0} row(s) older than ${days} day(s) removed`
+              : `${count ?? 0} row(s) removed`;
         };
 
-        if (mode === "scan-history") {
-          await clearOld("analyses");
-        }
-
-        if (mode === "ai-cache") {
-          // Clears only the deterministic-reuse cache so the next upload gets a
-          // fresh AI answer. Scan history itself is kept.
-          let query = db
-            .from("analyses")
-            .update({ request_hash: null, image_fingerprints: null })
-            .not("request_hash", "is", null);
-          if (days > 0) query = query.lt("created_at", cutoff);
-          const { error } = await query;
-          removed.ai_cache = error ? `skipped (${error.message})` : "cached AI responses cleared";
-        }
-
-        if (mode === "logs") {
-          await clearOld("ai_logs");
-        }
-
-        if (mode === "signals") {
-          await clearOld("signal_updates");
-          await clearOld("signals");
-        }
-
-        if (mode === "accounts") {
-          const { data: profiles } = await db.from("profiles").select("id, email").limit(2000);
-          let deleted = 0;
-          for (const profile of (profiles ?? []) as { id: string; email: string | null }[]) {
-            if (PERMANENT_ADMINS.includes((profile.email ?? "").toLowerCase())) continue;
-            const { error } = await db.auth.admin.deleteUser(profile.id);
-            if (!error) deleted += 1;
+        try {
+          if (mode === "scan-history") {
+            await clearOld("analyses");
           }
-          removed.accounts = `${deleted} deleted (permanent super admins kept)`;
+
+          if (mode === "ai-cache") {
+            // Clears only the deterministic-reuse cache so the next upload gets
+            // a fresh AI answer. Scan history itself is kept.
+            let query = db
+              .from("analyses")
+              .update({ request_hash: null, image_fingerprints: null })
+              .not("request_hash", "is", null);
+            if (days > 0) query = query.lt("created_at", cutoff);
+            const { error } = await query;
+            removed.ai_cache = error ? `skipped (${error.message})` : "cached AI responses cleared";
+          }
+
+          if (mode === "logs") {
+            await clearOld("ai_logs");
+          }
+        } catch (error) {
+          return toErrorResponse(error, "admin-reset");
         }
 
         return Response.json({
@@ -118,7 +115,7 @@ export const Route = createFileRoute("/api/admin-reset")({
           days,
           removed,
           protected:
-            "PDFs, strategies, AI knowledge, reviews, billing, payment and admin configuration were not touched.",
+            "PDFs, strategies, AI knowledge, reviews, signals, members, trading journal, billing and payment configuration were not touched.",
         });
       },
     },
