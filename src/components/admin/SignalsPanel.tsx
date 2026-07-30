@@ -323,37 +323,36 @@ export function SignalsPanel({
               <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
                 Review & Publish
               </p>
-              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-                {field("Pair", "pair", "XAUUSD")}
-                <label className="block text-xs">
-                  <span className="font-semibold text-muted-foreground">Order type</span>
-                  <select
-                    value={form.order_type}
-                    onChange={(event) => setForm({ ...form, order_type: event.target.value })}
-                    className="mt-1 w-full rounded-md border bg-background px-2 py-2 text-sm"
-                  >
-                    {ORDER_TYPES.map(([value, label]) => (
-                      <option key={value} value={value}>
-                        {label}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                {field("Entry", "entry", "2412.50")}
-                {field("Stop loss", "stop_loss", "2405.00")}
-                {field("TP1", "tp1")}
-                {field("TP2", "tp2")}
-                {field("TP3", "tp3")}
-                {field("Risk", "risk_note", "1% per trade")}
-                {field("Confidence %", "confidence", "82")}
-                <label className="block text-xs sm:col-span-2 lg:col-span-3">
-                  <span className="font-semibold text-muted-foreground">Notes</span>
-                  <input
-                    value={form.notes}
-                    onChange={(event) => setForm({ ...form, notes: event.target.value })}
-                    className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-                  />
-                </label>
+
+              <div className="mt-4 rounded-xl border bg-surface/40 p-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="font-display text-base font-black uppercase">
+                    {form.pair} · {form.order_type.replace("_", " ")}
+                  </div>
+                  {form.confidence && (
+                    <div className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-bold text-primary">
+                      Confidence {form.confidence}%
+                    </div>
+                  )}
+                </div>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-3 lg:grid-cols-6">
+                  {[
+                    ["Entry", form.entry],
+                    ["SL", form.stop_loss],
+                    ["TP1", form.tp1],
+                    ["TP2", form.tp2],
+                    ["TP3", form.tp3],
+                    ["Risk", form.risk_note],
+                  ].map(([label, value]) => (
+                    <div key={label} className="rounded-lg border bg-background/50 px-2 py-1.5">
+                      <div className="text-muted-foreground">{label}</div>
+                      <div className="font-bold truncate">{value || "—"}</div>
+                    </div>
+                  ))}
+                </div>
+                {form.notes && (
+                  <p className="mt-3 text-xs text-muted-foreground leading-relaxed">{form.notes}</p>
+                )}
               </div>
 
               <div className="mt-4">
@@ -407,6 +406,7 @@ export function SignalsPanel({
             </motion.div>
           )}
         </AnimatePresence>
+
 
         {status && (
           <p

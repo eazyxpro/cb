@@ -6,6 +6,7 @@ import {
   Facebook,
   Youtube,
   Music2,
+  Twitter,
   ScanLine,
   Brain,
   ShieldCheck,
@@ -13,8 +14,11 @@ import {
   Clock,
   LineChart,
   ChevronDown,
+  CheckCircle2,
+  Quote,
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
+
 
 type Status = "loading" | "anon" | "approved";
 
@@ -284,9 +288,11 @@ function RecommendedBrokerPopup() {
 const SOCIALS = [
   { name: "Instagram", url: "https://instagram.com/eazyxpro", icon: Instagram, label: "Follow" },
   { name: "Facebook", url: "https://www.facebook.com/EazyXPro/", icon: Facebook, label: "Follow" },
+  { name: "X", url: "https://x.com/eazyxpro", icon: Twitter, label: "Follow" },
   { name: "TikTok", url: "https://www.tiktok.com/@easyxpro", icon: Music2, label: "Follow" },
   { name: "YouTube", url: "https://youtube.com/@eazyxpro", icon: Youtube, label: "Subscribe" },
 ];
+
 
 function LandingPage() {
   return (
@@ -356,8 +362,8 @@ POST /api/analyze
           {/* Stats bar */}
           <div className="mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-3 sm:grid-cols-4">
             {[
-              { v: "17+", l: "Vault strategies" },
-              { v: "99.9%", l: "Platform uptime" },
+              { v: "18+", l: "Vault strategies" },
+              { v: "5", l: "Trading plans" },
               { v: "24/7", l: "AI availability" },
               { v: "All", l: "Markets covered" },
             ].map((s) => (
@@ -372,6 +378,7 @@ POST /api/analyze
               </div>
             ))}
           </div>
+
         </div>
       </section>
 
@@ -476,6 +483,21 @@ POST /api/analyze
                 ))}
               </div>
             </div>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                to="/auth"
+                className="glow-primary rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90"
+              >
+                Start Free Trial →
+              </Link>
+              <Link
+                to="/subscribe"
+                className="rounded-md border px-5 py-2.5 text-sm font-bold hover:bg-accent"
+              >
+                View Scanner Plans
+              </Link>
+            </div>
           </div>
 
           {/* Signals Preview */}
@@ -490,8 +512,8 @@ POST /api/analyze
               The EazyXPro signals desk. Straight to your device.
             </h3>
             <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Follow our internal desk as we trade the same vault strategies. Get instant push
-              notifications for entries, targets hit, and stop management.
+              Follow our internal desk as we trade the same vault strategies. Get instant updates
+              for entries, targets hit, and stop management.
             </p>
 
             <div className="mt-6 space-y-3">
@@ -522,36 +544,165 @@ POST /api/analyze
                 </div>
               ))}
             </div>
+
+            <div className="mt-6 flex flex-wrap gap-3">
+              <Link
+                to="/subscribe"
+                className="glow-primary rounded-md bg-primary px-5 py-2.5 text-sm font-bold text-primary-foreground transition hover:opacity-90"
+              >
+                Get Signals $11/mo →
+              </Link>
+              <Link
+                to="/auth"
+                className="rounded-md border px-5 py-2.5 text-sm font-bold hover:bg-accent"
+              >
+                Try Free First
+              </Link>
+            </div>
           </div>
         </div>
       </Section>
 
-      {/* Pricing / Trial */}
-      <section className="border-t bg-surface/30">
-        <div className="mx-auto max-w-4xl px-4 py-20 text-center">
-          <h2 className="text-3xl font-black tracking-tight sm:text-5xl">
-            Start your 3-day free trial.
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm text-muted-foreground sm:text-base">
-            No credit card required. Scan up to 5 charts daily and see why 1,000+ traders trust the
-            EazyXPro strategy vault.
-          </p>
-          <div className="mt-10 flex flex-wrap justify-center gap-4">
-            <Link
-              to="/auth"
-              className="glow-primary rounded-xl bg-primary px-8 py-4 text-sm font-bold text-primary-foreground transition hover:opacity-90"
-            >
-              Claim Your Free Trial →
-            </Link>
-            <Link
-              to="/subscribe"
-              className="rounded-xl border bg-background/50 px-8 py-4 text-sm font-bold hover:bg-accent"
-            >
-              View Full Plans
-            </Link>
+      {/* How it works */}
+      <Section id="how" title="How it works" subtitle="From screenshot to trade plan in 30 seconds.">
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {[
+            {
+              n: "01",
+              t: "Upload",
+              d: "Drop any chart screenshot. We auto-detect pair, timeframe and trading style.",
+            },
+            {
+              n: "02",
+              t: "Scan",
+              d: "The AI grades your chart against every strategy in the EazyXPro vault.",
+            },
+            {
+              n: "03",
+              t: "Plan",
+              d: "Get entry, stop loss, TP1/TP2/TP3, grade and a full confluence breakdown.",
+            },
+            {
+              n: "04",
+              t: "Trade",
+              d: "Copy the levels to your broker, or follow our Signals desk for live setups.",
+            },
+          ].map((step) => (
+            <div key={step.n} className="relative rounded-2xl border bg-surface/40 p-6">
+              <div className="text-3xl font-black text-primary/30">{step.n}</div>
+              <h4 className="mt-2 text-lg font-bold">{step.t}</h4>
+              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.d}</p>
+            </div>
+          ))}
+        </div>
+      </Section>
+
+      {/* Testimonials */}
+      <TestimonialsSection />
+
+      {/* FAQ */}
+      <FaqSection />
+
+      {/* Brokers */}
+      <BrokersSection />
+
+
+      {/* Pricing */}
+      <section id="pricing" className="border-t bg-surface/30">
+        <div className="mx-auto max-w-6xl px-4 py-20">
+          <div className="text-center">
+            <h2 className="text-3xl font-black tracking-tight sm:text-5xl">Choose your plan.</h2>
+            <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
+              All prices in USD. Start with the free trial, or pick the exact access you need today.
+            </p>
+          </div>
+
+          <div className="mt-10 grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
+            {[
+              {
+                code: "free_trial",
+                name: "Free Trial",
+                price: "$0",
+                period: "for 3 days",
+                features: ["5 scans/day", "All 18+ strategies", "No card required"],
+                cta: "Start Trial",
+              },
+              {
+                code: "scanner",
+                name: "Scan Pack",
+                price: "$20",
+                period: "one-time",
+                features: ["5 scan credits", "Never expires", "Full vault access"],
+                cta: "Buy Scan Pack",
+              },
+              {
+                code: "signals",
+                name: "Signals",
+                price: "$11",
+                period: "/month",
+                features: ["Live signal desk", "Entry/SL/TP updates", "In-app notifications"],
+                cta: "Get Signals",
+                popular: true,
+              },
+              {
+                code: "pro",
+                name: "Pro",
+                price: "$45",
+                period: "/month",
+                features: ["Unlimited scans", "Signals included", "Priority analysis"],
+                cta: "Go Pro",
+              },
+              {
+                code: "elite",
+                name: "Elite",
+                price: "$199",
+                period: "/month",
+                features: ["Everything in Pro", "Mentor notes", "Re-entry mode", "VIP support"],
+                cta: "Go Elite",
+              },
+            ].map((plan) => (
+              <div
+                key={plan.code}
+                className={`relative flex flex-col rounded-3xl border p-5 transition hover:border-primary/40 ${
+                  plan.popular ? "bg-primary/10 border-primary/40" : "bg-surface/50"
+                }`}
+              >
+                {plan.popular && (
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-primary px-3 py-0.5 text-[10px] font-black uppercase tracking-widest text-primary-foreground">
+                    Most Popular
+                  </div>
+                )}
+                <div className="text-lg font-black">{plan.name}</div>
+                <div className="mt-2 flex items-baseline gap-1">
+                  <span className="text-3xl font-black text-primary">{plan.price}</span>
+                  <span className="text-xs text-muted-foreground">{plan.period}</span>
+                </div>
+                <ul className="mt-4 flex-1 space-y-2">
+                  {plan.features.map((feature) => (
+                    <li key={feature} className="flex items-start gap-2 text-xs text-muted-foreground">
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
+                <Link
+                  to={plan.code === "free_trial" ? "/auth" : "/subscribe"}
+                  search={plan.code === "free_trial" ? {} : { plan: plan.code }}
+                  className={`mt-5 w-full rounded-xl py-2.5 text-center text-xs font-bold transition ${
+                    plan.popular
+                      ? "bg-primary text-primary-foreground hover:opacity-90"
+                      : "border hover:bg-accent"
+                  }`}
+                >
+                  {plan.cta}
+                </Link>
+
+              </div>
+            ))}
           </div>
         </div>
       </section>
+
 
       {/* Socials / Footer */}
       <footer className="border-t bg-background py-16">
@@ -595,6 +746,156 @@ POST /api/analyze
   );
 }
 
+function TestimonialsSection() {
+  const [list, setList] = useState<
+    Array<{ id: string; display_name: string; plan_label: string; comment: string; country_name?: string; rating: number }>
+  >([]);
+  useEffect(() => {
+    fetch("/api/testimonials")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setList((d?.testimonials ?? []).slice(0, 6)))
+      .catch(() => {});
+  }, []);
+  if (!list.length) return null;
+  return (
+    <Section
+      title="Trader love"
+      subtitle="Real reviews from the EazyXPro community — posted instantly."
+    >
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {list.map((t) => (
+          <div key={t.id} className="rounded-2xl border bg-surface/40 p-5">
+            <Quote className="h-5 w-5 text-primary/40" />
+            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.comment}</p>
+            <div className="mt-4 flex items-center gap-3">
+              <div className="grid h-9 w-9 place-items-center rounded-full bg-primary/10 font-bold text-primary text-xs">
+                {(t.display_name || "U")[0]}
+              </div>
+              <div>
+                <div className="text-xs font-bold">{t.display_name || "EazyXPro user"}</div>
+                <div className="text-[10px] text-muted-foreground">{t.plan_label || "Member"}</div>
+              </div>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+function FaqSection() {
+  const [open, setOpen] = useState<string | null>(null);
+  const faqs = [
+    {
+      q: "How does the free trial work?",
+      a: "Every new account gets a 3-day free trial. You can scan up to 5 charts per day and see the full strategy vault in action. No credit card required.",
+    },
+    {
+      q: "Is the AI 100% accurate?",
+      a: "No AI is perfect. EazyXPro gives you a structured, confluence-based trade plan — not a guarantee. Always use your own risk management and never risk more than you can afford to lose.",
+    },
+    {
+      q: "What markets does the scanner cover?",
+      a: "Forex, Gold (XAUUSD), Indices, Crypto and major Stocks. The engine auto-detects the pair and timeframe from your screenshot.",
+    },
+    {
+      q: "How do the signals work?",
+      a: "Our internal desk publishes live setups using the same 18+ strategy vault. Signals members get instant in-app updates for entry, take-profit and stop-loss management.",
+    },
+    {
+      q: "Can I cancel anytime?",
+      a: "Yes. Monthly plans can be cancelled at any time through your billing page. Your access stays active until the end of the current billing period.",
+    },
+    {
+      q: "What payment methods do you accept?",
+      a: "We accept all major cards and local payment methods through Paystack. All prices are in USD.",
+    },
+  ];
+  return (
+    <Section
+      id="faq"
+      title="Frequently Asked Questions"
+      subtitle="Everything you need to know before starting."
+    >
+      <div className="mx-auto max-w-3xl divide-y rounded-2xl border bg-surface/40">
+        {faqs.map((f) => {
+          const isOpen = open === f.q;
+          return (
+            <div key={f.q} className="p-4">
+              <button
+                onClick={() => setOpen(isOpen ? null : f.q)}
+                className="flex w-full items-center justify-between text-left"
+              >
+                <span className="text-sm font-bold sm:text-base">{f.q}</span>
+                <ChevronDown
+                  className={`h-4 w-4 shrink-0 text-muted-foreground transition ${isOpen ? "rotate-180" : ""}`}
+                />
+              </button>
+              <AnimatePresence>
+                {isOpen && (
+                  <motion.div
+                    initial={{ opacity: 0, height: 0 }}
+                    animate={{ opacity: 1, height: "auto" }}
+                    exit={{ opacity: 0, height: 0 }}
+                    className="overflow-hidden"
+                  >
+                    <p className="pt-3 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </div>
+          );
+        })}
+      </div>
+    </Section>
+  );
+}
+
+function BrokersSection() {
+  const [brokers, setBrokers] = useState<Broker[]>([]);
+  useEffect(() => {
+    fetch("/api/admin-settings?brokers=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setBrokers((d?.brokers ?? []).slice(0, 3)))
+      .catch(() => {});
+  }, []);
+  if (!brokers.length) return null;
+  return (
+    <Section
+      title="Recommended brokers"
+      subtitle="Trusted partners we use ourselves."
+    >
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {brokers.map((b) => (
+          <div key={b.id} className="rounded-2xl border bg-surface/40 p-5">
+            <div className="flex items-center gap-3">
+              {b.logo_url ? (
+                <img src={b.logo_url} alt={b.name} className="h-12 w-12 rounded-xl object-cover" />
+              ) : (
+                <div className="grid h-12 w-12 place-items-center rounded-xl bg-primary/10 font-black text-primary">
+                  {b.name[0]}
+                </div>
+              )}
+              <div className="text-lg font-black">{b.name}</div>
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">{b.description}</p>
+            <div className="mt-4 flex gap-2">
+              <a
+                href={b.referral_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="glow-primary rounded-md bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+              >
+                Open Account →
+              </a>
+            </div>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 function Section({
   children,
   title,
@@ -607,6 +908,7 @@ function Section({
   id?: string;
 }) {
   return (
+
     <section id={id} className="py-20 sm:py-24">
       <div className="mx-auto max-w-6xl px-4">
         <div className="mb-12 text-center">

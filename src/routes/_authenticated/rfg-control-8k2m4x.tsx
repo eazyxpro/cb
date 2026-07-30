@@ -121,14 +121,20 @@ interface Testimonial {
 
 interface TelegramSignal {
   id: string;
-  analysis_id: string | null;
   pair: string | null;
-  timeframe: string | null;
-  direction: string | null;
+  order_type: string | null;
+  entry: string | null;
+  stop_loss: string | null;
+  tp1: string | null;
+  tp2: string | null;
+  tp3: string | null;
+  risk_note: string | null;
   confidence: number | null;
   status: string;
-  published_at: string;
+  published_at: string | null;
+  created_at: string;
 }
+
 
 interface Broker {
   id: string;
@@ -225,9 +231,9 @@ type Section =
   | "pendingTestimonials"
   | "publishedTestimonials"
   | "signals"
-  | "telegram"
   | "journal"
   | "api"
+
   | "announcements"
   | "brokers"
   | "analytics"
@@ -295,11 +301,8 @@ function AdminPage() {
     fullTargets: 0,
     stopLosses: 0,
   });
-  const [telegramStatus, setTelegramStatus] = useState<{
-    configured: boolean;
-    missing: string[];
-  } | null>(null);
   const [billingAnalytics, setBillingAnalytics] = useState<BillingAnalytics | null>(null);
+
   const [brokers, setBrokers] = useState<Broker[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
   const [builtinStrategyCount, setBuiltinStrategyCount] = useState(0);
@@ -352,11 +355,8 @@ function AdminPage() {
       setUsers(d.users ?? []);
     }
   }, []);
-  const loadTelegramStatus = useCallback(async () => {
-    const res = await apiFetch("/api/telegram");
-    if (res.ok) setTelegramStatus(await res.json());
-  }, []);
   const loadTestimonials = useCallback(async () => {
+
     const [pending, published] = await Promise.all([
       apiFetch("/api/testimonials?status=pending"),
       apiFetch("/api/testimonials?status=approved"),
@@ -413,7 +413,6 @@ function AdminPage() {
     loadStrategies();
     loadHistory();
     loadUsers();
-    loadTelegramStatus();
     loadTestimonials();
     loadSignals();
     loadBillingAnalytics();
@@ -425,7 +424,6 @@ function AdminPage() {
     loadStrategies,
     loadHistory,
     loadUsers,
-    loadTelegramStatus,
     loadTestimonials,
     loadSignals,
     loadBillingAnalytics,
@@ -433,6 +431,7 @@ function AdminPage() {
     loadBrokers,
     loadAnnouncements,
   ]);
+
 
   const decideTestimonial = useCallback(
     async (id: string, action: "approve" | "reject") => {
@@ -444,9 +443,8 @@ function AdminPage() {
       });
       if (!res.ok) alert(await res.text());
       await loadTestimonials();
-      await loadTelegramStatus();
     },
-    [loadTestimonials, loadTelegramStatus],
+    [loadTestimonials],
   );
 
   const sendSignal = useCallback(
@@ -459,10 +457,10 @@ function AdminPage() {
       });
       if (!res.ok) alert(await res.text());
       await loadSignals();
-      await loadTelegramStatus();
     },
-    [loadSignals, loadTelegramStatus],
+    [loadSignals],
   );
+
 
   const updateSignalStatus = useCallback(
     async (id: string, status: string) => {
@@ -740,9 +738,9 @@ function AdminPage() {
             <HistoryView
               analyses={analyses}
               onSendSignal={sendSignal}
-              telegramConfigured={telegramStatus?.configured ?? false}
             />
           )}
+
           {section === "pendingTestimonials" && (
             <TestimonialsView
               title="Pending Testimonials"
@@ -761,9 +759,8 @@ function AdminPage() {
             </div>
           )}
 
-          {section === "telegram" && <TelegramSettings status={telegramStatus} />}
-
           {section === "scanner" && (
+
             <LiveScannerView
               analyses={analyses}
               onRefresh={loadHistory}
@@ -3147,11 +3144,9 @@ function ConceptList({ label, items }: { label: string; items?: string[] }) {
 function HistoryView({
   analyses,
   onSendSignal,
-  telegramConfigured,
 }: {
   analyses: Analysis[];
   onSendSignal: (id: string) => void;
-  telegramConfigured: boolean;
 }) {
   return (
     <div className="glass overflow-hidden rounded-xl">
@@ -3167,7 +3162,7 @@ function HistoryView({
                 <th className="p-3">Verdict</th>
                 <th className="p-3">Confidence</th>
                 <th className="p-3">Images</th>
-                <th className="p-3 text-right">Telegram</th>
+                <th className="p-3 text-right">Signal</th>
               </tr>
             </thead>
             <tbody>
@@ -3184,11 +3179,10 @@ function HistoryView({
                   <td className="p-3">{a.image_count}</td>
                   <td className="p-3 text-right">
                     <button
-                      disabled={!telegramConfigured}
                       onClick={() => onSendSignal(a.id)}
-                      className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10 disabled:opacity-40"
+                      className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10"
                     >
-                      Send to Telegram
+                      Publish Signal
                     </button>
                   </td>
                 </tr>
@@ -3200,6 +3194,7 @@ function HistoryView({
     </div>
   );
 }
+
 
 function TestimonialsView({
   title,
@@ -3291,9 +3286,10 @@ function SignalsView({
   const statuses = [
     ["tp1_hit", "TP1 HIT"],
     ["tp2_hit", "TP2 HIT"],
-    ["full_target_hit", "FULL TARGET"],
-    ["stop_loss_hit", "STOP LOSS"],
+    ["tp3_hit", "FULL TARGET"],
+    ["sl_hit", "STOP LOSS"],
     ["still_running", "STILL RUNNING"],
+    ["closed", "CLOSED"],
   ];
   return (
     <div className="space-y-4">
@@ -3327,13 +3323,14 @@ function SignalsView({
               <tr key={s.id} className="border-t">
                 <td className="p-3">
                   <div className="font-medium">
-                    {s.pair || "Unknown"} {s.direction || ""}
+                    {s.pair || "Unknown"} {s.order_type || ""}
                   </div>
                   <div className="text-xs text-muted-foreground">
-                    {s.timeframe || "Auto"} · {new Date(s.published_at).toLocaleString()}
+                    {s.entry ? `Entry ${s.entry}` : ""} · SL {s.stop_loss || "—"} · TP1{" "}
+                    {s.tp1 || "—"} · {new Date(s.published_at || s.created_at).toLocaleString()}
                   </div>
                 </td>
-                <td className="p-3">{s.confidence ?? "—"}</td>
+                <td className="p-3">{s.confidence ?? "—"}%</td>
                 <td className="p-3 text-xs uppercase">{(s.status || "").replaceAll("_", " ")}</td>
                 <td className="p-3">
                   <div className="flex flex-wrap justify-end gap-1">
@@ -3354,7 +3351,7 @@ function SignalsView({
         </table>
         {signals.length === 0 && (
           <div className="p-8 text-center text-sm text-muted-foreground">
-            No Telegram signals published yet.
+            No signals published yet.
           </div>
         )}
       </div>
@@ -3362,53 +3359,9 @@ function SignalsView({
   );
 }
 
-function TelegramSettings({
-  status,
-}: {
-  status: { configured: boolean; missing: string[] } | null;
-}) {
-  const missing = status?.missing ?? [];
-  return (
-    <div className="glass rounded-xl p-6 max-w-4xl space-y-4">
-      <div>
-        <h2 className="text-xl font-bold">Telegram Integration</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Used for testimonial approvals and official signal broadcasts.
-        </p>
-      </div>
-      <div
-        className={`rounded-lg border p-4 ${status?.configured ? "border-bull/50 bg-bull/10 text-bull" : "border-amber-500/50 bg-amber-500/10 text-amber-300"}`}
-      >
-        {status?.configured
-          ? "Connected. Testimonial and signal publishing is live."
-          : `Telegram not configured. Missing: ${missing.join(", ") || "loading…"}`}
-      </div>
-      <ol className="list-decimal space-y-3 pl-5 text-sm text-muted-foreground">
-        <li>
-          <strong className="text-foreground">Bot Token:</strong> Open Telegram, search for
-          BotFather, send /newbot, follow the prompts, then add the token as TELEGRAM_BOT_TOKEN in
-          Vercel Environment Variables.
-        </li>
-        <li>
-          <strong className="text-foreground">Private Admin Group Chat ID:</strong> Add the bot to
-          your private admin group, send a message, open
-          https://api.telegram.org/botYOUR_BOT_TOKEN/getUpdates, then copy the group chat id into
-          TELEGRAM_ADMIN_GROUP_CHAT_ID.
-        </li>
-        <li>
-          <strong className="text-foreground">Official Channel Chat ID:</strong> Add the bot as an
-          admin in your official channel, post once, use getUpdates, then copy the channel chat id
-          into TELEGRAM_CHANNEL_CHAT_ID.
-        </li>
-        <li>
-          After adding or changing env vars, redeploy the Vercel project so the app can read them.
-        </li>
-      </ol>
-    </div>
-  );
-}
 
 function NewStrategyForm({ onCreated }: { onCreated: () => void }) {
+
   const [name, setName] = useState("");
   const [shortCode, setShortCode] = useState("");
   const [category, setCategory] = useState("");
