@@ -125,10 +125,12 @@ export function SystemPanel({
 }: {
   authHeaders: () => Promise<Record<string, string>>;
 }) {
-  const [mode, setMode] = useState<(typeof RESET_MODES)[number]["id"]>("scans");
+  const [mode, setMode] = useState<(typeof RESET_MODES)[number]["id"]>("scan-history");
+  const [days, setDays] = useState<number>(30);
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string>("");
+  const requiredWord = mode === "accounts" ? "DELETE ACCOUNTS" : "RESET";
 
   const runReset = async () => {
     if (!window.confirm("This permanently deletes data. Continue?")) return;
@@ -138,8 +140,9 @@ export function SystemPanel({
       const response = await fetch("/api/admin-reset", {
         method: "POST",
         headers: { "Content-Type": "application/json", ...(await authHeaders()) },
-        body: JSON.stringify({ mode, confirm }),
+        body: JSON.stringify({ mode, confirm, days }),
       });
+
       const data = await response.json().catch(() => ({}));
       setResult(
         response.ok
