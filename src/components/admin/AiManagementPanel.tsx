@@ -166,10 +166,25 @@ export function AiManagementPanel({
 
   if (!config)
     return (
-      <div className="glass rounded-2xl p-6 text-sm text-muted-foreground">
-        Loading AI management…
+      <div className="glass space-y-3 rounded-2xl p-6 text-sm text-muted-foreground">
+        {!loaded && <p>Loading AI management…</p>}
+        {loaded && (
+          <>
+            <p className="font-semibold text-destructive">
+              {loadError ?? "AI Management could not load."}
+            </p>
+            <button
+              type="button"
+              onClick={() => void load()}
+              className="rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground"
+            >
+              Retry
+            </button>
+          </>
+        )}
       </div>
     );
+
 
   const activeEntry =
     catalog.find((entry) => entry.id === selectedProvider) ??
