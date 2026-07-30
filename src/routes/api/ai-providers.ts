@@ -31,6 +31,10 @@ function redact(config: AiConfig) {
   return { ...config, providers };
 }
 
+function isProviderId(value: unknown): value is ProviderId {
+  return typeof value === "string" && PROVIDER_CATALOG.some((provider) => provider.id === value);
+}
+
 export const Route = createFileRoute("/api/ai-providers")({
   server: {
     handlers: {
@@ -108,6 +112,7 @@ export const Route = createFileRoute("/api/ai-providers")({
         const current = await loadAiConfig();
 
         if (body.action === "save-provider" && body.provider) {
+          if (!isProviderId(body.provider)) return new Response("unknown provider", { status: 400 });
           const existing = current.providers?.[body.provider] ?? {};
           current.providers = {
             ...current.providers,
@@ -120,11 +125,16 @@ export const Route = createFileRoute("/api/ai-providers")({
               baseURL: body.baseURL?.trim() ?? existing.baseURL,
             },
           };
+          current.primary = body.provider;
+          current.fallback = "";
+          current.emergency = "";
+          current.retries = 0;
           await saveAiConfig(current);
           return Response.json({ ok: true, config: redact(current) });
         }
 
         if (body.action === "toggle-provider" && body.provider) {
+          if (!isProviderId(body.provider)) return new Response("unknown provider", { status: 400 });
           const existing = current.providers?.[body.provider] ?? {};
           current.providers = {
             ...current.providers,
@@ -135,6 +145,7 @@ export const Route = createFileRoute("/api/ai-providers")({
         }
 
         if (body.action === "remove-key" && body.provider) {
+          if (!isProviderId(body.provider)) return new Response("unknown provider", { status: 400 });
           const existing = current.providers?.[body.provider] ?? {};
           current.providers = {
             ...current.providers,
@@ -145,12 +156,17 @@ export const Route = createFileRoute("/api/ai-providers")({
         }
 
         if (body.action === "save-routing") {
+          const primary = isProviderId(body.primary) ? body.primary : DEFAULT_AI_CONFIG.primary;
           const next: AiConfig = {
             ...current,
-            primary: body.primary ?? body.config?.primary ?? DEFAULT_AI_CONFIG.primary,
-            fallback: body.fallback ?? body.config?.fallback ?? "",
-            emergency: body.emergency ?? body.config?.emergency ?? "",
-            retries: Math.max(0, Math.min(3, Number(body.retries ?? body.config?.retries ?? 1))),
+            primary,
+            fallback: "",
+            emergency: "",
+            retries: 0,
+            providers: {
+              ...(current.providers ?? {}),
+              [primary]: { ...(current.providers?.[primary] ?? {}), enabled: true },
+            },
           };
           await saveAiConfig(next);
           return Response.json({ ok: true, config: redact(next) });

@@ -509,12 +509,6 @@ export function buildChain(config: AiConfig): ResolvedProvider[] {
   for (const id of [config.primary, config.fallback, config.emergency]) {
     if (id && !ordered.includes(id)) ordered.push(id);
   }
-  for (const def of PROVIDER_CATALOG) {
-    if (!ordered.includes(def.id) && config.providers?.[def.id]?.enabled === true) ordered.push(def.id);
-  }
-  for (const def of PROVIDER_CATALOG) {
-    if (!ordered.includes(def.id) && envKeyFor(def)) ordered.push(def.id);
-  }
   return ordered
     .map((id) => resolveProvider(id, config))
     .filter((provider): provider is ResolvedProvider => Boolean(provider));

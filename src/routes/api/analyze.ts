@@ -312,6 +312,7 @@ You will receive ${body.images.length} chart screenshot(s). Before evaluating an
               // eslint-disable-next-line @typescript-eslint/no-explicit-any
               { role: "user", content: userContent as any },
             ],
+            maxOutputTokens: 3500,
           });
           raw = text;
         } catch (e) {
