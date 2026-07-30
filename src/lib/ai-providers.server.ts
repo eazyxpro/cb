@@ -487,8 +487,12 @@ function envKeyFor(def: ProviderDefinition) {
 }
 
 async function deriveSecretKey() {
-  const secret = envValue("AI_KEYS_ENCRYPTION_SECRET", "SUPABASE_SERVICE_ROLE_KEY", "CRON_SECRET");
-  if (!secret) return null;
+  const secret = envValue("AI_KEYS_ENCRYPTION_SECRET");
+  if (!secret) {
+    throw new Error(
+      "AI_KEYS_ENCRYPTION_SECRET is missing. Add one stable long random value to the server environment before saving provider keys.",
+    );
+  }
   const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(secret));
   return crypto.subtle.importKey("raw", digest, "AES-GCM", false, ["encrypt", "decrypt"]);
 }
@@ -504,7 +508,6 @@ function fromBase64(value: string) {
 async function encryptSecret(value?: string) {
   if (!value || value.startsWith(SEALED_PREFIX)) return value || "";
   const key = await deriveSecretKey();
-  if (!key) return value;
   const iv = crypto.getRandomValues(new Uint8Array(12));
   const cipher = await crypto.subtle.encrypt(
     { name: "AES-GCM", iv },
@@ -517,18 +520,18 @@ async function encryptSecret(value?: string) {
 async function decryptSecret(value?: string) {
   if (!value) return "";
   if (!value.startsWith(SEALED_PREFIX)) return value;
-  const key = await deriveSecretKey();
-  if (!key) return "";
-  const [ivRaw, cipherRaw] = value.slice(SEALED_PREFIX.length).split(".");
-  if (!ivRaw || !cipherRaw) return "";
   try {
+    const key = await deriveSecretKey();
+    const [ivRaw, cipherRaw] = value.slice(SEALED_PREFIX.length).split(".");
+    if (!ivRaw || !cipherRaw) throw new Error("Invalid encrypted key format");
     const plain = await crypto.subtle.decrypt(
       { name: "AES-GCM", iv: fromBase64(ivRaw) },
       key,
       fromBase64(cipherRaw),
     );
     return new TextDecoder().decode(plain);
-  } catch {
+  } catch (error) {
+    console.error("[ai] stored provider key could not be decrypted", error);
     return "";
   }
 }
@@ -624,6 +627,15 @@ export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
   const stored = await loadAiConfig();
   if (stored.primary !== (config.primary ?? DEFAULT_AI_CONFIG.primary)) {
     throw new Error("AI settings did not persist. Check the database connection and try again.");
+  }
+  for (const [provider, settings] of Object.entries(config.providers ?? {})) {
+    if (!settings?.apiKey) continue;
+    const savedSettings = stored.providers?.[provider as ProviderId];
+    if (!savedSettings?.apiKey || savedSettings.keyBroken) {
+      throw new Error(
+        `The ${provider} key could not be verified after saving. Keep AI_KEYS_ENCRYPTION_SECRET unchanged, then enter the key again.`,
+      );
+    }
   }
   return stored;
 }
