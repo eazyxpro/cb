@@ -474,28 +474,7 @@ const FOOTER_NAV: Array<{ label: string; href: string; external?: boolean }> = [
 ];
 
 function SiteFooter() {
-  const [isAuthed, setIsAuthed] = useState(false);
-  useEffect(() => {
-    let cancelled = false;
-    async function refresh() {
-      const { supabase } = await import("@/integrations/supabase/client");
-      const { data } = await supabase.auth.getUser();
-      if (!cancelled) setIsAuthed(!!data.user);
-    }
-    void refresh();
-    let sub: { unsubscribe: () => void } | null = null;
-    void import("@/integrations/supabase/client").then(({ supabase }) => {
-      const { data } = supabase.auth.onAuthStateChange((e) => {
-        if (e === "SIGNED_IN" || e === "SIGNED_OUT" || e === "USER_UPDATED") void refresh();
-      });
-      sub = data.subscription;
-    });
-    return () => {
-      cancelled = true;
-      sub?.unsubscribe();
-    };
-  }, []);
-  if (isAuthed) return null;
+
   return (
     <footer className="relative mt-20 overflow-hidden border-t border-border/60 bg-black/60">
       <div
