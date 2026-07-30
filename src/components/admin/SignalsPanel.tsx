@@ -39,7 +39,7 @@ const ORDER_TYPES: [string, string][] = [
 const AUDIENCES: [string, string][] = [
   ["free_trial", "Free trial (3 per week)"],
   ["scanner", "Scanner package"],
-  ["signals", "Signals package (R200)"],
+  ["signals", "Signals package ($11/mo)"],
   ["pro", "Pro"],
   ["elite", "Elite"],
 ];

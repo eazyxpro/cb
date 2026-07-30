@@ -30,7 +30,7 @@ const PLANS = [
   {
     id: "signals" as const,
     name: "Signals",
-    price: "R200/mo",
+    price: "$11/mo",
     features: [
       "3–5 signals every trading day",
       "Entry, stop loss and all take-profit levels",

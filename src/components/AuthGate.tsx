@@ -533,7 +533,7 @@ POST /api/analyze
                 to="/subscribe"
                 className="inline-flex rounded-md bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
               >
-                Get signals — R200/mo →
+                Get signals — $11/mo →
               </Link>
               <span className="text-[11px] text-muted-foreground">
                 Included free with Pro and Elite.
@@ -740,7 +740,7 @@ const LANDING_PLANS = [
   },
   {
     name: "Signals",
-    price: "R200",
+    price: "$11",
     cadence: "per month",
     features: [
       "3–5 signals every trading day",

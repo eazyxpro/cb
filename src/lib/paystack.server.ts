@@ -16,12 +16,6 @@ export const PLAN_PRICES_USD: Record<PaystackProduct, number> = {
   elite: 199,
 };
 
-/** Fixed local-currency prices that must not drift with the USD rate.
- *  The Signals plan is advertised as exactly R200/month. */
-export const PLAN_PRICES_ZAR: Partial<Record<PaystackProduct, number>> = {
-  signals: 200,
-};
-
 export function getCurrency(): string {
   return process.env.PAYSTACK_CURRENCY || "ZAR";
 }
@@ -54,8 +48,6 @@ export function getChargeAmountMinorUnits(product: PaystackProduct): {
     return { amount: Math.round(usd * 100), currency };
   }
   if (currency === "ZAR") {
-    const fixed = PLAN_PRICES_ZAR[product];
-    if (fixed) return { amount: Math.round(fixed * 100), currency };
     return { amount: Math.round(usd * getZarRate() * 100), currency };
   }
   // Any other Paystack-supported currency: same USD->rate approach, using
