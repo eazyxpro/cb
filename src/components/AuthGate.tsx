@@ -728,12 +728,14 @@ function Section({
 
 const LANDING_PLANS = [
   {
+    planCode: "scan_pack",
     name: "Scan Pack",
     price: "$20",
     cadence: "one-time",
     features: ["20 AI scans", "Pay as you go", "Scanner + re-entry access", "No subscription"],
   },
   {
+    planCode: "signals",
     name: "Signals",
     price: "$11",
     cadence: "per month",
@@ -745,6 +747,7 @@ const LANDING_PLANS = [
     ],
   },
   {
+    planCode: "pro",
     name: "Pro",
     price: "$45",
     cadence: "per month",
@@ -756,6 +759,7 @@ const LANDING_PLANS = [
     ],
   },
   {
+    planCode: "elite",
     name: "Elite",
     price: "$199",
     cadence: "per month",
