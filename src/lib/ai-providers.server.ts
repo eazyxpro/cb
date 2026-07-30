@@ -442,7 +442,8 @@ export async function loadAiConfig(): Promise<AiConfig> {
   }
 }
 
-export async function saveAiConfig(config: AiConfig): Promise<void> {
+/** Writes the config, then reads it back so callers always show what is really stored. */
+export async function saveAiConfig(config: AiConfig): Promise<AiConfig> {
   const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
   const supabaseAdmin = raw as any;
   const encrypted = await encryptConfigSecrets({
@@ -459,7 +460,13 @@ export async function saveAiConfig(config: AiConfig): Promise<void> {
     { onConflict: "id" },
   );
   if (error) throw new Error(`AI settings were not saved: ${error.message}`);
+  const stored = await loadAiConfig();
+  if (stored.primary !== (config.primary ?? DEFAULT_AI_CONFIG.primary)) {
+    throw new Error("AI settings did not persist. Check the database connection and try again.");
+  }
+  return stored;
 }
+
 
 function parseBedrockCredentials(value: string) {
   const trimmed = value.trim();
