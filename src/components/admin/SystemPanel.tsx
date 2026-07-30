@@ -169,15 +169,18 @@ export function SystemPanel({
           <h3 className="text-sm font-bold">Danger zone — data & account reset</h3>
         </div>
         <p className="mt-2 text-xs text-muted-foreground">
-          Use this to hand over a clean production platform. The permanent super admin accounts are
-          always kept.
+          This only clears temporary data. Your PDFs, strategies, AI knowledge, reviews, billing and
+          payment configuration are never touched, and the permanent super admins are always kept.
         </p>
         <div className="mt-4 grid gap-2 sm:grid-cols-2">
           {RESET_MODES.map((item) => (
             <button
               key={item.id}
               type="button"
-              onClick={() => setMode(item.id)}
+              onClick={() => {
+                setMode(item.id);
+                setConfirm("");
+              }}
               className={`rounded-xl border p-3 text-left text-xs transition ${
                 mode === item.id ? "border-primary bg-primary/10" : "border-border/60"
               }`}
@@ -187,22 +190,41 @@ export function SystemPanel({
             </button>
           ))}
         </div>
+        {mode !== "accounts" && (
+          <div className="mt-4 flex flex-wrap gap-2">
+            {AGE_OPTIONS.map((option) => (
+              <button
+                key={option.days}
+                type="button"
+                onClick={() => setDays(option.days)}
+                className={`rounded-lg border px-3 py-1.5 text-[11px] font-semibold transition ${
+                  days === option.days
+                    ? "border-primary bg-primary/10 text-primary"
+                    : "border-border/60 text-muted-foreground"
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
         <div className="mt-4 flex flex-wrap items-center gap-3">
           <input
             value={confirm}
             onChange={(event) => setConfirm(event.target.value)}
-            placeholder="Type RESET to confirm"
+            placeholder={`Type ${requiredWord} to confirm`}
             className="rounded-lg border border-border/60 bg-black/40 px-3 py-2 text-xs"
           />
           <button
             type="button"
-            disabled={busy || confirm !== "RESET"}
+            disabled={busy || confirm !== requiredWord}
             onClick={runReset}
             className="rounded-lg bg-destructive px-4 py-2 text-xs font-bold text-destructive-foreground disabled:opacity-40"
           >
             {busy ? "Working…" : "Run reset"}
           </button>
         </div>
+
         {result && <p className="mt-3 text-xs text-muted-foreground">{result}</p>}
       </div>
     </div>
