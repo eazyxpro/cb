@@ -809,7 +809,7 @@ async function callBedrock(provider: ResolvedProvider, options: RunAiOptions): P
 
 export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
   const config = options.config ?? (await loadAiConfig());
-  const chain = buildChain(config);
+  const chain = buildChain(config, options.task ?? "auto");
   if (!chain.length) {
     throw new AiUnavailableError(
       "No AI provider is configured. Add a provider in Admin → AI Management, or set a provider API key in Render Environment Variables.",
@@ -822,56 +822,72 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
   const attempts: AiAttempt[] = [];
   let lastStatus = 503;
 
-  for (const provider of chain) {
-    for (let attempt = 1; attempt <= retries + 1; attempt++) {
-      const started = Date.now();
-      try {
-        const result =
-          provider.def.apiStyle === "bedrock"
-            ? await callBedrock(provider, options)
-            : await callOpenAiCompatible(provider, options);
-        const ms = Date.now() - started;
-        const inputTokens = result.usage?.inputTokens ?? 0;
-        const outputTokens = result.usage?.outputTokens ?? 0;
-        void logAttempt({
-          user_id: options.userId ?? null,
-          purpose: options.purpose,
-          provider: provider.id,
-          model: provider.model,
-          success: true,
-          response_ms: ms,
-          input_tokens: inputTokens,
-          output_tokens: outputTokens,
-          estimated_cost:
-            (inputTokens / 1_000_000) * provider.def.costPerMillion.input +
-            (outputTokens / 1_000_000) * provider.def.costPerMillion.output,
-          attempt,
-        });
-        return { text: result.text, provider: provider.id, model: provider.model, attempts };
-      } catch (error) {
-        const ms = Date.now() - started;
-        const status = statusOf(error);
-        lastStatus = status ?? lastStatus;
-        const reason = friendlyError(error).slice(0, 700);
-        attempts.push({
-          provider: provider.id,
-          model: provider.model,
-          status: String(status ?? "ERR"),
-          ms,
-          reason,
-        });
-        void logAttempt({
-          user_id: options.userId ?? null,
-          purpose: options.purpose,
-          provider: provider.id,
-          model: provider.model,
-          success: false,
-          failure_reason: reason,
-          response_ms: ms,
-          attempt,
-        });
-        if (status && [400, 401, 403, 404].includes(status)) break;
+  for (const link of chain) {
+    // Model-level failover first, then provider-level failover.
+    const candidates = options.modelOverride ? [options.modelOverride] : modelCandidates(link);
+    let modelFailover = false;
+    for (const model of candidates) {
+      const provider: ResolvedProvider = { ...link, model };
+      for (let attempt = 1; attempt <= retries + 1; attempt++) {
+        const started = Date.now();
+        try {
+          const result =
+            provider.def.apiStyle === "bedrock"
+              ? await callBedrock(provider, options)
+              : await callOpenAiCompatible(provider, options);
+          const ms = Date.now() - started;
+          const inputTokens = result.usage?.inputTokens ?? 0;
+          const outputTokens = result.usage?.outputTokens ?? 0;
+          void logAttempt({
+            user_id: options.userId ?? null,
+            purpose: options.purpose,
+            provider: provider.id,
+            model: provider.model,
+            success: true,
+            response_ms: ms,
+            input_tokens: inputTokens,
+            output_tokens: outputTokens,
+            estimated_cost:
+              (inputTokens / 1_000_000) * provider.def.costPerMillion.input +
+              (outputTokens / 1_000_000) * provider.def.costPerMillion.output,
+            attempt,
+          });
+          return { text: result.text, provider: provider.id, model: provider.model, attempts };
+        } catch (error) {
+          const ms = Date.now() - started;
+          const status = statusOf(error);
+          lastStatus = status ?? lastStatus;
+          const reason = friendlyError(error).slice(0, 700);
+          attempts.push({
+            provider: provider.id,
+            model: provider.model,
+            status: String(status ?? "ERR"),
+            ms,
+            reason,
+          });
+          void logAttempt({
+            user_id: options.userId ?? null,
+            purpose: options.purpose,
+            provider: provider.id,
+            model: provider.model,
+            success: false,
+            failure_reason: reason,
+            response_ms: ms,
+            attempt,
+          });
+          // A missing/blocked model is worth another model; a bad key is not.
+          if (status && [400, 404].includes(status)) {
+            modelFailover = true;
+            break;
+          }
+          if (status && [401, 403].includes(status)) {
+            modelFailover = false;
+            break;
+          }
+        }
       }
+      if (!modelFailover) break;
+      modelFailover = false;
     }
   }
 
@@ -886,8 +902,52 @@ export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
 }
 
 export async function AnalyzeChart(options: Omit<RunAiOptions, "purpose">): Promise<RunAiResult> {
-  return runAi({ ...options, purpose: "chart_analysis" });
+  return runAi({ task: "vision", ...options, purpose: "chart_analysis" });
 }
+
+/** Rolling health snapshot per provider, used by the Admin dashboard. */
+export async function getAiHealth() {
+  try {
+    const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const supabaseAdmin = raw as any;
+    const since = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const { data } = await supabaseAdmin
+      .from("ai_logs")
+      .select("provider, model, success, response_ms, estimated_cost, created_at")
+      .gte("created_at", since)
+      .limit(1000);
+    const rows = (data ?? []) as Array<{
+      provider: string | null;
+      success: boolean;
+      response_ms: number | null;
+      estimated_cost: number | null;
+    }>;
+    const byProvider: Record<
+      string,
+      { requests: number; ok: number; ms: number; cost: number }
+    > = {};
+    for (const row of rows) {
+      const key = row.provider ?? "unknown";
+      byProvider[key] ??= { requests: 0, ok: 0, ms: 0, cost: 0 };
+      byProvider[key].requests += 1;
+      if (row.success) byProvider[key].ok += 1;
+      byProvider[key].ms += row.response_ms ?? 0;
+      byProvider[key].cost += Number(row.estimated_cost ?? 0);
+    }
+    return Object.entries(byProvider).map(([provider, stat]) => ({
+      provider,
+      requests: stat.requests,
+      successRate: stat.requests ? Math.round((stat.ok / stat.requests) * 100) : 0,
+      avgMs: stat.requests ? Math.round(stat.ms / stat.requests) : 0,
+      cost: Number(stat.cost.toFixed(4)),
+      health: stat.requests === 0 ? "Unknown" : stat.ok / stat.requests >= 0.8 ? "Healthy" : "Degraded",
+    }));
+  } catch {
+    return [];
+  }
+}
+
 
 async function providerFetch(provider: ResolvedProvider, path: string) {
   return fetch(`${provider.baseURL.replace(/\/$/, "")}${path}`, {
