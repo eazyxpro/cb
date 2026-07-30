@@ -355,11 +355,8 @@ function AdminPage() {
       setUsers(d.users ?? []);
     }
   }, []);
-  const loadTelegramStatus = useCallback(async () => {
-    const res = await apiFetch("/api/telegram");
-    if (res.ok) setTelegramStatus(await res.json());
-  }, []);
   const loadTestimonials = useCallback(async () => {
+
     const [pending, published] = await Promise.all([
       apiFetch("/api/testimonials?status=pending"),
       apiFetch("/api/testimonials?status=approved"),
