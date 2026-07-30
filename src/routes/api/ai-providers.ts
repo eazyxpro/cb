@@ -61,19 +61,21 @@ export const Route = createFileRoute("/api/ai-providers")({
           .limit(40);
         return Response.json({
           config: redact(config),
-          catalog: PROVIDER_CATALOG.map(
-            ({ id, label, defaultModel, docs, requiresBaseUrl, baseURL }) => ({
-              id,
-              label,
-              defaultModel,
-              docs,
-              envKeys: PROVIDER_CATALOG.find((p) => p.id === id)?.envKeys ?? [],
-              requiresBaseUrl: Boolean(requiresBaseUrl),
-              baseURL,
-            }),
-          ),
+          catalog: VISIBLE_PROVIDERS.map((entry) => ({
+            id: entry.id,
+            label: entry.label,
+            defaultModel: entry.defaultModel,
+            docs: entry.docs,
+            envKeys: entry.envKeys,
+            requiresBaseUrl: Boolean(entry.requiresBaseUrl),
+            baseURL: entry.baseURL,
+            models: entry.modelMeta ?? [],
+            taskModels: entry.taskModels ?? {},
+          })),
+          health: await getAiHealth(),
           logs: logs ?? [],
         });
+
       },
       POST: async ({ request }) => {
         try {
