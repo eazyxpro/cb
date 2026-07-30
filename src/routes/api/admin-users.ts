@@ -2,6 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 
+/** Permanent owner account: can remove any admin/super admin, can never be removed. */
+const OWNER_EMAIL = "eazyxpro@gmail.com";
+
+
+
 async function guard(request: Request) {
   const auth = await authenticate(request);
   await requireAdmin(auth);
