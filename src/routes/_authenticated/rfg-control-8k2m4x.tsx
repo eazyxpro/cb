@@ -748,8 +748,12 @@ function AdminPage() {
             <TestimonialsView title="Published Testimonials" testimonials={publishedTestimonials} />
           )}
           {section === "signals" && (
-            <SignalsView signals={signals} stats={signalStats} onStatus={updateSignalStatus} />
+            <div className="space-y-6">
+              <SignalsPanel authHeaders={authHeaders} />
+              <SignalsView signals={signals} stats={signalStats} onStatus={updateSignalStatus} />
+            </div>
           )}
+
           {section === "telegram" && <TelegramSettings status={telegramStatus} />}
 
           {section === "scanner" && (
