@@ -208,6 +208,72 @@ export function AiManagementPanel({
         animate={{ opacity: 1, y: 0 }}
         className="glass rounded-2xl p-5"
       >
+        <h3 className="font-display text-lg font-black">AI health (last 7 days)</h3>
+        <p className="mt-1 text-xs text-muted-foreground">
+          Live status of every provider that has been used, so you can see at a glance what is
+          working, how fast it is, and what it costs.
+        </p>
+        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+          {catalog.map((entry) => {
+            const row = health.find((item) => item.provider === entry.id);
+            const state = config.providers[entry.id];
+            const role =
+              config.primary === entry.id
+                ? "Primary"
+                : config.fallback === entry.id
+                  ? "Fallback"
+                  : config.emergency === entry.id
+                    ? "Emergency"
+                    : "Standby";
+            const healthy = row ? row.health === "Healthy" : state?.hasKey;
+            return (
+              <div key={entry.id} className="rounded-xl border bg-background/50 p-4">
+                <div className="flex items-center justify-between">
+                  <p className="text-sm font-semibold">{entry.label}</p>
+                  <span
+                    className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${
+                      healthy
+                        ? "bg-bull/15 text-bull"
+                        : state?.hasKey
+                          ? "bg-destructive/15 text-destructive"
+                          : "bg-muted text-muted-foreground"
+                    }`}
+                  >
+                    {row ? row.health : state?.hasKey ? "Ready" : "No key"}
+                  </span>
+                </div>
+                <p className="mt-1 text-[11px] uppercase tracking-widest text-muted-foreground">
+                  {role}
+                </p>
+                <div className="mt-3 grid grid-cols-3 gap-2 text-center text-xs">
+                  <div>
+                    <p className="font-bold">{row?.requests ?? 0}</p>
+                    <p className="text-[10px] text-muted-foreground">Calls</p>
+                  </div>
+                  <div>
+                    <p className="font-bold">{row ? `${row.successRate}%` : "—"}</p>
+                    <p className="text-[10px] text-muted-foreground">Success</p>
+                  </div>
+                  <div>
+                    <p className="font-bold">{row?.avgMs ? `${row.avgMs}ms` : "—"}</p>
+                    <p className="text-[10px] text-muted-foreground">Speed</p>
+                  </div>
+                </div>
+                <p className="mt-2 text-[11px] text-muted-foreground">
+                  Spend: {row?.cost ? `$${row.cost.toFixed(4)}` : "$0.0000"}
+                </p>
+              </div>
+            );
+          })}
+        </div>
+      </motion.div>
+
+
+      <motion.div
+        initial={{ opacity: 0, y: 8 }}
+        animate={{ opacity: 1, y: 0 }}
+        className="glass rounded-2xl p-5"
+      >
         <h3 className="font-display text-lg font-black">AI routing</h3>
         <p className="mt-1 text-xs text-muted-foreground">
           Primary runs first. If it fails, Fallback runs. If that fails, Emergency runs. Routing is
