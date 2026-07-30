@@ -40,9 +40,11 @@ async function extractTextFromFile(
 
   const { text } = await runAi({
     purpose: "document_extraction",
+    task: "document",
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     messages: [{ role: "user", content: contentParts as any }],
   });
+
   return text;
 }
 
