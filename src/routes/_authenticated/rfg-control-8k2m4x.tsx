@@ -251,6 +251,7 @@ const NAV: Array<{
   { id: "scanner", label: "Scanner", icon: ScanLine, group: "Overview" },
   { id: "strategies", label: "Strategy Library", icon: BookOpen, group: "AI" },
   { id: "knowledge", label: "AI Knowledge", icon: Brain, group: "AI" },
+  { id: "signals", label: "Signals", icon: Radio, group: "AI" },
   { id: "members", label: "Members", icon: Users, group: "Users" },
   { id: "pending", label: "Pending Approvals", icon: UserPlus, group: "Users" },
   { id: "active", label: "Active Users", icon: UserCheck, group: "Users" },

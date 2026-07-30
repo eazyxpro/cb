@@ -461,13 +461,16 @@ const FOOTER_SOCIALS = [
 
 const FOOTER_NAV: Array<{ label: string; href: string; external?: boolean }> = [
   { label: "Home", href: "/" },
-  { label: "AI Scanner", href: "/" },
-  { label: "Trading Signals", href: "/" },
-  { label: "Testimonials", href: "/testimonials" },
+  { label: "About", href: "/about" },
+  { label: "AI Scanner", href: "/#ai-scanner" },
+  { label: "Trading Signals", href: "/#trading-signals" },
+  { label: "Pricing", href: "/subscribe" },
   { label: "Reviews", href: "/testimonials" },
   { label: "Contact", href: "mailto:eazyxpro@support.com", external: true },
   { label: "Privacy Policy", href: "/legal/privacy" },
   { label: "Terms", href: "/legal/terms" },
+  { label: "Refund Policy", href: "/legal/refund" },
+  { label: "Risk Disclaimer", href: "/legal/disclaimer" },
 ];
 
 function SiteFooter() {
