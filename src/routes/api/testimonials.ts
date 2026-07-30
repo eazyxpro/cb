@@ -126,13 +126,13 @@ export const Route = createFileRoute("/api/testimonials")({
           country_flag: (body.country_flag ?? "").toString().trim().slice(0, 8) || null,
           rating: Math.max(1, Math.min(5, Math.floor(Number(body.rating) || 5))),
           image_urls: images,
-          status: "approved",
+          status: "pending",
         };
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
         const db = supabaseAdmin as unknown as { from: (table: string) => any };
         const { data, error } = await db.from("testimonials").insert(row).select("*").single();
         if (error) return new Response(error.message, { status: 500 });
-        return Response.json({ ok: true, testimonial: { id: data.id, status: "approved" } });
+        return Response.json({ ok: true, testimonial: { id: data.id, status: "pending" } });
       },
       PATCH: async ({ request }) => {
         let auth;
@@ -186,7 +186,7 @@ export const Route = createFileRoute("/api/testimonials")({
         const { error } = await db
           .from("testimonials")
           .update({
-            status: "approved",
+            status: "pending",
             telegram_channel_message_id: messageId,
             reviewed_by: auth.userId,
             reviewed_at: new Date().toISOString(),
