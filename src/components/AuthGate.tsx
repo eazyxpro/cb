@@ -553,29 +553,8 @@ POST /api/analyze
         </div>
       </Section>
 
-      {/* Socials strip — actual footer lives in root layout */}
-      <section className="border-t bg-surface/20">
-        <div className="mx-auto flex max-w-6xl flex-col items-center gap-3 px-4 py-8 sm:flex-row sm:justify-between">
-          <div className="text-xs text-muted-foreground">Follow EazyXPro</div>
-          <div className="flex gap-2">
-            {SOCIALS.map((s) => {
-              const Icon = s.icon;
-              return (
-                <a
-                  key={s.name}
-                  href={s.url}
-                  target="_blank"
-                  rel="noreferrer"
-                  aria-label={s.name}
-                  className="grid h-10 w-10 place-items-center rounded-lg border bg-background text-muted-foreground hover:border-primary/50 hover:text-primary transition"
-                >
-                  <Icon className="h-4 w-4" />
-                </a>
-              );
-            })}
-          </div>
-        </div>
-      </section>
+      {/* Socials live once, in the root layout footer — no duplicate strip here. */}
+
     </div>
   );
 }
