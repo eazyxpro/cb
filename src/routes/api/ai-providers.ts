@@ -20,16 +20,21 @@ async function guardAdmin(request: Request) {
 /** Never send stored keys back to the browser — only whether one exists. */
 function redact(config: AiConfig) {
   const providers: Record<string, unknown> = {};
-  for (const [id, settings] of Object.entries(config.providers ?? {})) {
-    providers[id] = {
+  for (const entry of PROVIDER_CATALOG) {
+    const settings = config.providers?.[entry.id] ?? {};
+    const envKey = entry.envKeys.some((name) => Boolean(process.env[name]?.trim()));
+    providers[entry.id] = {
       enabled: settings?.enabled ?? false,
       model: settings?.model ?? "",
       baseURL: settings?.baseURL ?? "",
-      hasKey: Boolean(settings?.apiKey),
+      hasKey: Boolean(settings?.apiKey) || envKey,
+      fromEnv: envKey && !settings?.apiKey,
+      keyBroken: Boolean(settings?.keyBroken),
     };
   }
   return { ...config, providers };
 }
+
 
 function isProviderId(value: unknown): value is ProviderId {
   return typeof value === "string" && PROVIDER_CATALOG.some((provider) => provider.id === value);
