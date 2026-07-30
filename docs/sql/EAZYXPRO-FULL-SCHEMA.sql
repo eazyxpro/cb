@@ -21,6 +21,11 @@ CREATE TABLE IF NOT EXISTS public.profiles (
   created_at timestamptz NOT NULL DEFAULT now(),
   updated_at timestamptz NOT NULL DEFAULT now()
 );
+-- Older installations already have profiles but not subscription columns.
+-- Add these before the signals policies below reference p.plan.
+ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS plan public.member_plan NOT NULL DEFAULT 'free_trial',
+  ADD COLUMN IF NOT EXISTS signals_access boolean NOT NULL DEFAULT false;
 GRANT SELECT, INSERT, UPDATE, DELETE ON public.profiles TO authenticated;
 GRANT ALL ON public.profiles TO service_role;
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;

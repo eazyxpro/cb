@@ -18,7 +18,9 @@ function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
-  const [trialPlan, setTrialPlan] = useState<"free_trial" | "pro" | "elite">("free_trial");
+  const [trialPlan, setTrialPlan] = useState<
+    "free_trial" | "scanner" | "signals" | "pro" | "elite"
+  >("free_trial");
   const [trialDays, setTrialDays] = useState(3);
   const [trialEnabled, setTrialEnabled] = useState(true);
   const [busy, setBusy] = useState(false);
@@ -200,7 +202,7 @@ function AuthPage() {
                   <legend className="text-xs font-medium text-muted-foreground">
                     Choose your access
                   </legend>
-                  <div className="mt-1 grid grid-cols-3 gap-2">
+                  <div className="mt-1 grid grid-cols-2 gap-2 sm:grid-cols-3">
                     {(trialEnabled
                       ? [
                           {
@@ -208,10 +210,14 @@ function AuthPage() {
                             label: `Try free for ${trialDays} days`,
                             sub: "No payment today",
                           },
+                          { id: "scanner", label: "Scan Pack", sub: "$20 one-time" },
+                          { id: "signals", label: "Signals", sub: "$11/mo" },
                           { id: "pro", label: "Pro", sub: "$45/mo after trial" },
                           { id: "elite", label: "Elite", sub: "$199/mo after trial" },
                         ]
                       : ([
+                          { id: "scanner", label: "Scan Pack", sub: "$20 one-time" },
+                          { id: "signals", label: "Signals", sub: "$11/mo" },
                           { id: "pro", label: "Pro", sub: "$45/mo" },
                           { id: "elite", label: "Elite", sub: "$199/mo" },
                         ] as const)

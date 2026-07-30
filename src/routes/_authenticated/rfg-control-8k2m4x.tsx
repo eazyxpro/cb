@@ -612,7 +612,7 @@ function AdminPage() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              className="fixed inset-0 z-40 bg-black/50 md:hidden"
+                className="fixed inset-0 z-40 bg-foreground/50 md:hidden"
               onClick={() => setMobileOpen(false)}
             />
             <motion.aside
@@ -1618,12 +1618,17 @@ function AnnouncementManagementView({
   return (
     <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
       <section className="glass h-fit rounded-xl p-5">
-        <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
-          Public announcements
-        </p>
-        <h2 className="mt-1 font-semibold">
-          {editingId ? "Edit announcement" : "Add announcement"}
-        </h2>
+        <div className="flex items-center gap-3">
+          <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-10 w-10 rounded-md object-contain" />
+          <div>
+            <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
+              Public announcements
+            </p>
+            <h2 className="mt-1 font-semibold">
+              {editingId ? "Edit announcement" : "Add announcement"}
+            </h2>
+          </div>
+        </div>
         <form onSubmit={submit} className="mt-4 space-y-3">
           <input
             value={form.title}
@@ -1697,8 +1702,10 @@ function AnnouncementManagementView({
           announcements.map((announcement) => (
             <article key={announcement.id} className="glass rounded-xl p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
-                <div>
-                  <div className="flex items-center gap-2">
+                <div className="flex min-w-0 items-start gap-3">
+                  <img src="/eazyxpro-logo.png" alt="" className="h-9 w-9 shrink-0 rounded-md object-contain" />
+                  <div className="min-w-0">
+                  <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold">{announcement.title}</h3>
                     <span className="rounded-full border px-2 py-0.5 text-[10px] text-primary">
                       {announcement.priority}
@@ -1712,6 +1719,7 @@ function AnnouncementManagementView({
                   <p className="mt-1 whitespace-pre-wrap text-sm text-muted-foreground">
                     {announcement.body}
                   </p>
+                  </div>
                 </div>
                 <div className="flex gap-2">
                   <button

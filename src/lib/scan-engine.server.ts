@@ -270,3 +270,32 @@ export function resultToSignalDraft(result: Record<string, unknown>): SignalDraf
     verdict,
   };
 }
+
+/** Parses a raw signal text string into a draft using the AI. */
+export async function runTextScan(params: {
+  userId: string;
+  text: string;
+}): Promise<Record<string, unknown>> {
+  const { userId, text } = params;
+  if (!text.trim()) throw new ScanEngineError("Signal text is required.", 400);
+
+  const userText = `You are a signal parser. Convert the following raw trading signal text into the standard JSON format used by this system. Use your internal knowledge to map terms like "Gold" to "XAUUSD".
+
+RAW SIGNAL TEXT:
+${text}
+
+Return the required JSON only, following the same structure as a chart scan result (pair, verdict, entry, targets, etc.).`;
+
+  try {
+    const { text: raw } = await AnalyzeChart({
+      userId,
+      system: SYSTEM_PROMPT,
+      temperature: 0,
+      messages: [{ role: "user", content: [{ type: "text", text: userText }] }],
+      maxOutputTokens: 2000,
+    });
+    return normalizeResult(parseEngineJson(raw));
+  } catch (e) {
+    throw toEngineError(e);
+  }
+}
