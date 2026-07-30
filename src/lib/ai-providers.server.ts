@@ -672,7 +672,12 @@ export function resolveProvider(
 
   // Intelligent selection: a task-specific model wins, otherwise the admin's pick.
   const taskModel = task !== "auto" ? def.taskModels?.[task] : "";
-  const chosen = taskModel || settings.model?.trim() || envModelFor(id) || def.defaultModel;
+  let chosen = taskModel || settings.model?.trim() || envModelFor(id) || def.defaultModel;
+  // Production-only guard: never run a non-production model on a production provider.
+  if (def.productionModels?.length && !def.productionModels.includes(normalizeModel(id, chosen))) {
+    chosen = def.defaultModel;
+  }
+
 
   return {
     id,
@@ -787,17 +792,28 @@ async function callOpenAiCompatible(provider: ResolvedProvider, options: RunAiOp
   });
 }
 
-async function callBedrock(provider: ResolvedProvider, options: RunAiOptions): Promise<never> {
+async function callBedrock(provider: ResolvedProvider, options: RunAiOptions) {
   const creds = parseBedrockCredentials(provider.apiKey);
-  if (!creds) {
+  if (!creds?.accessKeyId || !creds?.secretAccessKey) {
     throw new Error(
       "AWS Bedrock needs AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in the environment, or an Admin key formatted as ACCESS_KEY_ID:SECRET_ACCESS_KEY.",
     );
   }
-  throw new Error(
-    "AWS Bedrock direct signing is configured but not enabled in this deployment yet. Add OpenRouter/Gemini as fallback, or set AWS keys in Render and use a Bedrock OpenAI-compatible gateway URL.",
-  );
+
+  const { callBedrockConverse } = await import("@/lib/bedrock.server");
+  return callBedrockConverse({
+    accessKeyId: creds.accessKeyId,
+    secretAccessKey: creds.secretAccessKey,
+    sessionToken: envValue("AWS_SESSION_TOKEN") || undefined,
+    region: provider.region || envValue("AWS_REGION", "AWS_DEFAULT_REGION") || "us-east-1",
+    modelId: provider.model,
+    system: options.system,
+    messages: options.messages,
+    temperature: options.temperature,
+    maxOutputTokens: options.maxOutputTokens,
+  });
 }
+
 
 export async function runAi(options: RunAiOptions): Promise<RunAiResult> {
   const config = options.config ?? (await loadAiConfig());

@@ -108,12 +108,12 @@ function PublicAnnouncementPopup() {
   const [open, setOpen] = useState(false);
 
   useEffect(() => {
-    if (localStorage.getItem("rfg-announcement-dismissed") === "1") return;
     fetch("/api/admin-settings?announcements=1")
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         const first = data?.announcements?.[0] as Announcement | undefined;
-        if (first) {
+        // Dismissal is per announcement, so a new one always gets seen.
+        if (first && localStorage.getItem(`eazyxpro-announcement-${first.id}`) !== "1") {
           setAnnouncement(first);
           setOpen(true);
         }
@@ -125,9 +125,10 @@ function PublicAnnouncementPopup() {
 
   if (!open || !announcement) return null;
   const dismiss = () => {
-    localStorage.setItem("rfg-announcement-dismissed", "1");
+    localStorage.setItem(`eazyxpro-announcement-${announcement.id}`, "1");
     setOpen(false);
   };
+
 
   return (
     <div className="fixed inset-0 z-50 grid place-items-center bg-black/70 px-4 backdrop-blur-sm">
