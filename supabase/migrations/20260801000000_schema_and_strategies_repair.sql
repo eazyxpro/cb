@@ -20,15 +20,11 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS scans_used integer NOT NULL DEFAULT 0,
   ADD COLUMN IF NOT EXISTS retention_delete_after timestamptz,
   ADD COLUMN IF NOT EXISTS signals_access boolean NOT NULL DEFAULT false,
-  ADD COLUMN IF NOT EXISTS trial_selected_plan text;
-
--- Ensure status uses the enum if possible, or stays as is if it's already a column
--- If it's a text column and we want it to be approval_status, we have to be careful.
--- Usually it's better to just leave it if it exists or add it if not.
-ALTER TABLE public.profiles
+  ADD COLUMN IF NOT EXISTS trial_selected_plan text,
   ADD COLUMN IF NOT EXISTS status public.approval_status NOT NULL DEFAULT 'pending';
 
 -- 3. Fix Signals RLS (The source of the reported error)
+-- We drop and recreate to ensure it uses the newly added column
 DROP POLICY IF EXISTS "members read signals for their plan" ON public.signals;
 CREATE POLICY "members read signals for their plan" ON public.signals
   FOR SELECT TO authenticated USING (
@@ -42,15 +38,18 @@ CREATE POLICY "members read signals for their plan" ON public.signals
   );
 
 -- 4. Restore/Seed Strategy Library
--- First ensure the table has the right structure
 ALTER TABLE public.strategies
   ADD COLUMN IF NOT EXISTS short_code text,
   ADD COLUMN IF NOT EXISTS category text,
   ADD COLUMN IF NOT EXISTS weight integer NOT NULL DEFAULT 1,
   ADD COLUMN IF NOT EXISTS enabled boolean NOT NULL DEFAULT true;
 
--- Ensure unique index exists for ON CONFLICT
-CREATE UNIQUE INDEX IF NOT EXISTS strategies_short_code_unique ON public.strategies (lower(short_code)) WHERE short_code IS NOT NULL;
+-- Ensure we have a unique constraint for the seed
+DO $$ BEGIN
+  IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'strategies_short_code_key') THEN
+    ALTER TABLE public.strategies ADD CONSTRAINT strategies_short_code_key UNIQUE (short_code);
+  END IF;
+END $$;
 
 INSERT INTO public.strategies (name, short_code, category, description, enabled, weight)
 VALUES
@@ -79,8 +78,3 @@ ON CONFLICT (short_code) DO UPDATE SET
 
 -- 5. Ensure App Settings default row exists
 INSERT INTO public.app_settings (id) VALUES ('default') ON CONFLICT (id) DO NOTHING;
-
--- 6. Verify and grant permissions
-GRANT SELECT ON public.strategies TO authenticated;
-GRANT SELECT ON public.signals TO authenticated;
-GRANT SELECT ON public.profiles TO authenticated;

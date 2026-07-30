@@ -120,10 +120,7 @@ export const Route = createFileRoute("/api/admin-signals")({
           | null;
         if (!body) return new Response("Invalid body", { status: 400 });
 
-        // AI-ASSISTED SIGNAL DRAFTING
-        // Runs the admin's chart screenshot through the SAME central scan
-        // engine members use, then returns an editable draft. Nothing is
-        // saved or published here — the admin always reviews first.
+        // AI-ASSISTED SIGNAL DRAFTING (CHART)
         if (body.action === "analyze") {
           try {
             const { runChartScan, resultToSignalDraft, ScanEngineError } = await import(
@@ -146,6 +143,27 @@ export const Route = createFileRoute("/api/admin-signals")({
           }
         }
 
+        // AI-ASSISTED SIGNAL DRAFTING (TEXT PASTE)
+        if (body.action === "analyze-text") {
+          try {
+            const { runTextScan, resultToSignalDraft, ScanEngineError } = await import(
+              "@/lib/scan-engine.server"
+            );
+            try {
+              const result = await runTextScan({
+                userId: auth.userId,
+                text: body.message || "",
+              });
+              return Response.json({ draft: resultToSignalDraft(result), result });
+            } catch (engineError) {
+              if (engineError instanceof ScanEngineError)
+                return new Response(engineError.message, { status: engineError.status });
+              throw engineError;
+            }
+          } catch (e) {
+            return toErrorResponse(e, "admin-signals analyze-text");
+          }
+        }
 
         if (body.action === "add-update") {
           const kind = (body.kind ?? "note").toLowerCase();
