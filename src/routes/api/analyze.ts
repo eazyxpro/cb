@@ -4,6 +4,7 @@ import { AnalyzeChart, AiUnavailableError } from "@/lib/ai-providers.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
 import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 import { authenticate } from "@/lib/server-auth.server";
+import { normalizeResult } from "@/lib/scan-engine.server";
 import {
   checkAndConsumeScanAllowance,
   commitBonusScanUsage,
