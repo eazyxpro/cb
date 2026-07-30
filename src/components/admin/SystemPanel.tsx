@@ -123,7 +123,7 @@ export function SystemPanel({
   const [confirm, setConfirm] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<string>("");
-  const requiredWord = mode === "accounts" ? "DELETE ACCOUNTS" : "RESET";
+  const requiredWord = "RESET";
 
   const runReset = async () => {
     if (!window.confirm("This permanently deletes data. Continue?")) return;
