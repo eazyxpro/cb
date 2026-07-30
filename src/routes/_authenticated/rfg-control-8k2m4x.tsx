@@ -767,9 +767,8 @@ function AdminPage() {
             </div>
           )}
 
-          {section === "telegram" && <TelegramSettings status={telegramStatus} />}
-
           {section === "scanner" && (
+
             <LiveScannerView
               analyses={analyses}
               onRefresh={loadHistory}
