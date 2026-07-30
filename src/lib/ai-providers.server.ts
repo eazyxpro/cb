@@ -704,15 +704,20 @@ function envModelFor(id: ProviderId) {
   return "";
 }
 
-export function buildChain(config: AiConfig): ResolvedProvider[] {
+export function buildChain(config: AiConfig, task: AiTask = "auto"): ResolvedProvider[] {
   const ordered: ProviderId[] = [];
   for (const id of [config.primary, config.fallback, config.emergency]) {
     if (id && !ordered.includes(id)) ordered.push(id);
   }
+  // Any other configured provider becomes a last-resort link in the chain.
+  for (const id of Object.keys(config.providers ?? {}) as ProviderId[]) {
+    if (!ordered.includes(id)) ordered.push(id);
+  }
   return ordered
-    .map((id) => resolveProvider(id, config))
+    .map((id) => resolveProvider(id, config, task))
     .filter((provider): provider is ResolvedProvider => Boolean(provider));
 }
+
 
 function statusOf(error: unknown): number | undefined {
   const err = error as {
