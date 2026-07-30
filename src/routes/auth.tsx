@@ -112,7 +112,7 @@ function AuthPage() {
       }
     } catch (e) {
       setErr(
-        `Sign-in is misconfigured: ${(e as Error).message}. This usually means VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY weren't set at build time in Vercel — check Project Settings → Environment Variables, then redeploy.`,
+        `Sign-in is misconfigured: ${(e as Error).message}. This usually means VITE_SUPABASE_URL / VITE_SUPABASE_PUBLISHABLE_KEY weren't set at build time in Render — check the web service environment variables, then redeploy.`,
       );
     } finally {
       setBusy(false);

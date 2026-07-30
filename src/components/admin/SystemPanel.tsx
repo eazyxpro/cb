@@ -2,7 +2,7 @@ import { useState } from "react";
 import { AlertTriangle, Check, Copy } from "lucide-react";
 
 const ENV_TEMPLATE = `# ================= EazyXPro environment variables =================
-# Paste into Render / Vercel -> Environment Variables, then redeploy.
+# Paste into Render -> Environment Variables, then redeploy.
 # Lines starting with # are notes, they are ignored.
 
 # ---------- 1. REQUIRED: database + auth ----------
@@ -54,6 +54,7 @@ AI_KEYS_ENCRYPTION_SECRET=change-me-to-a-long-random-string-4f8a2c
 PAYSTACK_SECRET_KEY=sk_live_xxxxxxxxxxxxxxxx
 PAYSTACK_PUBLIC_KEY=pk_live_xxxxxxxxxxxxxxxx
 VITE_PAYSTACK_PUBLIC_KEY=pk_live_xxxxxxxxxxxxxxxx
+PAYSTACK_CURRENCY=USD
 
 # ---------- REMOVED ----------
 # TELEGRAM_BOT_TOKEN / TELEGRAM_CHAT_ID: not used any more.
