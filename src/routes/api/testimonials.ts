@@ -1,11 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { toErrorResponse } from "@/lib/api-error.server";
 import { authenticate, requireAdmin } from "@/lib/server-auth.server";
-import {
-  getTelegramConfig,
-  publicTestimonialCaption,
-  sendTelegramPhotos,
-} from "@/lib/telegram.server";
 
 const MAX_IMAGES = 6;
 
@@ -171,26 +166,10 @@ export const Route = createFileRoute("/api/testimonials")({
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({ ok: true });
         }
-        let messageId = null;
-        const cfg = getTelegramConfig();
-        if (!cfg.configured)
-          return Response.json(
-            { ok: false, missing: cfg.missing, error: "Telegram not configured" },
-            { status: 400 },
-          );
-        const result = await sendTelegramPhotos(
-          cfg.channelChatId!,
-          current.image_urls ?? [],
-          publicTestimonialCaption(current),
-        );
-        messageId = String(
-          Array.isArray(result) ? result[0]?.message_id : (result?.message_id ?? ""),
-        );
         const { error } = await db
           .from("testimonials")
           .update({
-            status: "pending",
-            telegram_channel_message_id: messageId,
+            status: "approved",
             reviewed_by: auth.userId,
             reviewed_at: new Date().toISOString(),
           })

@@ -47,10 +47,10 @@ export async function authenticate(request: Request): Promise<AuthedRequest> {
     auth: { storage: undefined, persistSession: false, autoRefreshToken: false },
   });
 
-  const { data, error } = await supabase.auth.getClaims(token);
-  if (error || !data?.claims?.sub) throw new Response("Unauthorized", { status: 401 });
+  const { data, error } = await supabase.auth.getUser(token);
+  if (error || !data?.user?.id) throw new Response("Unauthorized", { status: 401 });
 
-  return { userId: data.claims.sub as string, supabase };
+  return { userId: data.user.id as string, supabase };
 }
 
 /** Accounts that always keep admin access, even if a role row is missing.

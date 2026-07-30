@@ -17,6 +17,13 @@ export const Route = createFileRoute("/")({
         content:
           "Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Auto-detects pair and timeframe, then scans it strictly through the EazyXPro strategy vault.",
       },
+      { property: "og:title", content: "EazyXPro — AI Chart Scanner" },
+      {
+        property: "og:description",
+        content: "Scan trading charts with EazyXPro's private multi-strategy knowledge vault.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
   component: () => (
