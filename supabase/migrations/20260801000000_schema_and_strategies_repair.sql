@@ -1,4 +1,4 @@
--- 1. Ensure Types exist
+-- 1. Ensure Enums exist
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_type WHERE typname = 'member_plan') THEN
     CREATE TYPE public.member_plan AS ENUM ('free_trial','scanner','signals','pro','elite');
@@ -24,15 +24,18 @@ ALTER TABLE public.profiles
   ADD COLUMN IF NOT EXISTS status public.approval_status NOT NULL DEFAULT 'pending';
 
 -- 3. Fix Signals RLS (The source of the reported error)
--- We drop and recreate to ensure it uses the newly added column
+-- We drop and recreate to ensure it uses the newly added column and supports both plan types
 DROP POLICY IF EXISTS "members read signals for their plan" ON public.signals;
 CREATE POLICY "members read signals for their plan" ON public.signals
   FOR SELECT TO authenticated USING (
-    status = 'published' AND EXISTS (
-      SELECT 1 FROM public.profiles p
-      WHERE p.id = auth.uid() AND (
-        p.plan::text = ANY (public.signals.audiences) OR
-        p.plan_code = ANY (public.signals.audiences)
+    status = 'published' AND (
+      public.is_admin(auth.uid()) OR
+      EXISTS (
+        SELECT 1 FROM public.profiles p
+        WHERE p.id = auth.uid() AND (
+          p.plan::text = ANY (public.signals.audiences) OR
+          p.plan_code = ANY (public.signals.audiences)
+        )
       )
     )
   );
@@ -42,9 +45,10 @@ ALTER TABLE public.strategies
   ADD COLUMN IF NOT EXISTS short_code text,
   ADD COLUMN IF NOT EXISTS category text,
   ADD COLUMN IF NOT EXISTS weight integer NOT NULL DEFAULT 1,
-  ADD COLUMN IF NOT EXISTS enabled boolean NOT NULL DEFAULT true;
+  ADD COLUMN IF NOT EXISTS enabled boolean NOT NULL DEFAULT true,
+  ADD COLUMN IF NOT EXISTS updated_at timestamptz NOT NULL DEFAULT now();
 
--- Ensure we have a unique constraint for the seed
+-- Ensure unique constraint for short_code to support ON CONFLICT
 DO $$ BEGIN
   IF NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conname = 'strategies_short_code_key') THEN
     ALTER TABLE public.strategies ADD CONSTRAINT strategies_short_code_key UNIQUE (short_code);
@@ -74,7 +78,8 @@ ON CONFLICT (short_code) DO UPDATE SET
   description = EXCLUDED.description,
   category = EXCLUDED.category,
   weight = EXCLUDED.weight,
-  enabled = EXCLUDED.enabled;
+  enabled = EXCLUDED.enabled,
+  updated_at = now();
 
 -- 5. Ensure App Settings default row exists
 INSERT INTO public.app_settings (id) VALUES ('default') ON CONFLICT (id) DO NOTHING;

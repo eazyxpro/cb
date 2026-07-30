@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { motion } from "framer-motion";
+import { motion, AnimatePresence } from "framer-motion";
 
 interface SignalRow {
   id: string;
@@ -97,6 +97,7 @@ export function SignalsPanel({
   const [busy, setBusy] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const [aiBusy, setAiBusy] = useState(false);
+  const [pastedText, setPastedText] = useState("");
 
   const load = useCallback(async () => {
     const headers = await authHeaders();
@@ -153,9 +154,27 @@ export function SignalsPanel({
     }
   };
 
-  // Runs the admin's chart screenshots through the same scan engine members
-  // use, then pre-fills this form with the result. Nothing is published
-  // automatically — you always review and edit before publishing.
+  const handleAiResult = (draft: any, verdict: string) => {
+    setForm((current) => ({
+      ...current,
+      pair: draft.pair || current.pair,
+      order_type: draft.order_type || current.order_type,
+      entry: draft.entry,
+      stop_loss: draft.stop_loss,
+      tp1: draft.tp1,
+      tp2: draft.tp2,
+      tp3: draft.tp3,
+      risk_note: draft.risk_note,
+      confidence: draft.confidence != null ? String(draft.confidence) : "",
+      notes: draft.notes,
+    }));
+    setStatus(
+      verdict === "WAIT" || verdict === "NO_STRATEGY_MATCH"
+        ? `Engine says ${verdict.replace(/_/g, " ")} — review carefully.`
+        : `OK · draft filled (${verdict.replace(/_/g, " ")}). Review, then publish.`,
+    );
+  };
+
   const draftFromChart = async (fileList: FileList | null) => {
     const files = Array.from(fileList ?? []).slice(0, 4);
     if (!files.length) return;
@@ -181,39 +200,8 @@ export function SignalsPanel({
         body: JSON.stringify({ action: "analyze", images, tradingMode: "auto" }),
       });
       if (!res.ok) throw new Error(await res.text().catch(() => "Analysis failed"));
-      const { draft } = (await res.json()) as {
-        draft: {
-          pair: string;
-          order_type: string;
-          entry: string;
-          stop_loss: string;
-          tp1: string;
-          tp2: string;
-          tp3: string;
-          risk_note: string;
-          confidence: number | null;
-          notes: string;
-          verdict: string;
-        };
-      };
-      setForm((current) => ({
-        ...current,
-        pair: draft.pair || current.pair,
-        order_type: draft.order_type || current.order_type,
-        entry: draft.entry,
-        stop_loss: draft.stop_loss,
-        tp1: draft.tp1,
-        tp2: draft.tp2,
-        tp3: draft.tp3,
-        risk_note: draft.risk_note,
-        confidence: draft.confidence != null ? String(draft.confidence) : "",
-        notes: draft.notes,
-      }));
-      setStatus(
-        draft.verdict === "WAIT" || draft.verdict === "NO_STRATEGY_MATCH"
-          ? `Engine says ${draft.verdict.replace(/_/g, " ")} — review carefully before publishing.`
-          : `OK · draft filled from chart (${draft.verdict.replace(/_/g, " ")}). Review, then publish.`,
-      );
+      const { draft } = await res.json();
+      handleAiResult(draft, draft.verdict);
     } catch (error) {
       setStatus((error as Error).message || "Chart analysis failed");
     } finally {
@@ -221,8 +209,29 @@ export function SignalsPanel({
     }
   };
 
-  const field = (label: string, key: keyof typeof emptyForm, placeholder = "") => (
+  const draftFromText = async () => {
+    if (!pastedText.trim()) return;
+    setAiBusy(true);
+    setStatus(null);
+    try {
+      const headers = { "content-type": "application/json", ...(await authHeaders()) };
+      const res = await fetch("/api/admin-signals", {
+        method: "POST",
+        headers,
+        body: JSON.stringify({ action: "analyze-text", message: pastedText }),
+      });
+      if (!res.ok) throw new Error(await res.text().catch(() => "Text analysis failed"));
+      const { draft } = await res.json();
+      handleAiResult(draft, draft.verdict);
+      setPastedText("");
+    } catch (error) {
+      setStatus((error as Error).message || "Text analysis failed");
+    } finally {
+      setAiBusy(false);
+    }
+  };
 
+  const field = (label: string, key: keyof typeof emptyForm, placeholder = "") => (
     <label className="block text-xs">
       <span className="font-semibold text-muted-foreground">{label}</span>
       <input
@@ -234,6 +243,8 @@ export function SignalsPanel({
     </label>
   );
 
+  const hasDraft = !!form.pair;
+
   return (
     <div className="space-y-6">
       <motion.div
@@ -241,120 +252,165 @@ export function SignalsPanel({
         animate={{ opacity: 1, y: 0 }}
         className="glass rounded-2xl p-5"
       >
-        <h3 className="font-display text-lg font-black">Publish a signal</h3>
-        <p className="mt-1 text-xs text-muted-foreground">
-          Signals live in the app. Pick who can see each one — free trial members only ever see the
-          signals you tag for them.
-        </p>
-
-        <div className="mt-4 rounded-xl border border-primary/40 bg-primary/5 p-4">
-          <p className="text-xs font-bold text-primary">Draft from a chart with the AI scanner</p>
-          <p className="mt-1 text-[11px] text-muted-foreground">
-            Upload the chart screenshot and the same engine that powers member scans reads the pair,
-            direction, entry, stop loss and take profits, then fills the form below. You review and
-            edit everything before anything is published.
-          </p>
-          <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary px-4 py-2 text-xs font-bold text-primary-foreground">
-            <input
-              type="file"
-              accept="image/*"
-              multiple
-              className="hidden"
-              disabled={aiBusy || busy}
-              onChange={(event) => {
-                void draftFromChart(event.target.files);
-                event.target.value = "";
+        <div className="flex items-center justify-between">
+          <div>
+            <h3 className="font-display text-lg font-black tracking-tight">Signal Studio</h3>
+            <p className="text-xs text-muted-foreground">
+              Automated signal entry via chart analysis or text parsing.
+            </p>
+          </div>
+          {hasDraft && (
+            <button
+              onClick={() => {
+                setForm({ ...emptyForm });
+                setStatus(null);
               }}
-            />
-            {aiBusy ? "Reading the chart…" : "Upload chart & auto-fill"}
-          </label>
-        </div>
-
-
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          {field("Pair", "pair", "XAUUSD")}
-          <label className="block text-xs">
-            <span className="font-semibold text-muted-foreground">Order type</span>
-            <select
-              value={form.order_type}
-              onChange={(event) => setForm({ ...form, order_type: event.target.value })}
-              className="mt-1 w-full rounded-md border bg-background px-2 py-2 text-sm"
+              className="text-[10px] font-bold uppercase tracking-widest text-destructive hover:underline"
             >
-              {ORDER_TYPES.map(([value, label]) => (
-                <option key={value} value={value}>
-                  {label}
-                </option>
-              ))}
-            </select>
-          </label>
-          {field("Entry", "entry", "2412.50")}
-          {field("Stop loss", "stop_loss", "2405.00")}
-          {field("TP1", "tp1")}
-          {field("TP2", "tp2")}
-          {field("TP3", "tp3")}
-          {field("Risk", "risk_note", "1% per trade")}
-          {field("Confidence %", "confidence", "82")}
-          <label className="block text-xs sm:col-span-2 lg:col-span-3">
-            <span className="font-semibold text-muted-foreground">Notes</span>
-            <input
-              value={form.notes}
-              onChange={(event) => setForm({ ...form, notes: event.target.value })}
-              className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-            />
-          </label>
+              Clear Draft
+            </button>
+          )}
         </div>
 
-        <div className="mt-4">
-          <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-            Who sees this signal
-          </p>
-          <div className="mt-2 flex flex-wrap gap-2">
-            {AUDIENCES.map(([value, label]) => {
-              const active = form.audiences.includes(value);
-              return (
-                <button
-                  key={value}
-                  type="button"
-                  onClick={() =>
-                    setForm({
-                      ...form,
-                      audiences: active
-                        ? form.audiences.filter((item) => item !== value)
-                        : [...form.audiences, value],
-                    })
-                  }
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
-                    active
-                      ? "border-primary bg-primary/15 text-primary"
-                      : "border-border text-muted-foreground hover:bg-accent"
-                  }`}
-                >
-                  {label}
-                </button>
-              );
-            })}
+        <div className="mt-5 grid gap-4 sm:grid-cols-2">
+          {/* Chart Upload */}
+          <div className="rounded-xl border border-dashed bg-surface/40 p-5 text-center transition hover:border-primary/50">
+            <p className="text-xs font-bold">Chart Upload</p>
+            <p className="mt-1 text-[10px] text-muted-foreground">Drop chart screenshots here</p>
+            <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-lg bg-primary/10 px-4 py-2 text-xs font-bold text-primary hover:bg-primary/20">
+              <input
+                type="file"
+                accept="image/*"
+                multiple
+                className="hidden"
+                disabled={aiBusy || busy}
+                onChange={(event) => {
+                  void draftFromChart(event.target.files);
+                  event.target.value = "";
+                }}
+              />
+              {aiBusy ? "Analyzing..." : "Select Files"}
+            </label>
+          </div>
+
+          {/* Text Paste */}
+          <div className="rounded-xl border border-dashed bg-surface/40 p-5 flex flex-col">
+            <p className="text-xs font-bold">Copy-Paste Workflow</p>
+            <textarea
+              placeholder="Paste raw signal text (e.g. from Telegram)..."
+              value={pastedText}
+              onChange={(e) => setPastedText(e.target.value)}
+              className="mt-2 min-h-[60px] flex-1 rounded-lg border bg-background/50 p-2 text-[11px] focus:outline-none focus:ring-1 focus:ring-primary"
+            />
+            <button
+              onClick={() => void draftFromText()}
+              disabled={aiBusy || busy || !pastedText.trim()}
+              className="mt-2 w-full rounded-lg bg-primary py-1.5 text-xs font-bold text-primary-foreground disabled:opacity-50"
+            >
+              {aiBusy ? "Parsing..." : "Parse Text"}
+            </button>
           </div>
         </div>
 
-        <div className="mt-4 flex flex-wrap gap-2">
-          <button
-            onClick={() => void submit(true)}
-            disabled={busy}
-            className="glow-primary rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
-          >
-            {busy ? "Working…" : "Publish signal"}
-          </button>
-          <button
-            onClick={() => void submit(false)}
-            disabled={busy}
-            className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50"
-          >
-            Save as draft
-          </button>
-        </div>
+        <AnimatePresence>
+          {hasDraft && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: "auto" }}
+              exit={{ opacity: 0, height: 0 }}
+              className="mt-6 border-t pt-6"
+            >
+              <p className="text-[10px] font-bold uppercase tracking-widest text-primary">
+                Review & Publish
+              </p>
+              <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                {field("Pair", "pair", "XAUUSD")}
+                <label className="block text-xs">
+                  <span className="font-semibold text-muted-foreground">Order type</span>
+                  <select
+                    value={form.order_type}
+                    onChange={(event) => setForm({ ...form, order_type: event.target.value })}
+                    className="mt-1 w-full rounded-md border bg-background px-2 py-2 text-sm"
+                  >
+                    {ORDER_TYPES.map(([value, label]) => (
+                      <option key={value} value={value}>
+                        {label}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                {field("Entry", "entry", "2412.50")}
+                {field("Stop loss", "stop_loss", "2405.00")}
+                {field("TP1", "tp1")}
+                {field("TP2", "tp2")}
+                {field("TP3", "tp3")}
+                {field("Risk", "risk_note", "1% per trade")}
+                {field("Confidence %", "confidence", "82")}
+                <label className="block text-xs sm:col-span-2 lg:col-span-3">
+                  <span className="font-semibold text-muted-foreground">Notes</span>
+                  <input
+                    value={form.notes}
+                    onChange={(event) => setForm({ ...form, notes: event.target.value })}
+                    className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  />
+                </label>
+              </div>
+
+              <div className="mt-4">
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                  Audience
+                </p>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {AUDIENCES.map(([value, label]) => {
+                    const active = form.audiences.includes(value);
+                    return (
+                      <button
+                        key={value}
+                        type="button"
+                        onClick={() =>
+                          setForm({
+                            ...form,
+                            audiences: active
+                              ? form.audiences.filter((item) => item !== value)
+                              : [...form.audiences, value],
+                          })
+                        }
+                        className={`rounded-full border px-3 py-1 text-xs font-semibold transition ${
+                          active
+                            ? "border-primary bg-primary/15 text-primary"
+                            : "border-border text-muted-foreground hover:bg-accent"
+                        }`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              <div className="mt-6 flex flex-wrap gap-2">
+                <button
+                  onClick={() => void submit(true)}
+                  disabled={busy}
+                  className="glow-primary rounded-md bg-primary px-4 py-2 text-sm font-semibold text-primary-foreground disabled:opacity-50"
+                >
+                  {busy ? "Working…" : "Publish Now"}
+                </button>
+                <button
+                  onClick={() => void submit(false)}
+                  disabled={busy}
+                  className="rounded-md border px-4 py-2 text-sm font-semibold hover:bg-accent disabled:opacity-50"
+                >
+                  Save Draft
+                </button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {status && (
           <p
-            className={`mt-3 inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold ${
+            className={`mt-4 inline-flex items-center gap-2 rounded-lg border px-3 py-1.5 text-xs font-semibold ${
               status.startsWith("OK")
                 ? "border-bull/40 bg-bull/10 text-bull"
                 : "border-destructive/40 bg-destructive/10 text-destructive"
@@ -366,15 +422,16 @@ export function SignalsPanel({
         )}
       </motion.div>
 
+      {/* Signals List */}
       <div className="space-y-3">
         {!loaded && (
           <div className="glass rounded-2xl p-5 text-sm text-muted-foreground">
-            Loading signals…
+            Loading history…
           </div>
         )}
         {loaded && !signals.length && (
-          <div className="glass rounded-2xl p-5 text-sm text-muted-foreground">
-            No signals yet. Publish your first one above.
+          <div className="glass rounded-2xl p-5 text-sm text-muted-foreground text-center py-12">
+            No signals published yet.
           </div>
         )}
         {signals.map((signal) => (
@@ -382,26 +439,24 @@ export function SignalsPanel({
             key={signal.id}
             initial={{ opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            className="glass rounded-2xl p-4"
+            className="glass rounded-2xl p-4 overflow-hidden"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>
-                <div className="font-display text-base font-black">
-                  {signal.pair} · {signal.order_type.replace("_", " ").toUpperCase()}
+                <div className="font-display text-base font-black uppercase">
+                  {signal.pair} · {signal.order_type.replace("_", " ")}
                 </div>
-                <div className="text-[11px] text-muted-foreground">
-                  {signal.status === "published" ? "Published" : signal.status} ·{" "}
-                  {new Date(signal.published_at ?? signal.created_at).toLocaleString()} ·{" "}
-                  {signal.audiences.join(", ")}
+                <div className="text-[10px] text-muted-foreground uppercase tracking-widest mt-0.5">
+                  {signal.status} · {new Date(signal.published_at ?? signal.created_at).toLocaleDateString()} · {signal.audiences.join(", ")}
                 </div>
               </div>
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 <button
                   onClick={async () => {
                     await navigator.clipboard.writeText(signalText(signal));
                     setStatus("OK · signal copied");
                   }}
-                  className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-accent"
+                  className="rounded border px-2 py-1 text-[10px] font-bold uppercase hover:bg-accent"
                 >
                   Copy
                 </button>
@@ -413,12 +468,13 @@ export function SignalsPanel({
                       `?id=${signal.id}`,
                     )
                   }
-                  className="rounded-md border px-3 py-1.5 text-xs font-semibold hover:bg-accent"
+                  className="rounded border px-2 py-1 text-[10px] font-bold uppercase hover:bg-accent"
                 >
-                  {signal.status === "published" ? "Unpublish" : "Publish"}
+                  {signal.status === "published" ? "Draft" : "Publish"}
                 </button>
                 <button
                   onClick={async () => {
+                    if (!confirm("Delete this signal?")) return;
                     setBusy(true);
                     const headers = await authHeaders();
                     await fetch(`/api/admin-signals?id=${signal.id}`, {
@@ -428,14 +484,14 @@ export function SignalsPanel({
                     setBusy(false);
                     void load();
                   }}
-                  className="rounded-md border border-destructive/40 px-3 py-1.5 text-xs font-semibold text-destructive hover:bg-destructive/10"
+                  className="rounded border border-destructive/40 px-2 py-1 text-[10px] font-bold uppercase text-destructive hover:bg-destructive/10"
                 >
                   Delete
                 </button>
               </div>
             </div>
 
-            <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3 lg:grid-cols-6">
+            <div className="mt-4 grid gap-2 grid-cols-3 lg:grid-cols-6">
               {[
                 ["Entry", signal.entry],
                 ["SL", signal.stop_loss],
@@ -445,15 +501,15 @@ export function SignalsPanel({
                 ["Risk", signal.risk_note],
               ].map(([label, value]) => (
                 <div key={label} className="rounded-lg border bg-background/50 px-2 py-1.5">
-                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground">
+                  <div className="text-[10px] uppercase tracking-widest text-muted-foreground mb-0.5">
                     {label}
                   </div>
-                  <div className="font-semibold">{value || "—"}</div>
+                  <div className="font-bold text-xs truncate">{value || "—"}</div>
                 </div>
               ))}
             </div>
 
-            <div className="mt-3 flex flex-wrap gap-2">
+            <div className="mt-4 flex flex-wrap gap-1.5 border-t pt-4">
               {UPDATE_KINDS.map(([kind, label]) => (
                 <button
                   key={kind}
@@ -461,7 +517,7 @@ export function SignalsPanel({
                     void send("POST", { action: "add-update", signal_id: signal.id, kind })
                   }
                   disabled={busy}
-                  className="rounded-full border px-3 py-1 text-[11px] font-semibold hover:bg-accent disabled:opacity-50"
+                  className="rounded-full border px-2 py-0.5 text-[10px] font-bold uppercase text-muted-foreground hover:bg-accent hover:text-foreground disabled:opacity-50 transition"
                 >
                   {label}
                 </button>
@@ -469,14 +525,18 @@ export function SignalsPanel({
             </div>
 
             {updates.filter((update) => update.signal_id === signal.id).length > 0 && (
-              <ul className="mt-3 space-y-1 text-[11px] text-muted-foreground">
+              <ul className="mt-3 space-y-1 text-[10px] border-l-2 border-primary/20 pl-3">
                 {updates
                   .filter((update) => update.signal_id === signal.id)
                   .map((update) => (
-                    <li key={update.id}>
-                      {new Date(update.created_at).toLocaleString()} ·{" "}
-                      {update.kind.replace(/_/g, " ")}
-                      {update.message ? ` · ${update.message}` : ""}
+                    <li key={update.id} className="text-muted-foreground">
+                      <span className="text-foreground font-semibold uppercase mr-2">
+                        {update.kind.replace(/_/g, " ")}
+                      </span>
+                      {update.message && `· ${update.message} `}
+                      <span className="opacity-50">
+                        {new Date(update.created_at).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                      </span>
                     </li>
                   ))}
               </ul>
