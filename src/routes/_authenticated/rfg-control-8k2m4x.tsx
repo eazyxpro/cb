@@ -230,8 +230,10 @@ type Section =
   | "brokers"
   | "analytics"
   | "settings"
+  | "system"
   | "about"
   | "terms";
+
 
 function confirmContinue() {
   return window.confirm("Are you sure you want to continue?");
