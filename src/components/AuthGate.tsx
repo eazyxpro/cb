@@ -704,7 +704,13 @@ function Section({
 }) {
   return (
     <section id={id} className="border-t">
-      <div className="mx-auto max-w-6xl px-4 py-14 sm:py-20">
+      <motion.div
+        initial={{ opacity: 0, y: 24 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        viewport={{ once: true, amount: 0.15 }}
+        transition={{ duration: 0.5, ease: "easeOut" }}
+        className="mx-auto max-w-6xl px-4 py-14 sm:py-20"
+      >
         <div className="mb-10 text-center">
           <h2 className="text-3xl font-black tracking-tight sm:text-4xl">{title}</h2>
           {subtitle && (
@@ -714,10 +720,185 @@ function Section({
           )}
         </div>
         {children}
-      </div>
+      </motion.div>
     </section>
   );
 }
+
+const LANDING_PLANS = [
+  {
+    name: "Scan Pack",
+    price: "$20",
+    cadence: "one-time",
+    features: ["20 AI scans", "Pay as you go", "Scanner + re-entry access", "No subscription"],
+  },
+  {
+    name: "Signals",
+    price: "R200",
+    cadence: "per month",
+    features: [
+      "3–5 signals every trading day",
+      "Entry, stop loss and all take-profits",
+      "Break-even & close-trade updates",
+      "Standalone — no scanner needed",
+    ],
+  },
+  {
+    name: "Pro",
+    price: "$45",
+    cadence: "per month",
+    features: [
+      "Full dashboard + saved history",
+      "Multi-image uploads",
+      "Priority processing",
+      "Includes the full Signals feed",
+    ],
+  },
+  {
+    name: "Elite",
+    price: "$199",
+    cadence: "per month",
+    featured: true,
+    features: [
+      "Highest scan limits",
+      "Scanner + Signals + knowledge base",
+      "Priority support",
+      "Early access to new features",
+    ],
+  },
+];
+
+function PricingSection() {
+  return (
+    <Section
+      id="pricing"
+      title="Simple pricing. No lock-in."
+      subtitle="Start on the free trial. Upgrade only when the scanner has already earned it."
+    >
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        {LANDING_PLANS.map((plan) => (
+          <div
+            key={plan.name}
+            className={`glass relative flex flex-col rounded-2xl p-6 transition hover:-translate-y-1 ${
+              plan.featured
+                ? "border-primary/50 shadow-[0_0_44px_-12px] shadow-primary/40"
+                : "border-border/60"
+            }`}
+          >
+            {plan.featured && (
+              <span className="absolute right-4 top-4 rounded-full bg-primary px-2 py-0.5 text-[10px] font-bold text-primary-foreground">
+                BEST VALUE
+              </span>
+            )}
+            <div className="text-sm font-bold text-muted-foreground">{plan.name}</div>
+            <div className="mt-2 flex items-end gap-1">
+              <span className="text-3xl font-black">{plan.price}</span>
+              <span className="pb-1 text-[11px] text-muted-foreground">{plan.cadence}</span>
+            </div>
+            <ul className="mt-4 flex-1 space-y-2 text-xs text-muted-foreground">
+              {plan.features.map((feature) => (
+                <li key={feature} className="flex gap-2">
+                  <span className="text-primary">✓</span>
+                  <span>{feature}</span>
+                </li>
+              ))}
+            </ul>
+            <Link
+              to="/subscribe"
+              className={`mt-5 rounded-lg px-4 py-2.5 text-center text-xs font-bold transition ${
+                plan.featured
+                  ? "bg-primary text-primary-foreground hover:opacity-90"
+                  : "border border-border/60 hover:bg-accent"
+              }`}
+            >
+              Choose {plan.name}
+            </Link>
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
+type LandingBroker = {
+  id: string;
+  name: string;
+  logo_url: string | null;
+  description: string | null;
+  feature_1: string | null;
+  feature_2: string | null;
+  feature_3: string | null;
+  referral_url: string | null;
+};
+
+function BrokersSection() {
+  const [brokers, setBrokers] = useState<LandingBroker[]>([]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch("/api/admin-settings?brokers=1")
+      .then((res) => (res.ok ? res.json() : { brokers: [] }))
+      .then((data) => {
+        if (!cancelled) setBrokers((data?.brokers ?? []) as LandingBroker[]);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!brokers.length) return null;
+
+  return (
+    <Section
+      id="brokers"
+      title="Recommended brokers"
+      subtitle="Where our traders execute the setups the scanner finds."
+    >
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+        {brokers.map((broker) => (
+          <div key={broker.id} className="glass rounded-2xl p-5">
+            <div className="flex items-center gap-3">
+              {broker.logo_url && (
+                <img
+                  src={broker.logo_url}
+                  alt={`${broker.name} logo`}
+                  loading="lazy"
+                  className="h-10 w-10 shrink-0 rounded-lg object-contain"
+                />
+              )}
+              <h3 className="min-w-0 truncate font-display text-base font-black">{broker.name}</h3>
+            </div>
+            {broker.description && (
+              <p className="mt-3 text-xs text-muted-foreground">{broker.description}</p>
+            )}
+            <ul className="mt-3 space-y-1.5 text-xs text-muted-foreground">
+              {[broker.feature_1, broker.feature_2, broker.feature_3]
+                .filter(Boolean)
+                .map((feature) => (
+                  <li key={feature} className="flex gap-2">
+                    <span className="text-primary">✓</span>
+                    <span>{feature}</span>
+                  </li>
+                ))}
+            </ul>
+            {broker.referral_url && (
+              <a
+                href={broker.referral_url}
+                target="_blank"
+                rel="noopener noreferrer sponsored"
+                className="mt-4 block rounded-lg bg-primary px-4 py-2 text-center text-xs font-bold text-primary-foreground transition hover:opacity-90"
+              >
+                Open an account
+              </a>
+            )}
+          </div>
+        ))}
+      </div>
+    </Section>
+  );
+}
+
 
 function FaqItem({ q, a }: { q: string; a: string }) {
   const [open, setOpen] = useState(false);
