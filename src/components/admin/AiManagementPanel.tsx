@@ -383,26 +383,59 @@ export function AiManagementPanel({
                 onChange={(event) => setDraft(activeEntry.id, { apiKey: event.target.value })}
                 className="w-full rounded-md border bg-background px-3 py-2 text-sm"
               />
-              {models[activeEntry.id]?.length ? (
-                <select
-                  value={activeDraft.model || models[activeEntry.id][0] || activeEntry.defaultModel}
-                  onChange={(event) => setDraft(activeEntry.id, { model: event.target.value })}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                >
-                  {models[activeEntry.id].map((model) => (
-                    <option key={model} value={model}>
-                      {model}
-                    </option>
-                  ))}
-                </select>
-              ) : (
-                <input
-                  placeholder={`${activeEntry.defaultModel} (model — detected automatically after save)`}
-                  value={activeDraft.model}
-                  onChange={(event) => setDraft(activeEntry.id, { model: event.target.value })}
-                  className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-                />
-              )}
+              {(() => {
+                const detected = models[activeEntry.id] ?? [];
+                const known = activeEntry.models ?? [];
+                const options = detected.length
+                  ? detected.map((id) => ({
+                      id,
+                      label: known.find((m) => m.id === id)?.label ?? id,
+                    }))
+                  : known.map((m) => ({ id: m.id, label: m.label }));
+                if (!options.length) {
+                  return (
+                    <input
+                      placeholder={`${activeEntry.defaultModel} (model — detected automatically after save)`}
+                      value={activeDraft.model}
+                      onChange={(event) => setDraft(activeEntry.id, { model: event.target.value })}
+                      className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                    />
+                  );
+                }
+                return (
+                  <select
+                    value={activeDraft.model || options[0].id}
+                    onChange={(event) => setDraft(activeEntry.id, { model: event.target.value })}
+                    className="w-full rounded-md border bg-background px-3 py-2 text-sm"
+                  >
+                    {options.map((option) => (
+                      <option key={option.id} value={option.id}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                );
+              })()}
+              {activeEntry.models?.length ? (
+                <div className="rounded-lg border bg-background/40 p-3">
+                  <p className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
+                    Model guide — the scanner picks the right one automatically
+                  </p>
+                  <ul className="mt-2 space-y-1.5">
+                    {activeEntry.models.map((model) => (
+                      <li key={model.id} className="text-[11px]">
+                        <span className="font-semibold">{model.label}</span>{" "}
+                        <span className="text-primary">{"★".repeat(model.stars)}</span>
+                        <span className="text-muted-foreground">
+                          {" "}
+                          · {model.speed} · {model.reasoning} reasoning · {model.usage}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ) : null}
+
               {activeEntry.requiresBaseUrl && (
                 <input
                   placeholder="Base URL / region"
