@@ -3,13 +3,16 @@ import { authenticate, requireAdmin } from "@/lib/server-auth.server";
 import {
   DEFAULT_AI_CONFIG,
   PROVIDER_CATALOG,
+  VISIBLE_PROVIDERS,
   discoverProviderModels,
+  getAiHealth,
   loadAiConfig,
   saveAiConfig,
   testProvider,
   type AiConfig,
   type ProviderId,
 } from "@/lib/ai-providers.server";
+
 
 async function guardAdmin(request: Request) {
   const auth = await authenticate(request);
