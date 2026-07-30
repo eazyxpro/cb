@@ -395,7 +395,7 @@ export const Route = createFileRoute("/api/admin-settings")({
           const supabaseAdmin = _saRaw as any;
           const { data, error } = await supabaseAdmin
             .from("announcements")
-            .insert(payload)
+            .insert({ id: crypto.randomUUID(), ...payload, created_by: auth.userId })
             .select("*")
             .single();
           if (error) return new Response(error.message, { status: 500 });
