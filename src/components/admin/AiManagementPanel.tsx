@@ -1,6 +1,24 @@
 import { useCallback, useEffect, useState } from "react";
 import { motion } from "framer-motion";
 
+interface ModelMeta {
+  id: string;
+  label: string;
+  stars: number;
+  speed: string;
+  reasoning: string;
+  usage: string;
+}
+
+interface HealthRow {
+  provider: string;
+  requests: number;
+  successRate: number;
+  avgMs: number;
+  cost: number;
+  health: string;
+}
+
 interface CatalogEntry {
   id: string;
   label: string;
@@ -9,7 +27,10 @@ interface CatalogEntry {
   requiresBaseUrl: boolean;
   baseURL: string;
   envKeys: string[];
+  models?: ModelMeta[];
+  taskModels?: Record<string, string>;
 }
+
 
 interface ProviderState {
   enabled: boolean;
