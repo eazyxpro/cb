@@ -79,6 +79,7 @@ export function AiManagementPanel({
   const [busy, setBusy] = useState<string | null>(null);
   const [routingStatus, setRoutingStatus] = useState<string | null>(null);
   const [selectedProvider, setSelectedProvider] = useState<string>("");
+  const [health, setHealth] = useState<HealthRow[]>([]);
 
   const load = useCallback(async () => {
     const headers = await authHeaders();
@@ -88,7 +89,9 @@ export function AiManagementPanel({
     setConfig(data.config);
     setCatalog(data.catalog);
     setLogs(data.logs ?? []);
+    setHealth(data.health ?? []);
     setSelectedProvider((prev) => prev || data.config?.primary || data.catalog?.[0]?.id || "");
+
   }, [authHeaders]);
 
   useEffect(() => {
