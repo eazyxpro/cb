@@ -789,11 +789,12 @@ async function callOpenAiCompatible(provider: ResolvedProvider, options: RunAiOp
 
 async function callBedrock(provider: ResolvedProvider, options: RunAiOptions) {
   const creds = parseBedrockCredentials(provider.apiKey);
-  if (!creds) {
+  if (!creds?.accessKeyId || !creds?.secretAccessKey) {
     throw new Error(
       "AWS Bedrock needs AWS_ACCESS_KEY_ID and AWS_SECRET_ACCESS_KEY in the environment, or an Admin key formatted as ACCESS_KEY_ID:SECRET_ACCESS_KEY.",
     );
   }
+
   const { callBedrockConverse } = await import("@/lib/bedrock.server");
   return callBedrockConverse({
     accessKeyId: creds.accessKeyId,
