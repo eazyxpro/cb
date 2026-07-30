@@ -413,7 +413,6 @@ function AdminPage() {
     loadStrategies();
     loadHistory();
     loadUsers();
-    loadTelegramStatus();
     loadTestimonials();
     loadSignals();
     loadBillingAnalytics();
@@ -425,7 +424,6 @@ function AdminPage() {
     loadStrategies,
     loadHistory,
     loadUsers,
-    loadTelegramStatus,
     loadTestimonials,
     loadSignals,
     loadBillingAnalytics,
@@ -433,6 +431,7 @@ function AdminPage() {
     loadBrokers,
     loadAnnouncements,
   ]);
+
 
   const decideTestimonial = useCallback(
     async (id: string, action: "approve" | "reject") => {
