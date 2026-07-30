@@ -18,6 +18,14 @@ import { supabase } from "@/integrations/supabase/client";
 
 type Status = "loading" | "anon" | "approved";
 
+export async function authHeaders(): Promise<Record<string, string>> {
+  const { data, error } = await supabase.auth.getSession();
+  if (error) throw error;
+
+  const accessToken = data.session?.access_token;
+  return accessToken ? { Authorization: `Bearer ${accessToken}` } : {};
+}
+
 export function useAuthStatus() {
   const [status, setStatus] = useState<Status>("loading");
   const [userId, setUserId] = useState<string | null>(null);
