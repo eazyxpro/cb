@@ -1546,8 +1546,6 @@ function AnnouncementManagementView({
     priority: "normal" as Announcement["priority"],
     pinned: false,
     hidden: false,
-    scheduled_at: "",
-    expires_at: "",
   };
   const [form, setForm] = useState(blank);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -1563,8 +1561,6 @@ function AnnouncementManagementView({
       priority: announcement.priority,
       pinned: announcement.pinned,
       hidden: announcement.hidden,
-      scheduled_at: announcement.scheduled_at ? announcement.scheduled_at.slice(0, 16) : "",
-      expires_at: announcement.expires_at ? announcement.expires_at.slice(0, 16) : "",
     });
   };
   const reset = () => {
@@ -1579,8 +1575,6 @@ function AnnouncementManagementView({
     const payload = {
       ...form,
       id: editingId,
-      scheduled_at: form.scheduled_at || null,
-      expires_at: form.expires_at || null,
     };
     const res = await apiFetch("/api/admin-settings?announcements-admin=1", {
       method: editingId ? "PATCH" : "POST",
@@ -1639,26 +1633,6 @@ function AnnouncementManagementView({
             <option value="high">High</option>
             <option value="urgent">Urgent</option>
           </select>
-          <div className="grid gap-2 sm:grid-cols-2">
-            <label className="text-xs text-muted-foreground">
-              Scheduled at
-              <input
-                type="datetime-local"
-                value={form.scheduled_at}
-                onChange={(e) => update("scheduled_at", e.target.value)}
-                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-              />
-            </label>
-            <label className="text-xs text-muted-foreground">
-              Expires at
-              <input
-                type="datetime-local"
-                value={form.expires_at}
-                onChange={(e) => update("expires_at", e.target.value)}
-                className="mt-1 w-full rounded-md border bg-background px-3 py-2 text-sm"
-              />
-            </label>
-          </div>
           <label className="flex items-center gap-2 text-sm">
             <input
               type="checkbox"
