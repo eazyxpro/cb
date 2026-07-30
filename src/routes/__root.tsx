@@ -550,8 +550,8 @@ function SiteFooter() {
         <div className="h-px w-full max-w-3xl bg-border/50" />
 
         <div className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground">
-          <span>© 2026 EazyXPro</span>
-          <span className="text-primary/80">Powered by EazyXPro</span>
+          <span>© 2026 EazyXPro. All rights reserved.</span>
+          <span>Trading Forex and Leveraged Financial Instruments involves significant risk.</span>
         </div>
       </div>
     </footer>
@@ -639,7 +639,6 @@ function RootComponent() {
           <Outlet />
         </div>
         {isHome && <MobileBottomNav />}
-        {isHome && <SiteFooter />}
       </AppStatusGate>
     </QueryClientProvider>
   );

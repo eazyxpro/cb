@@ -129,14 +129,16 @@ export function AiManagementPanel({
         headers,
         body: JSON.stringify(body),
       });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok)
-        throw new Error(
-          data?.error ||
-            data?.message ||
-            (await res.text().catch(() => "Request failed")) ||
-            "Request failed",
-        );
+      const responseText = await res.text();
+      let data: any = {};
+      if (responseText) {
+        try {
+          data = JSON.parse(responseText);
+        } catch {
+          data = {};
+        }
+      }
+      if (!res.ok) throw new Error(data?.error || data?.message || responseText || "Request failed");
       if (data.config) setConfig(data.config);
       return data;
     } finally {
@@ -498,7 +500,7 @@ export function AiManagementPanel({
                     setDraft(activeEntry.id, { apiKey: "" });
                     setStatus((prev) => ({
                       ...prev,
-                      [activeEntry.id]: `OK · saved${
+                      [activeEntry.id]: `OK · key saved securely${
                         data?.models?.length ? ` · ${data.models.length} models detected` : ""
                       }`,
                     }));

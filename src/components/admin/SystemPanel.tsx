@@ -2,12 +2,12 @@ import { useState } from "react";
 import { AlertTriangle, Check, Copy } from "lucide-react";
 
 const ENV_TEMPLATE = `# ================= EazyXPro environment variables =================
-# Paste into Render -> Environment Variables, then redeploy.
+# Paste into Render -> Environment, then redeploy.
 # Lines starting with # are notes, they are ignored.
 
 # ---------- 1. REQUIRED: database + auth ----------
-# Where: Lovable -> Cloud -> Settings. Copy the values shown there.
-# The VITE_ ones are safe to be public. The SERVICE_ROLE one is TOP SECRET.
+# Copy these six values from the backend project connected to this app.
+# The VITE_ values are public. Never expose the SERVICE_ROLE value.
 VITE_SUPABASE_URL=https://xxxxxxxxxxxx.supabase.co
 VITE_SUPABASE_PUBLISHABLE_KEY=sb_publishable_xxxxxxxxxxxxxxxx
 VITE_SUPABASE_PROJECT_ID=xxxxxxxxxxxx
@@ -18,7 +18,8 @@ SUPABASE_SERVICE_ROLE_KEY=sb_secret_xxxxxxxxxxxxxxxx
 # ---------- 2. REQUIRED: your site address ----------
 # Where: your own live URL. No slash at the end.
 # Used for links inside emails, share links and payment redirects.
-APP_URL=https://eazyxpro.com
+APP_URL=https://eazyxpro.onrender.com
+VITE_PUBLIC_APP_URL=https://eazyxpro.onrender.com
 
 # ---------- 3. REQUIRED: one AI key (pick at least one) ----------
 # OPENROUTER = PRIMARY brain (best charts + reasoning, one key, all models).
@@ -47,7 +48,7 @@ AWS_BEDROCK_MODEL=anthropic.claude-3-5-sonnet-20240620-v1:0
 # ---------- 5. REQUIRED in production: key encryption ----------
 # Any long random text you invent. Used to encrypt API keys you save in the admin panel.
 # If you ever change it, saved keys stop working and must be re-entered.
-AI_KEYS_ENCRYPTION_SECRET=change-me-to-a-long-random-string-4f8a2c
+AI_KEYS_ENCRYPTION_SECRET=REPLACE_WITH_ONE_LONG_RANDOM_VALUE_AND_NEVER_CHANGE_IT
 
 # ---------- 6. OPTIONAL: payments (only if you sell plans) ----------
 # Where: dashboard.paystack.com -> Settings -> API Keys & Webhooks.
