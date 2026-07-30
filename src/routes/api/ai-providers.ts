@@ -130,12 +130,19 @@ export const Route = createFileRoute("/api/ai-providers")({
               baseURL: body.baseURL?.trim() ?? existing.baseURL,
             },
           };
-          current.primary = body.provider;
-          current.fallback = "";
-          current.emergency = "";
-          current.retries = 0;
-          await saveAiConfig(current);
-          return Response.json({ ok: true, config: redact(current) });
+          // Saving a key must never rewrite routing. Routing is saved separately.
+          const savedConfig = await saveAiConfig(current);
+          const detected = await discoverProviderModels(body.provider, {
+            apiKey: body.apiKey || undefined,
+            model: body.model || undefined,
+            baseURL: body.baseURL || undefined,
+          }).catch(() => null);
+          return Response.json({
+            ok: true,
+            config: redact(savedConfig),
+            models: detected?.models ?? [],
+            recommendedModel: detected?.recommendedModel ?? "",
+          });
         }
 
         if (body.action === "toggle-provider" && body.provider) {
@@ -145,8 +152,8 @@ export const Route = createFileRoute("/api/ai-providers")({
             ...current.providers,
             [body.provider]: { ...existing, enabled: !existing.enabled },
           };
-          await saveAiConfig(current);
-          return Response.json({ ok: true, config: redact(current) });
+          const savedConfig = await saveAiConfig(current);
+          return Response.json({ ok: true, config: redact(savedConfig) });
         }
 
         if (body.action === "remove-key" && body.provider) {
@@ -154,28 +161,40 @@ export const Route = createFileRoute("/api/ai-providers")({
           const existing = current.providers?.[body.provider] ?? {};
           current.providers = {
             ...current.providers,
-            [body.provider]: { ...existing, apiKey: "", enabled: false },
+            [body.provider]: { ...existing, apiKey: "", keyBroken: false, enabled: false },
           };
-          await saveAiConfig(current);
-          return Response.json({ ok: true, config: redact(current) });
+          const savedConfig = await saveAiConfig(current);
+          return Response.json({ ok: true, config: redact(savedConfig) });
         }
 
         if (body.action === "save-routing") {
           const primary = isProviderId(body.primary) ? body.primary : DEFAULT_AI_CONFIG.primary;
+          const fallback = isProviderId(body.fallback) && body.fallback !== primary ? body.fallback : "";
+          const emergency =
+            isProviderId(body.emergency) && body.emergency !== primary && body.emergency !== fallback
+              ? body.emergency
+              : "";
           const next: AiConfig = {
             ...current,
             primary,
-            fallback: "",
-            emergency: "",
-            retries: 0,
+            fallback,
+            emergency,
+            retries: Math.max(0, Math.min(2, Number(body.retries ?? current.retries ?? 1))),
             providers: {
               ...(current.providers ?? {}),
               [primary]: { ...(current.providers?.[primary] ?? {}), enabled: true },
+              ...(fallback
+                ? { [fallback]: { ...(current.providers?.[fallback] ?? {}), enabled: true } }
+                : {}),
+              ...(emergency
+                ? { [emergency]: { ...(current.providers?.[emergency] ?? {}), enabled: true } }
+                : {}),
             },
           };
-          await saveAiConfig(next);
-          return Response.json({ ok: true, config: redact(next) });
+          const savedConfig = await saveAiConfig(next);
+          return Response.json({ ok: true, config: redact(savedConfig) });
         }
+
 
         return new Response("unknown action", { status: 400 });
       },
