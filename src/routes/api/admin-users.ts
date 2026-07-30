@@ -376,8 +376,25 @@ export const Route = createFileRoute("/api/admin-users")({
           .from("user_roles")
           .select("role")
           .eq("user_id", body.id);
-        if (((targetRoles ?? []) as Array<{ role: string }>).some((r) => r.role === "super_admin"))
+        const { data: actorProfile } = await db
+          .from("profiles")
+          .select("email")
+          .eq("id", auth.userId)
+          .maybeSingle();
+        const { data: targetProfile } = await db
+          .from("profiles")
+          .select("email")
+          .eq("id", body.id)
+          .maybeSingle();
+        const actorIsOwner = (actorProfile?.email ?? "").toLowerCase() === OWNER_EMAIL;
+        if ((targetProfile?.email ?? "").toLowerCase() === OWNER_EMAIL)
+          return new Response("The owner account is permanently protected.", { status: 403 });
+        if (
+          !actorIsOwner &&
+          ((targetRoles ?? []) as Array<{ role: string }>).some((r) => r.role === "super_admin")
+        )
           return new Response("Original Super Admin accounts are protected.", { status: 403 });
+
         await db.from("user_activity").insert({
           actor_user_id: auth.userId,
           target_user_id: body.id,
