@@ -31,22 +31,9 @@ function isUuid(value: string | null) {
   );
 }
 
-function normalizeVerdict(value: string) {
-  if (value === "BUY") return "BUY_NOW";
-  if (value === "SELL") return "SELL_NOW";
-  return value;
-}
+// Verdict/result normalization is shared with the central scan engine so the
+// member scanner and admin signal publishing can never drift apart.
 
-function normalizeResult(parsed: Record<string, unknown>) {
-  const verdict = normalizeVerdict((parsed.verdict as string) || "NO_STRATEGY_MATCH");
-  parsed.verdict = verdict;
-  if (parsed.entry && typeof parsed.entry === "object") {
-    const entry = parsed.entry as Record<string, unknown>;
-    if (verdict.startsWith("BUY")) entry.direction = "BUY";
-    if (verdict.startsWith("SELL")) entry.direction = "SELL";
-  }
-  return parsed;
-}
 
 export const Route = createFileRoute("/api/analyze")({
   server: {
