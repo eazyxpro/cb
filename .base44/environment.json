@@ -1,0 +1,57 @@
+{
+  "previewPort": 3000,
+  "healthPath": "/",
+  "startCommand": "docker compose -f docker-compose.base44.yml up -d",
+  "secrets": [
+    {
+      "name": "SUPABASE_URL",
+      "description": "Supabase project URL (https://<ref>.supabase.co). Also set VITE_SUPABASE_URL to the same value. Found in Supabase Dashboard → Project Settings → API.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "SUPABASE_PUBLISHABLE_KEY",
+      "description": "Supabase publishable/anon key. Also set VITE_SUPABASE_PUBLISHABLE_KEY to the same value. Found in Supabase Dashboard → Project Settings → API.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "SUPABASE_SERVICE_ROLE_KEY",
+      "description": "Supabase service role key (server-only). Found in Supabase Dashboard → Project Settings → API.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "SUPABASE_PROJECT_ID",
+      "description": "Supabase project ref (the subdomain part of the URL). Also set VITE_SUPABASE_PROJECT_ID. Found in Supabase Dashboard → Project Settings → API.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "GEMINI_API_KEY",
+      "description": "Google AI Studio Gemini API key, required for the chart scanner. Create at https://aistudio.google.com/apikey.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "GEMINI_MODEL",
+      "description": "Gemini model id, e.g. gemini-2.0-flash. Defaults to gemini-2.0-flash if left blank.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "PAYSTACK_SECRET_KEY",
+      "description": "Paystack live or test secret key (sk_live_... or sk_test_...), required for checkout/subscriptions. Found in the Paystack dashboard.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "PAYSTACK_WEBHOOK_SECRET",
+      "description": "Paystack webhook secret (usually left empty — the app derives signatures from the secret key).",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY",
+      "description": "Paystack public key (pk_live_... or pk_test_...). Found in the Paystack dashboard.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "APP_URL",
+      "description": "Public app URL used for Paystack callbacks/redirects. Also set VITE_PUBLIC_APP_URL to the same value.",
+      "requiredAtBoot": false
+    }
+  ]
+}
