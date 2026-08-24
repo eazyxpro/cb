@@ -170,8 +170,123 @@
 @keyframes ex-spin-slow { to { transform: rotate(360deg); } }
 
 @utility float-slow { animation: ex-float 9s ease-in-out infinite; }
+
+/* ---------------- Aurora Glass landing layer ---------------- */
+@keyframes aurora-drift-1 {
+  0%, 100% { transform: translate3d(-4%, -2%, 0) scale(1); }
+  50% { transform: translate3d(7%, 5%, 0) scale(1.18); }
+}
+@keyframes aurora-drift-2 {
+  0%, 100% { transform: translate3d(5%, 3%, 0) scale(1.12); }
+  50% { transform: translate3d(-7%, -4%, 0) scale(0.92); }
+}
+@keyframes aurora-drift-3 {
+  0%, 100% { transform: translate3d(-3%, 6%, 0) scale(0.95); }
+  50% { transform: translate3d(5%, -6%, 0) scale(1.12); }
+}
+@keyframes aurora-cursor {
+  0%, 45% { opacity: 1; }
+  46%, 100% { opacity: 0; }
+}
+@keyframes aurora-conic {
+  to { transform: rotate(360deg); }
+}
+@utility aurora-blob-1 { animation: aurora-drift-1 26s ease-in-out infinite; }
+@utility aurora-blob-2 { animation: aurora-drift-2 32s ease-in-out infinite; }
+@utility aurora-blob-3 { animation: aurora-drift-3 29s ease-in-out infinite; }
+@utility aurora-cursor { animation: aurora-cursor 1.1s step-end infinite; }
+@utility aurora-conic { animation: aurora-conic 18s linear infinite; }
 @utility rise-in { animation: ex-rise 600ms cubic-bezier(0.22, 1, 0.36, 1) both; }
 @utility spin-slow { animation: ex-spin-slow 2.4s linear infinite; }
+
+/* ---------------- Aurora Glass landing layer ---------------- */
+
+@utility font-aurora {
+  font-family: "Sora", "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+}
+
+@utility aurora-text {
+  background: linear-gradient(110deg, #1E3A8A 0%, #7C3AED 42%, #0D9488 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+@utility aurora-glow {
+  box-shadow: 0 0 42px -8px rgba(124, 58, 237, 0.55);
+}
+
+@utility aurora-glass {
+  position: relative;
+  background: linear-gradient(160deg, rgba(124, 58, 237, 0.10), rgba(13, 148, 136, 0.06) 60%, rgba(30, 58, 138, 0.10));
+  backdrop-filter: blur(20px) saturate(135%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 1px 0 0 rgba(255, 255, 255, 0.06) inset, 0 28px 70px -38px rgba(0, 0, 0, 0.9);
+}
+
+.aurora-blob-wrap { position: absolute; will-change: transform; }
+.aurora-blob {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(82px);
+  opacity: 0.55;
+  mix-blend-mode: screen;
+  will-change: transform;
+}
+.aurora-blob-1 {
+  width: 46rem; height: 46rem; left: -10rem; top: -8rem;
+  background: radial-gradient(circle, #1E3A8A 0%, transparent 70%);
+  animation: ex-aurora-1 18s ease-in-out infinite;
+}
+.aurora-blob-2 {
+  width: 40rem; height: 40rem; right: -8rem; top: 0;
+  background: radial-gradient(circle, #7C3AED 0%, transparent 70%);
+  animation: ex-aurora-2 22s ease-in-out infinite;
+}
+.aurora-blob-3 {
+  width: 38rem; height: 38rem; left: 32%; top: 16rem;
+  background: radial-gradient(circle, #0D9488 0%, transparent 70%);
+  animation: ex-aurora-3 26s ease-in-out infinite;
+}
+@keyframes ex-aurora-1 {
+  0%, 100% { transform: translate(0, 0) scale(1); }
+  50% { transform: translate(4rem, 3rem) scale(1.12); }
+}
+@keyframes ex-aurora-2 {
+  0%, 100% { transform: translate(0, 0) scale(1.05); }
+  50% { transform: translate(-3rem, 4rem) scale(0.94); }
+}
+@keyframes ex-aurora-3 {
+  0%, 100% { transform: translate(2rem, 0) scale(0.95); }
+  50% { transform: translate(-2rem, -3rem) scale(1.1); }
+}
+
+.aurora-grid {
+  position: absolute; inset: 0;
+  background-image:
+    linear-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+  background-size: 46px 46px;
+  -webkit-mask-image: radial-gradient(ellipse 72% 60% at 50% 28%, #000 28%, transparent 82%);
+  mask-image: radial-gradient(ellipse 72% 60% at 50% 28%, #000 28%, transparent 82%);
+}
+
+@keyframes ex-marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+.aurora-marquee {
+  display: flex;
+  width: max-content;
+  animation: ex-marquee 32s linear infinite;
+}
+.aurora-marquee:hover { animation-play-state: paused; }
+
+@keyframes ex-caret {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+.aurora-caret { animation: ex-caret 1.1s step-end infinite; }
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
