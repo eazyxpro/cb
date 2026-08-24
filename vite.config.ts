@@ -25,6 +25,11 @@ const nitroPreset =
 
 
 export default defineConfig({
+  server: {
+    host: true,
+    allowedHosts: true,
+    port: 3000,
+  },
   plugins: [
     tsConfigPaths(),
     tanstackStart({

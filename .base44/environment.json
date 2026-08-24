@@ -1,0 +1,52 @@
+{
+  "previewPort": 3000,
+  "healthPath": "/",
+  "startCommand": "docker compose -f docker-compose.base44.yml up -d",
+  "secrets": [
+    {
+      "name": "SUPABASE_URL",
+      "description": "Supabase project URL (https://<ref>.supabase.co). From Supabase dashboard > Project Settings > API > Project URL.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "VITE_SUPABASE_URL",
+      "description": "Same Supabase project URL as SUPABASE_URL (exposed to the browser).",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "SUPABASE_PUBLISHABLE_KEY",
+      "description": "Supabase publishable/anon key (Project Settings > API > anon/public key).",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "VITE_SUPABASE_PUBLISHABLE_KEY",
+      "description": "Same Supabase anon/publishable key as SUPABASE_PUBLISHABLE_KEY (exposed to the browser).",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "SUPABASE_SERVICE_ROLE_KEY",
+      "description": "Supabase service role key (Project Settings > API > service_role key). Server-only, bypasses RLS.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "SUPABASE_PROJECT_ID",
+      "description": "Supabase project ref (the subdomain of your project URL).",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "VITE_SUPABASE_PROJECT_ID",
+      "description": "Same Supabase project ref as SUPABASE_PROJECT_ID (exposed to the browser).",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "GEMINI_API_KEY",
+      "description": "Google AI Studio Gemini API key (Google AI Studio > Get API key). Required for the chart scanner / strategy extraction.",
+      "requiredAtBoot": false
+    },
+    {
+      "name": "PAYSTACK_SECRET_KEY",
+      "description": "Paystack secret key (live or test, sk_live_*/sk_test_*). From Paystack dashboard > Settings > API Keys & Webhooks. Required for checkout/subscriptions.",
+      "requiredAtBoot": false
+    }
+  ]
+}
