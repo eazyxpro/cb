@@ -12,12 +12,17 @@ import {
   CheckCircle2,
   Quote,
   ArrowRight,
-  Sparkles,
 } from "lucide-react";
-import { AuroraBackground, MagneticButton, Reveal } from "./AuroraFX";
-import { LiveMarkets } from "./LiveMarkets";
+import { Reveal, MagneticButton } from "./AuroraFX";
+import { TickerTape, LiveMarketChart } from "./TradingViewWidgets";
+import { Frame, SectionHead } from "./ConsolePanel";
 
-/* ================= popups (behavior kept identical) ================= */
+/* ============================================================================
+   Monolithic Console — Eazy X Capital public landing page.
+   Black canvas, cyan-framed bracketed panels, real TradingView data.
+   ========================================================================== */
+
+/* ----------------------------- popups (behavior unchanged) ----------------------------- */
 
 type Broker = {
   id: string;
@@ -47,7 +52,7 @@ function PublicAnnouncementPopup() {
       .then((response) => (response.ok ? response.json() : null))
       .then((data) => {
         const first = data?.announcements?.[0] as Announcement | undefined;
-        if (first && localStorage.getItem(`eazyxpro-announcement-${first.id}`) !== "1") {
+        if (first && localStorage.getItem(`eazyxcapital-announcement-${first.id}`) !== "1") {
           setAnnouncement(first);
           setOpen(true);
         }
@@ -57,44 +62,41 @@ function PublicAnnouncementPopup() {
 
   if (!open || !announcement) return null;
   const dismiss = () => {
-    localStorage.setItem(`eazyxpro-announcement-${announcement.id}`, "1");
+    localStorage.setItem(`eazyxcapital-announcement-${announcement.id}`, "1");
     setOpen(false);
   };
 
   return (
-    <div className="fixed inset-0 z-[100] grid place-items-center bg-black/80 px-4 backdrop-blur-md">
+    <div className="fixed inset-0 z-[100] grid place-items-center bg-black/85 px-4 backdrop-blur-md">
       <motion.div
-        initial={{ opacity: 0, scale: 0.9, y: 20 }}
+        initial={{ opacity: 0, scale: 0.95, y: 16 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        className="aurora-glass relative w-full max-w-md rounded-3xl border border-cyan-400/30 shadow-[0_0_100px_-20px_rgba(0,240,255,0.5)]"
+        className="w-full max-w-md"
       >
-        <button
-          onClick={dismiss}
-          className="absolute right-6 top-6 z-10 grid h-8 w-8 place-items-center rounded-full bg-white/5 text-xl text-muted-foreground transition hover:bg-white/10 hover:text-white"
-          aria-label="Close"
-        >
-          ×
-        </button>
-        <div className="p-8 sm:p-10">
-          <div className="flex items-center gap-3">
-            <img src="/eazyxpro-logo.png" alt="Eazy X Capital" className="h-8 w-8 object-contain" />
-            <div className="inline-flex rounded-full border border-cyan-400/40 bg-cyan-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-cyan-300">
-              Official Update
+        <Frame padded={false} className="overflow-hidden">
+          <div className="flex items-center justify-between border-b border-cyan-400/30 bg-[#0a0a0a] px-6 py-3">
+            <div className="mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-400">
+              // official update
             </div>
+            <button
+              onClick={dismiss}
+              className="text-lg text-neutral-400 transition hover:text-white"
+              aria-label="Close"
+            >
+              ×
+            </button>
           </div>
-          <h3 className="mt-6 font-aurora text-2xl font-bold leading-tight sm:text-3xl">
-            {announcement.title}
-          </h3>
-          <p className="mt-5 whitespace-pre-wrap text-sm leading-relaxed text-muted-foreground sm:text-base">
-            {announcement.body}
-          </p>
-          <button
-            onClick={dismiss}
-            className="aurora-glow mt-8 w-full rounded-2xl bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 py-4 text-sm font-bold uppercase tracking-widest text-white transition hover:opacity-90"
-          >
-            Acknowledge
-          </button>
-        </div>
+          <div className="p-6 sm:p-8">
+            <h3 className="font-aurora text-2xl font-bold leading-tight">{announcement.title}</h3>
+            <p className="mt-4 whitespace-pre-wrap text-sm leading-relaxed text-neutral-400">{announcement.body}</p>
+            <button
+              onClick={dismiss}
+              className="mt-6 w-full bg-cyan-400 py-3 text-sm font-bold uppercase tracking-widest text-black transition hover:bg-cyan-300"
+            >
+              Acknowledge
+            </button>
+          </div>
+        </Frame>
       </motion.div>
     </div>
   );
@@ -119,9 +121,7 @@ function RecommendedBrokerPopup() {
   }, []);
 
   if (!open || !broker) return null;
-  const features = [broker.feature_1, broker.feature_2, broker.feature_3].filter(
-    Boolean,
-  ) as string[];
+  const features = [broker.feature_1, broker.feature_2, broker.feature_3].filter(Boolean) as string[];
   const dismiss = () => {
     localStorage.setItem("rfg-broker-dismissed", "1");
     setOpen(false);
@@ -139,199 +139,113 @@ function RecommendedBrokerPopup() {
   };
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-black/70 px-4 backdrop-blur-sm">
-      <div className="aurora-glass relative w-full max-w-md rounded-3xl border border-cyan-400/30 p-6 shadow-[0_0_80px_-20px_rgba(0,240,255,0.4)]">
-        <button
-          onClick={dismiss}
-          className="absolute right-4 top-4 rounded-full border px-2 py-0.5 text-xs text-muted-foreground hover:text-foreground"
-          aria-label="Close"
-        >
-          ×
-        </button>
-        <div className="inline-flex rounded-full border border-cyan-400/40 bg-cyan-500/10 px-3 py-1 text-[10px] font-bold uppercase tracking-widest text-cyan-300">
-          ★ Recommended Broker
+    <div className="fixed inset-0 z-40 grid place-items-center bg-black/75 px-4 backdrop-blur-sm">
+      <Frame padded={false} className="w-full max-w-md overflow-hidden">
+        <div className="flex items-center justify-between border-b border-cyan-400/30 px-5 py-3">
+          <div className="mono text-[10px] font-bold uppercase tracking-[0.25em] text-cyan-400">// recommended broker</div>
+          <button onClick={dismiss} className="text-base text-neutral-400 hover:text-white" aria-label="Close">
+            ×
+          </button>
         </div>
-        <div className="mt-5 flex items-center gap-3">
-          {broker.logo_url ? (
-            <img src={broker.logo_url} alt="" className="h-12 w-12 rounded-xl border object-cover" />
-          ) : (
-            <div className="grid h-12 w-12 place-items-center rounded-xl border bg-cyan-500/10 font-black text-cyan-300">
-              {broker.name[0]}
+        <div className="p-6">
+          <div className="flex items-center gap-3">
+            {broker.logo_url ? (
+              <img src={broker.logo_url} alt="" className="h-12 w-12 object-cover" />
+            ) : (
+              <div className="grid h-12 w-12 place-items-center border-2 border-cyan-400/40 bg-[#0a0a0a] font-black text-cyan-400">
+                {broker.name[0]}
+              </div>
+            )}
+            <div>
+              <h3 className="font-aurora text-xl font-bold">{broker.name}</h3>
+              <p className="text-xs text-neutral-400">Officially recommended by Eazy X Capital</p>
+            </div>
+          </div>
+          <p className="mt-4 text-sm text-neutral-400">{broker.description}</p>
+          {features.length > 0 && (
+            <div className="mt-4 grid gap-2 sm:grid-cols-3">
+              {features.map((feature) => (
+                <div key={feature} className="border border-white/15 px-2 py-2 text-center text-[11px]">
+                  {feature}
+                </div>
+              ))}
             </div>
           )}
-          <div>
-            <h3 className="font-aurora text-xl font-bold">{broker.name}</h3>
-            <p className="text-xs text-muted-foreground">Officially recommended by Eazy X Capital</p>
-          </div>
-        </div>
-        <p className="mt-4 text-sm text-muted-foreground">{broker.description}</p>
-        {features.length > 0 && (
-          <div className="mt-4 grid gap-2 sm:grid-cols-3">
-            {features.map((feature) => (
-              <div key={feature} className="rounded-lg border px-2 py-2 text-center text-[11px]">
-                {feature}
-              </div>
-            ))}
-          </div>
-        )}
-        {broker.referral_code && (
-          <button
-            onClick={copyCode}
-            className="mt-4 w-full rounded-lg border px-3 py-2 text-xs text-muted-foreground hover:text-cyan-300"
-          >
-            Copy partner code: <span className="font-mono text-cyan-300">{broker.referral_code}</span>
+          {broker.referral_code && (
+            <button
+              onClick={copyCode}
+              className="mt-4 w-full border border-white/15 px-3 py-2 text-xs text-neutral-400 hover:text-cyan-400"
+            >
+              Copy partner code: <span className="mono text-cyan-400">{broker.referral_code}</span>
+            </button>
+          )}
+          <button onClick={openBroker} className="mt-4 w-full bg-cyan-400 px-4 py-3 text-sm font-bold text-black">
+            Open {broker.name} Account ↗
           </button>
-        )}
-        <button
-          onClick={openBroker}
-          className="mt-4 w-full rounded-xl bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 px-4 py-3 text-sm font-bold text-white"
-        >
-          Open {broker.name} Account ↗
-        </button>
-        <button onClick={dismiss} className="mt-3 w-full text-xs text-muted-foreground hover:text-foreground">
-          Maybe later
-        </button>
-      </div>
+          <button onClick={dismiss} className="mt-3 w-full text-xs text-neutral-500 hover:text-white">
+            Maybe later
+          </button>
+        </div>
+      </Frame>
     </div>
   );
 }
 
-/* ================= marquee ================= */
+/* ----------------------------- hero ----------------------------- */
 
-const MARQUEE_ITEMS = [
-  "XAUUSD",
-  "EURUSD",
-  "GBPJPY",
-  "NAS100",
-  "BTCUSD",
-  "ETHUSD",
-  "Smart Money Concepts",
-  "Liquidity Sweep",
-  "Order Block",
-  "Break-even Workflow",
-  "Re-entry Scanner",
-  "Mentor Notes",
+const STATS = [
+  { v: "18+", l: "Vault strategies" },
+  { v: "5", l: "Trading plans" },
+  { v: "24/7", l: "AI availability" },
+  { v: "All", l: "Markets covered" },
 ];
-
-function AuraMarquee() {
-  const items = [...MARQUEE_ITEMS, ...MARQUEE_ITEMS];
-  return (
-    <div className="relative overflow-hidden border-y border-white/10 bg-white/[0.02] py-3">
-      <div className="aurora-marquee gap-8">
-        {items.map((item, i) => (
-          <span key={i} className="flex items-center gap-3 text-xs font-medium text-muted-foreground">
-            <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500" />
-            {item}
-          </span>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-/* ================= shared ================= */
-
-function Section({
-  children,
-  title,
-  subtitle,
-  id,
-}: {
-  children: ReactNode;
-  title: string;
-  subtitle: string;
-  id?: string;
-}) {
-  return (
-    <section id={id} className="relative py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <Reveal>
-          <div className="mx-auto mb-14 max-w-2xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-cyan-300">
-              <Sparkles className="h-3 w-3" /> Eazy X Capital
-            </span>
-            <h2 className="font-aurora mt-5 text-3xl font-bold tracking-tight sm:text-5xl">{title}</h2>
-            <p className="mt-4 text-sm text-muted-foreground sm:text-base">{subtitle}</p>
-          </div>
-        </Reveal>
-        {children}
-      </div>
-    </section>
-  );
-}
-
-/* ================= hero ================= */
 
 function Hero() {
   return (
-    <section className="relative overflow-hidden px-4 pb-12 pt-20 sm:pt-28">
-      <div className="mx-auto max-w-4xl text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="inline-flex items-center gap-2 rounded-full border border-white/10 bg-white/5 px-3 py-1 text-xs text-muted-foreground backdrop-blur"
-        >
-          <span className="h-1.5 w-1.5 rounded-full bg-gradient-to-r from-cyan-400 to-blue-500 animate-pulse" />
-          AI Chart Scanner · Built on the Eazy X Capital strategy vault
-        </motion.div>
-
-        <motion.h1
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.05 }}
-          className="font-aurora mt-6 text-[2.7rem] font-extrabold leading-[1.04] tracking-tight sm:text-6xl md:text-7xl"
-        >
-          Trade Smarter.
-          <br />
-          <span className="aurora-text">On Autopilot.</span>
-        </motion.h1>
-
-        <motion.p
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.12 }}
-          className="mx-auto mt-5 max-w-2xl text-sm text-muted-foreground sm:text-base"
-        >
-          Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Eazy X Capital reads it
-          through the Eazy X Capital strategy vault and returns a full trading plan in seconds.
-        </motion.p>
-
-        <motion.div
-          initial={{ opacity: 0, y: 16 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.18 }}
-          className="mt-8 flex flex-wrap justify-center gap-3"
-        >
-          <MagneticButton>
-            <Link
-              to="/auth"
-              className="aurora-glow inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 px-6 py-3 text-sm font-bold text-white transition hover:opacity-90"
-            >
-              Get Started Today <ArrowRight className="h-4 w-4" />
-            </Link>
-          </MagneticButton>
-          <MagneticButton strength={0.2}>
-            <a
-              href="#how"
-              className="aurora-glass inline-flex rounded-xl border border-white/15 px-6 py-3 text-sm font-semibold text-foreground transition hover:border-cyan-400/50"
-            >
-              See How It Works
-            </a>
-          </MagneticButton>
-        </motion.div>
-      </div>
-
-      {/* Terminal mock */}
-      <Reveal delay={120}>
-        <div className="aurora-glass mx-auto mt-16 max-w-3xl overflow-hidden rounded-2xl">
-          <div className="flex items-center gap-1.5 border-b border-white/10 px-4 py-2.5">
-            <span className="h-2.5 w-2.5 rounded-full bg-rose-400/70" />
-            <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
-            <span className="h-2.5 w-2.5 rounded-full bg-cyan-400/70" />
-            <span className="ml-3 font-mono text-[11px] text-muted-foreground">eazyxcapital · live-scan</span>
+    <section className="relative px-4 pt-16 sm:pt-24">
+      <div className="mx-auto grid max-w-6xl items-center gap-10 lg:grid-cols-2">
+        <Reveal>
+          <div>
+            <div className="inline-flex items-center gap-2 border border-cyan-400/40 bg-[#0a0a0a]/70 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-cyan-400">
+              <span className="h-1.5 w-1.5 bg-cyan-400 animate-pulse" />
+              AI Chart Scanner
+            </div>
+            <h1 className="font-aurora mt-5 text-[2.6rem] font-bold leading-[1.05] tracking-tight sm:text-6xl">
+              Trade Smarter.
+              <br />
+              <span className="text-cyan-400">On Autopilot.</span>
+            </h1>
+            <p className="mt-5 max-w-xl text-sm text-neutral-400 sm:text-base">
+              Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Eazy X Capital reads it
+              through the Eazy X Capital strategy vault and returns a full trading plan in seconds.
+            </p>
+            <div className="mt-7 flex flex-wrap items-center gap-4">
+              <MagneticButton>
+                <Link
+                  to="/auth"
+                  className="inline-flex items-center gap-2 bg-cyan-400 px-6 py-3 text-sm font-bold uppercase tracking-wide text-black transition hover:bg-cyan-300"
+                >
+                  Get Started Today <ArrowRight className="h-4 w-4" />
+                </Link>
+              </MagneticButton>
+              <a href="#how" className="group inline-flex items-center gap-1 text-sm font-semibold text-neutral-300 hover:text-cyan-400">
+                See How It Works
+                <ArrowRight className="h-4 w-4 transition group-hover:translate-x-1" />
+              </a>
+            </div>
           </div>
-          <pre className="mono overflow-x-auto p-4 text-left text-[11px] leading-relaxed text-muted-foreground sm:text-xs">
-            {`# Chart screenshot  →  Eazy X Capital strategy match
+        </Reveal>
+
+        <Reveal delay={140}>
+          <Frame padded={false} className="overflow-hidden">
+            <div className="flex items-center gap-1.5 border-b border-cyan-400/30 px-4 py-2.5">
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-500/70" />
+              <span className="h-2.5 w-2.5 rounded-full bg-amber-400/70" />
+              <span className="h-2.5 w-2.5 rounded-full bg-cyan-400/70" />
+              <span className="mono ml-3 text-[11px] text-neutral-500">eazyxcapital · live-scan</span>
+            </div>
+            <pre className="mono overflow-x-auto p-4 text-left text-[11px] leading-relaxed text-neutral-400 sm:text-xs">
+              {`# Chart screenshot  →  Eazy X Capital strategy match
 POST /api/analyze
 { "images": [ "chart.png" ], "mode": "auto" }
 
@@ -339,36 +253,39 @@ POST /api/analyze
 { "pair": "XAUUSD", "tf": "H1", "verdict": "BUY_AFTER_RETEST",
   "entry": 2387.40, "sl": 2381.20, "tp": [2394, 2402, 2410],
   `}
-            <span className="text-cyan-300">{`"confidence"`}</span>
-            {`: 87 }`}
-            <span className="aurora-caret text-cyan-400">▋</span>
-          </pre>
-        </div>
-      </Reveal>
+              <span className="text-cyan-400">{`"confidence"`}</span>
+              {`: 87 }`}
+              <span className="aurora-caret text-cyan-400">▋</span>
+            </pre>
+          </Frame>
+        </Reveal>
+      </div>
 
-      {/* Stats */}
-      <Reveal delay={200}>
-        <div className="aurora-glass mx-auto mt-10 grid max-w-4xl grid-cols-2 gap-px overflow-hidden rounded-2xl sm:grid-cols-4">
-          {[
-            { v: "18+", l: "Vault strategies" },
-            { v: "5", l: "Trading plans" },
-            { v: "24/7", l: "AI availability" },
-            { v: "All", l: "Markets covered" },
-          ].map((s) => (
-            <div key={s.l} className="bg-white/[0.02] px-4 py-6 text-center">
-              <div className="font-aurora text-3xl font-extrabold text-white sm:text-4xl">{s.v}</div>
-              <div className="mt-1 text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
-                {s.l}
-              </div>
+      {/* Stats keypad row */}
+      <Reveal delay={120}>
+        <div className="mx-auto mt-12 max-w-6xl">
+          <Frame padded={false}>
+            <div className="grid grid-cols-2 sm:grid-cols-4">
+              {STATS.map((s, i) => (
+                <div
+                  key={s.l}
+                  className={`px-4 py-6 text-center ${i > 0 ? "border-t-2 border-cyan-400/20 sm:border-l-2 sm:border-t-0" : ""} ${i === 2 ? "border-t-2 sm:border-t-0" : ""}`}
+                >
+                  <div className="font-aurora text-3xl font-bold text-cyan-400 sm:text-4xl">{s.v}</div>
+                  <div className="mono mt-1 text-[10px] font-semibold uppercase tracking-widest text-neutral-500">
+                    {s.l}
+                  </div>
+                </div>
+              ))}
             </div>
-          ))}
+          </Frame>
         </div>
       </Reveal>
     </section>
   );
 }
 
-/* ================= why ================= */
+/* ----------------------------- why ----------------------------- */
 
 const FEATURES = [
   { i: ScanLine, t: "Multi-chart Scanner", d: "Upload up to 10 charts at once. Pair, timeframe and mode are auto-detected — no manual toggles." },
@@ -381,165 +298,130 @@ const FEATURES = [
 
 function Why() {
   return (
-    <Section
-      title="Everything you need to trade smarter"
-      subtitle="Built for serious traders who need pro-grade tools and rock-solid uptime."
-    >
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {FEATURES.map((f, idx) => {
-          const Icon = f.i;
-          return (
-            <Reveal key={f.t} delay={idx * 70}>
-              <div className="aurora-glass hover-lift group h-full rounded-2xl p-6">
-                <div className="grid h-11 w-11 place-items-center rounded-xl bg-gradient-to-br from-cyan-500/20 via-sky-600/20 to-blue-700/20 text-cyan-300 ring-1 ring-white/10">
-                  <Icon className="h-5 w-5" />
-                </div>
-                <div className="mt-5 font-aurora text-lg font-bold">{f.t}</div>
-                <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{f.d}</p>
-              </div>
-            </Reveal>
-          );
-        })}
+    <section className="relative px-4 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl">
+        <SectionHead
+          label="platform / features"
+          title="Everything you need to trade smarter"
+          subtitle="Built for serious traders who need pro-grade tools and rock-solid uptime."
+        />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {FEATURES.map((f, i) => {
+            const Icon = f.i;
+            return (
+              <Reveal key={f.t} delay={i * 70}>
+                <Frame className="h-full">
+                  <div className="grid h-11 w-11 place-items-center border-2 border-cyan-400/40 text-cyan-400">
+                    <Icon className="h-5 w-5" />
+                  </div>
+                  <div className="font-aurora mt-4 text-lg font-bold">{f.t}</div>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-400">{f.d}</p>
+                </Frame>
+              </Reveal>
+            );
+          })}
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
-/* ================= products ================= */
+/* ----------------------------- products ----------------------------- */
 
 function Products() {
   return (
-    <Section
-      id="products"
-      title="Two products. One membership."
-      subtitle="Scan your own charts, or follow the desk. Take one, or take both."
-    >
-      <div className="grid gap-5 lg:grid-cols-2">
-        {/* AI Scanner */}
-        <Reveal>
-          <div id="ai-scanner" className="aurora-glass hover-lift relative overflow-hidden rounded-3xl p-6 sm:p-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-cyan-300">
-              <ScanLine className="h-3.5 w-3.5" /> AI Chart Scanner
-            </div>
-            <h3 className="font-aurora mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-              Upload a chart. Get a full trade plan.
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Pair, timeframe and trading mode are detected automatically, then the chart is graded
-              against every strategy in the vault — with entries, stops, targets and a confluence
-              count you can act on.
-            </p>
-
-            <div className="aurora-glass mt-6 rounded-2xl p-4">
-              <div className="flex items-center justify-between text-[11px] text-muted-foreground">
-                <span className="mono">XAUUSD · H1 · Day trade</span>
-                <span className="rounded-full bg-gradient-to-r from-cyan-500/30 to-blue-700/30 px-2 py-0.5 font-bold text-cyan-200">
-                  Grade A+
-                </span>
+    <section id="products" className="relative px-4 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl">
+        <SectionHead label="products" title="Two products. One membership." subtitle="Scan your own charts, or follow the desk. Take one, or take both." />
+        <div className="grid gap-5 lg:grid-cols-2">
+          <Reveal>
+            <Frame id="ai-scanner" className="h-full">
+              <div className="mono inline-flex items-center gap-2 border-2 border-cyan-400/40 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-cyan-400">
+                <ScanLine className="h-3.5 w-3.5" /> AI Chart Scanner
               </div>
-              <div className="mt-3 font-aurora text-xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-400">
-                BUY NOW
-              </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
-                {[["Entry 1", "2387.40"], ["Stop loss", "2381.20"], ["TP1", "2394.00"], ["TP2", "2402.60"]].map(
-                  ([label, value]) => (
-                    <div key={label} className="rounded-lg border border-white/10 px-2 py-1.5">
-                      <div className="text-muted-foreground">{label}</div>
-                      <div className="font-bold">{value}</div>
+              <h3 className="font-aurora mt-4 text-2xl font-bold tracking-tight">Upload a chart. Get a full trade plan.</h3>
+              <p className="mt-3 text-sm leading-relaxed text-neutral-400">
+                Pair, timeframe and trading mode are detected automatically, then the chart is graded against
+                every strategy in the vault.
+              </p>
+              <div className="mt-5 border border-white/15 bg-black p-3">
+                <div className="flex items-center justify-between text-[11px] text-neutral-500">
+                  <span className="mono">XAUUSD · H1 · Day trade</span>
+                  <span className="border border-cyan-400/50 px-2 py-0.5 font-bold text-cyan-400">Grade A+</span>
+                </div>
+                <div className="mt-2 font-aurora text-xl font-bold text-cyan-400">BUY NOW</div>
+                <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] sm:grid-cols-4">
+                  {[["Entry 1", "2387.40"], ["Stop loss", "2381.20"], ["TP1", "2394.00"], ["TP2", "2402.60"]].map(([label, value]) => (
+                    <div key={label} className="border border-white/15 px-2 py-1.5">
+                      <div className="text-neutral-500">{label}</div>
+                      <div className="font-semibold">{value}</div>
                     </div>
-                  ),
-                )}
+                  ))}
+                </div>
               </div>
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <MagneticButton>
-                <Link
-                  to="/auth"
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 px-5 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
-                >
-                  Start Free Trial <ArrowRight className="h-4 w-4" />
-                </Link>
-              </MagneticButton>
-              <MagneticButton strength={0.2}>
-                <Link
-                  to="/subscribe"
-                  className="aurora-glass inline-flex rounded-xl border border-white/15 px-5 py-2.5 text-sm font-bold transition hover:border-cyan-400/50"
-                >
+              <div className="mt-5 flex flex-wrap gap-3">
+                <MagneticButton>
+                  <Link to="/auth" className="inline-flex items-center gap-2 bg-cyan-400 px-5 py-2.5 text-sm font-bold text-black transition hover:bg-cyan-300">
+                    Start Free Trial <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </MagneticButton>
+                <Link to="/subscribe" className="inline-flex border-2 border-white/20 px-5 py-2.5 text-sm font-bold transition hover:border-cyan-400/60">
                   View Scanner Plans
                 </Link>
-              </MagneticButton>
-            </div>
-          </div>
-        </Reveal>
+              </div>
+            </Frame>
+          </Reveal>
 
-        {/* Signals */}
-        <Reveal delay={120}>
-          <div id="trading-signals" className="aurora-glass hover-lift relative overflow-hidden rounded-3xl p-6 sm:p-8">
-            <div className="inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-cyan-300">
-              <Zap className="h-3.5 w-3.5" /> Pro Signals Desk
-            </div>
-            <h3 className="font-aurora mt-4 text-2xl font-bold tracking-tight sm:text-3xl">
-              The Eazy X Capital signals desk. Straight to your device.
-            </h3>
-            <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-              Follow our internal desk as we trade the same vault strategies. Get instant updates
-              for entries, targets hit, and stop management.
-            </p>
-
-            <div className="mt-6 space-y-3">
-              {[
-                { p: "XAUUSD", d: "BUY", e: "2412.50", s: "Active" },
-                { p: "EURUSD", d: "SELL", e: "1.0845", s: "TP1 Hit" },
-              ].map((sig) => (
-                <div
-                  key={sig.p}
-                  className="aurora-glass flex items-center justify-between rounded-xl px-4 py-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <div
-                      className={`grid h-9 w-9 place-items-center rounded-lg ${sig.d === "BUY" ? "bg-emerald-500/15 text-emerald-300" : "bg-rose-500/15 text-rose-300"}`}
-                    >
-                      <Zap className="h-4 w-4" />
+          <Reveal delay={120}>
+            <Frame id="trading-signals" className="h-full">
+              <div className="mono inline-flex items-center gap-2 border-2 border-cyan-400/40 px-3 py-1 text-[11px] font-bold uppercase tracking-widest text-cyan-400">
+                <Zap className="h-3.5 w-3.5" /> Pro Signals Desk
+              </div>
+              <h3 className="font-aurora mt-4 text-2xl font-bold tracking-tight">
+                The Eazy X Capital signals desk. Straight to your device.
+              </h3>
+              <p className="mt-3 text-sm leading-relaxed text-neutral-400">
+                Follow our internal desk as we trade the same vault strategies. Instant updates for entries,
+                targets hit, and stop management.
+              </p>
+              <div className="mt-5 space-y-2">
+                {[
+                  { p: "XAUUSD", d: "BUY", e: "2412.50", s: "Active" },
+                  { p: "EURUSD", d: "SELL", e: "1.0845", s: "TP1 Hit" },
+                ].map((sig) => (
+                  <div key={sig.p} className="flex items-center justify-between border border-white/15 bg-black px-4 py-3">
+                    <div className="flex items-center gap-3">
+                      <div className={`grid h-9 w-9 place-items-center border-2 ${sig.d === "BUY" ? "border-emerald-400/50 text-emerald-400" : "border-rose-400/50 text-rose-400"}`}>
+                        <Zap className="h-4 w-4" />
+                      </div>
+                      <div>
+                        <div className="text-xs font-bold">{sig.p} · {sig.d}</div>
+                        <div className="text-[10px] text-neutral-500">Entry: {sig.e}</div>
+                      </div>
                     </div>
-                    <div>
-                      <div className="text-xs font-black">{sig.p} · {sig.d}</div>
-                      <div className="text-[10px] text-muted-foreground">Entry: {sig.e}</div>
-                    </div>
+                    <div className="border border-cyan-400/40 px-2 py-0.5 text-[10px] font-bold text-cyan-400">{sig.s}</div>
                   </div>
-                  <div className="rounded-full bg-gradient-to-r from-cyan-500/20 to-blue-700/20 px-2 py-0.5 text-[10px] font-bold text-cyan-200">
-                    {sig.s}
-                  </div>
-                </div>
-              ))}
-            </div>
-
-            <div className="mt-6 flex flex-wrap gap-3">
-              <MagneticButton>
-                <Link
-                  to="/subscribe"
-                  className="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 px-5 py-2.5 text-sm font-bold text-white transition hover:opacity-90"
-                >
-                  Get Signals $11/mo <ArrowRight className="h-4 w-4" />
-                </Link>
-              </MagneticButton>
-              <MagneticButton strength={0.2}>
-                <Link
-                  to="/auth"
-                  className="aurora-glass inline-flex rounded-xl border border-white/15 px-5 py-2.5 text-sm font-bold transition hover:border-cyan-400/50"
-                >
+                ))}
+              </div>
+              <div className="mt-5 flex flex-wrap gap-3">
+                <MagneticButton>
+                  <Link to="/subscribe" className="inline-flex items-center gap-2 bg-cyan-400 px-5 py-2.5 text-sm font-bold text-black transition hover:bg-cyan-300">
+                    Get Signals $11/mo <ArrowRight className="h-4 w-4" />
+                  </Link>
+                </MagneticButton>
+                <Link to="/auth" className="inline-flex border-2 border-white/20 px-5 py-2.5 text-sm font-bold transition hover:border-cyan-400/60">
                   Try Free First
                 </Link>
-              </MagneticButton>
-            </div>
-          </div>
-        </Reveal>
+              </div>
+            </Frame>
+          </Reveal>
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
-/* ================= how it works ================= */
+/* ----------------------------- how ----------------------------- */
 
 const STEPS = [
   { n: "01", t: "Upload", d: "Drop any chart screenshot. We auto-detect pair, timeframe and trading style." },
@@ -550,30 +432,35 @@ const STEPS = [
 
 function HowItWorks() {
   return (
-    <Section id="how" title="How it works" subtitle="From screenshot to trade plan in 30 seconds.">
-      <div className="relative grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="pointer-events-none absolute left-0 right-0 top-10 hidden h-px bg-gradient-to-r from-transparent via-cyan-500/40 to-transparent lg:block" />
-        {STEPS.map((step, idx) => (
-          <Reveal key={step.n} delay={idx * 90}>
-            <div className="aurora-glass hover-lift relative h-full rounded-2xl p-6">
-              <div className="font-aurora text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-cyan-400 to-blue-500">
-                {step.n}
+    <section id="how" className="relative px-4 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl">
+        <SectionHead label="workflow" title="How it works" subtitle="From screenshot to trade plan in 30 seconds." />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          {STEPS.map((step, i) => (
+            <Reveal key={step.n} delay={i * 80}>
+              <div className="relative h-full">
+                <Frame className="h-full">
+                  <div className="font-aurora text-4xl font-bold text-cyan-400/30">{step.n}</div>
+                  <h4 className="mt-2 text-lg font-bold">{step.t}</h4>
+                  <p className="mt-2 text-sm leading-relaxed text-neutral-400">{step.d}</p>
+                </Frame>
+                {i < STEPS.length - 1 && (
+                  <ArrowRight className="absolute -right-2 top-1/2 hidden h-5 w-5 -translate-y-1/2 text-cyan-400/40 lg:block" />
+                )}
               </div>
-              <h4 className="mt-2 text-lg font-bold">{step.t}</h4>
-              <p className="mt-2 text-sm leading-relaxed text-muted-foreground">{step.d}</p>
-            </div>
-          </Reveal>
-        ))}
+            </Reveal>
+          ))}
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
-/* ================= testimonials (dynamic) ================= */
+/* ----------------------------- testimonials (dynamic) ----------------------------- */
 
 function Testimonials() {
   const [list, setList] = useState<
-    Array<{ id: string; display_name: string; plan_label: string; comment: string; country_name?: string; rating: number }>
+    Array<{ id: string; display_name: string; plan_label: string; comment: string; rating: number }>
   >([]);
   useEffect(() => {
     fetch("/api/testimonials")
@@ -583,31 +470,86 @@ function Testimonials() {
   }, []);
   if (!list.length) return null;
   return (
-    <Section title="Trader love" subtitle="Real reviews from the Eazy X Capital community — posted instantly.">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {list.map((t, idx) => (
-          <Reveal key={t.id} delay={idx * 70}>
-            <div className="aurora-glass rounded-2xl p-5">
-              <Quote className="h-5 w-5 text-cyan-400/50" />
-              <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{t.comment}</p>
-              <div className="mt-4 flex items-center gap-3">
-                <div className="grid h-9 w-9 place-items-center rounded-full bg-gradient-to-br from-cyan-500/20 to-blue-700/20 font-bold text-cyan-300 text-xs">
-                  {(t.display_name || "U")[0]}
+    <section className="relative px-4 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl">
+        <SectionHead label="social proof" title="Trader love" subtitle="Real reviews from the Eazy X Capital community — posted instantly." />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {list.map((t, i) => (
+            <Reveal key={t.id} delay={i * 70}>
+              <Frame className="h-full">
+                <Quote className="h-5 w-5 text-cyan-400/40" />
+                <p className="mt-3 text-sm leading-relaxed text-neutral-400">{t.comment}</p>
+                <div className="mt-4 flex items-center gap-3">
+                  <div className="grid h-9 w-9 place-items-center border-2 border-cyan-400/40 font-bold text-cyan-400 text-xs">
+                    {(t.display_name || "U")[0]}
+                  </div>
+                  <div>
+                    <div className="text-xs font-bold">{t.display_name || "Eazy X Capital user"}</div>
+                    <div className="text-[10px] text-neutral-500">{t.plan_label || "Member"}</div>
+                  </div>
                 </div>
-                <div>
-                  <div className="text-xs font-bold">{t.display_name || "Eazy X Capital user"}</div>
-                  <div className="text-[10px] text-muted-foreground">{t.plan_label || "Member"}</div>
-                </div>
-              </div>
-            </div>
-          </Reveal>
-        ))}
+              </Frame>
+            </Reveal>
+          ))}
+        </div>
+        <div className="mt-6 flex justify-center gap-2">
+          {list.slice(0, 5).map((_, i) => (
+            <span key={i} className={`h-1.5 w-1.5 ${i === 0 ? "bg-cyan-400" : "bg-white/20"}`} />
+          ))}
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
-/* ================= faq ================= */
+/* ----------------------------- brokers (dynamic) ----------------------------- */
+
+function Brokers() {
+  const [brokers, setBrokers] = useState<Broker[]>([]);
+  useEffect(() => {
+    fetch("/api/admin-settings?brokers=1")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => setBrokers((d?.brokers ?? []).slice(0, 3)))
+      .catch(() => {});
+  }, []);
+  if (!brokers.length) return null;
+  return (
+    <section className="relative px-4 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl">
+        <SectionHead label="partners" title="Recommended brokers" subtitle="Trusted partners we use ourselves." />
+        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {brokers.map((b, i) => (
+            <Reveal key={b.id} delay={i * 80}>
+              <Frame className="h-full">
+                <div className="flex items-center gap-3">
+                  {b.logo_url ? (
+                    <img src={b.logo_url} alt={b.name} className="h-12 w-12 object-cover" />
+                  ) : (
+                    <div className="grid h-12 w-12 place-items-center border-2 border-cyan-400/40 font-black text-cyan-400">
+                      {b.name[0]}
+                    </div>
+                  )}
+                  <div className="font-aurora text-lg font-bold">{b.name}</div>
+                </div>
+                <p className="mt-3 text-sm text-neutral-400">{b.description}</p>
+                <a
+                  href={b.referral_url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex items-center gap-1.5 bg-cyan-400 px-4 py-2 text-xs font-bold text-black"
+                >
+                  Open Account <ArrowRight className="h-3 w-3" />
+                </a>
+              </Frame>
+            </Reveal>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/* ----------------------------- faq ----------------------------- */
 
 const FAQS = [
   { q: "How does the free trial work?", a: "Every new account gets a 3-day free trial. You can scan up to 5 charts per day and see the full strategy vault in action. No credit card required." },
@@ -621,90 +563,37 @@ const FAQS = [
 function Faq() {
   const [open, setOpen] = useState<string | null>(null);
   return (
-    <Section id="faq" title="Frequently Asked Questions" subtitle="Everything you need to know before starting.">
-      <div className="mx-auto max-w-3xl overflow-hidden rounded-2xl">
-        {FAQS.map((f, idx) => {
-          const isOpen = open === f.q;
-          return (
-            <Reveal key={f.q} delay={idx * 40}>
-              <div className="aurora-glass border-b border-white/10 last:border-b-0">
-                <button
-                  onClick={() => setOpen(isOpen ? null : f.q)}
-                  className="flex w-full items-center justify-between p-4 text-left"
-                >
-                  <span className="font-aurora text-sm font-semibold sm:text-base">{f.q}</span>
-                  <ChevronDown
-                    className={`h-4 w-4 shrink-0 text-muted-foreground transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`}
-                  />
-                </button>
-                <AnimatePresence>
-                  {isOpen && (
-                    <motion.div
-                      initial={{ opacity: 0, height: 0 }}
-                      animate={{ opacity: 1, height: "auto" }}
-                      exit={{ opacity: 0, height: 0 }}
-                      className="overflow-hidden"
-                    >
-                      <p className="px-4 pb-4 text-sm leading-relaxed text-muted-foreground">{f.a}</p>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-              </div>
-            </Reveal>
-          );
-        })}
+    <section id="faq" className="relative px-4 py-20 sm:py-24">
+      <div className="mx-auto max-w-3xl">
+        <SectionHead label="questions" title="Frequently Asked Questions" subtitle="Everything you need to know before starting." />
+        <div className="space-y-2">
+          {FAQS.map((f, i) => {
+            const isOpen = open === f.q;
+            return (
+              <Reveal key={f.q} delay={i * 40}>
+                <Frame padded={false}>
+                  <button onClick={() => setOpen(isOpen ? null : f.q)} className="flex w-full items-center justify-between px-4 py-4 text-left">
+                    <span className="font-aurora text-sm font-semibold sm:text-base">{f.q}</span>
+                    <ChevronDown className={`h-4 w-4 shrink-0 text-cyan-400 transition-transform duration-300 ${isOpen ? "rotate-180" : ""}`} />
+                  </button>
+                  <AnimatePresence>
+                    {isOpen && (
+                      <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }} className="overflow-hidden">
+                        <p className="px-4 pb-4 text-sm leading-relaxed text-neutral-400">{f.a}</p>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
+                </Frame>
+              </Reveal>
+            );
+          })}
+        </div>
       </div>
-    </Section>
+    </section>
   );
 }
 
-/* ================= brokers (dynamic) ================= */
-
-function Brokers() {
-  const [brokers, setBrokers] = useState<Broker[]>([]);
-  useEffect(() => {
-    fetch("/api/admin-settings?brokers=1")
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => setBrokers((d?.brokers ?? []).slice(0, 3)))
-      .catch(() => {});
-  }, []);
-  if (!brokers.length) return null;
-  return (
-    <Section title="Recommended brokers" subtitle="Trusted partners we use ourselves.">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {brokers.map((b, idx) => (
-          <Reveal key={b.id} delay={idx * 80}>
-            <div className="aurora-glass rounded-2xl p-5">
-              <div className="flex items-center gap-3">
-                {b.logo_url ? (
-                  <img src={b.logo_url} alt={b.name} className="h-12 w-12 rounded-xl object-cover" />
-                ) : (
-                  <div className="grid h-12 w-12 place-items-center rounded-xl bg-gradient-to-br from-cyan-500/20 to-blue-700/20 font-black text-cyan-300">
-                    {b.name[0]}
-                  </div>
-                )}
-                <div className="font-aurora text-lg font-bold">{b.name}</div>
-              </div>
-              <p className="mt-3 text-sm text-muted-foreground">{b.description}</p>
-              <div className="mt-4 flex gap-2">
-                <a
-                  href={b.referral_url}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-1.5 rounded-lg bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 px-4 py-2 text-xs font-bold text-white"
-                >
-                  Open Account <ArrowRight className="h-3 w-3" />
-                </a>
-              </div>
-            </div>
-          </Reveal>
-        ))}
-      </div>
-    </Section>
-  );
-}
-
-/* ================= pricing ================= */
+/* ----------------------------- pricing ----------------------------- */
 
 const PLANS = [
   { code: "free_trial", name: "Free Trial", price: "$0", period: "for 3 days", features: ["5 scans/day", "All 18+ strategies", "No card required"], cta: "Start Trial" },
@@ -716,45 +605,26 @@ const PLANS = [
 
 function Pricing() {
   return (
-    <section id="pricing" className="relative py-20 sm:py-28">
-      <div className="mx-auto max-w-6xl px-4 sm:px-6">
-        <Reveal>
-          <div className="mx-auto mb-12 max-w-2xl text-center">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-semibold uppercase tracking-widest text-cyan-300">
-              <Sparkles className="h-3 w-3" /> Pricing
-            </span>
-            <h2 className="font-aurora mt-5 text-3xl font-bold tracking-tight sm:text-5xl">Choose your plan.</h2>
-            <p className="mt-4 text-sm text-muted-foreground sm:text-base">
-              All prices in USD. Start with the free trial, or pick the exact access you need today.
-            </p>
-          </div>
-        </Reveal>
-
+    <section id="pricing" className="relative px-4 py-20 sm:py-24">
+      <div className="mx-auto max-w-6xl">
+        <SectionHead label="pricing" title="Choose your plan." subtitle="All prices in USD. Start with the free trial, or pick the exact access you need today." />
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
-          {PLANS.map((plan, idx) => (
-            <Reveal key={plan.code} delay={idx * 70}>
-              <div
-                className={`relative flex h-full flex-col rounded-3xl p-5 transition ${
-                  plan.popular
-                    ? "aurora-glass border-cyan-400/50 shadow-[0_0_60px_-18px_rgba(0,240,255,0.4)]"
-                    : "aurora-glass hover-lift"
-                }`}
-              >
+          {PLANS.map((plan, i) => (
+            <Reveal key={plan.code} delay={i * 60}>
+              <Frame tone={plan.popular ? "cyan" : "muted"} className="flex h-full flex-col">
                 {plan.popular && (
-                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 rounded-full bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-white">
+                  <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-cyan-400 px-3 py-0.5 text-[10px] font-bold uppercase tracking-widest text-black">
                     Most Popular
                   </div>
                 )}
                 <div className="font-aurora text-lg font-bold">{plan.name}</div>
                 <div className="mt-2 flex items-baseline gap-1">
-                  <span className="font-aurora text-3xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-cyan-300 to-blue-400">
-                    {plan.price}
-                  </span>
-                  <span className="text-xs text-muted-foreground">{plan.period}</span>
+                  <span className="font-aurora text-3xl font-bold text-cyan-400">{plan.price}</span>
+                  <span className="text-xs text-neutral-500">{plan.period}</span>
                 </div>
                 <ul className="mt-4 flex-1 space-y-2">
                   {plan.features.map((feature) => (
-                    <li key={feature} className="flex items-start gap-2 text-xs text-muted-foreground">
+                    <li key={feature} className="flex items-start gap-2 text-xs text-neutral-400">
                       <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-cyan-400" />
                       {feature}
                     </li>
@@ -763,15 +633,13 @@ function Pricing() {
                 <Link
                   to={plan.code === "free_trial" ? "/auth" : "/subscribe"}
                   search={plan.code === "free_trial" ? {} : { plan: plan.code }}
-                  className={`mt-5 w-full rounded-xl py-2.5 text-center text-xs font-bold transition ${
-                    plan.popular
-                      ? "bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 text-white hover:opacity-90"
-                      : "border border-white/15 hover:border-cyan-400/50 hover:bg-white/5"
+                  className={`mt-5 w-full py-2.5 text-center text-xs font-bold transition ${
+                    plan.popular ? "bg-cyan-400 text-black hover:bg-cyan-300" : "border-2 border-white/20 text-white hover:border-cyan-400/60"
                   }`}
                 >
                   {plan.cta}
                 </Link>
-              </div>
+              </Frame>
             </Reveal>
           ))}
         </div>
@@ -780,32 +648,29 @@ function Pricing() {
   );
 }
 
-/* ================= final cta ================= */
+/* ----------------------------- final cta ----------------------------- */
 
 function FinalCta() {
   return (
-    <section className="relative px-4 py-20 sm:py-28">
-      <Reveal>
-        <div className="aurora-glass mx-auto max-w-3xl rounded-3xl p-10 text-center">
-          <h2 className="font-aurora text-3xl font-extrabold tracking-tight sm:text-4xl">
-            Ready to scan your first chart?
-          </h2>
-          <p className="mx-auto mt-4 max-w-xl text-sm text-muted-foreground sm:text-base">
-            Start your free trial in seconds — no credit card required. Upload a chart and get a
-            full Eazy X Capital trade plan before you blink.
-          </p>
-          <div className="mt-8 flex justify-center">
-            <MagneticButton>
-              <Link
-                to="/auth"
-                className="aurora-glow inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-cyan-500 via-sky-600 to-blue-700 px-7 py-3.5 text-sm font-bold text-white transition hover:opacity-90"
-              >
-                Get Started Today <ArrowRight className="h-4 w-4" />
-              </Link>
-            </MagneticButton>
-          </div>
-        </div>
-      </Reveal>
+    <section className="relative px-4 py-20 sm:py-24">
+      <div className="mx-auto max-w-3xl">
+        <Reveal>
+          <Frame className="text-center">
+            <h2 className="font-aurora text-3xl font-bold tracking-tight sm:text-4xl">Ready to scan your first chart?</h2>
+            <p className="mx-auto mt-4 max-w-xl text-sm text-neutral-400 sm:text-base">
+              Start your free trial in seconds — no credit card required. Upload a chart and get a full
+              Eazy X Capital trade plan before you blink.
+            </p>
+            <div className="mt-8 flex justify-center">
+              <MagneticButton>
+                <Link to="/auth" className="inline-flex items-center gap-2 bg-cyan-400 px-7 py-3.5 text-sm font-bold uppercase tracking-wide text-black transition hover:bg-cyan-300">
+                  Get Started Today <ArrowRight className="h-4 w-4" />
+                </Link>
+              </MagneticButton>
+            </div>
+          </Frame>
+        </Reveal>
+      </div>
     </section>
   );
 }
@@ -814,19 +679,20 @@ function FinalCta() {
 
 export function AuroraLanding() {
   return (
-    <div className="relative isolate">
-      <AuroraBackground />
+    <div className="relative isolate min-h-screen bg-black text-white">
+      <div aria-hidden className="console-grid pointer-events-none fixed inset-0 -z-10" />
       <PublicAnnouncementPopup />
       <RecommendedBrokerPopup />
+
       <Hero />
-      <AuraMarquee />
-      <LiveMarkets />
+      <TickerTape />
+      <LiveMarketChart />
       <Why />
       <Products />
-      <HowItWorks />
       <Testimonials />
-      <Faq />
+      <HowItWorks />
       <Brokers />
+      <Faq />
       <Pricing />
       <FinalCta />
     </div>
