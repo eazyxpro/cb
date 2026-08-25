@@ -36,7 +36,7 @@ import { BrandBackdrop } from "@/components/brand/BrandBackdrop";
 export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
   head: () => ({
     meta: [
-      { title: "EazyXPro Control — EazyXPro" },
+      { title: "Eazy X Capital Control — Eazy X Capital" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -547,7 +547,7 @@ function AdminPage() {
         <div className="flex items-center justify-between px-3 py-4 border-b">
           {!collapsed && (
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              EazyXPro Control
+              Eazy X Capital Control
             </span>
           )}
           <button
@@ -621,7 +621,7 @@ function AdminPage() {
               className="fixed inset-y-0 left-0 z-50 w-64 border-r bg-surface md:hidden overflow-y-auto"
             >
               <div className="px-3 py-4 border-b text-xs font-bold uppercase tracking-widest text-primary">
-                EazyXPro Control
+                Eazy X Capital Control
               </div>
               <nav className="p-2 space-y-4">
                 {Object.entries(groups).map(([group, items]) => (
@@ -669,7 +669,7 @@ function AdminPage() {
               <h1 className="text-lg font-bold">
                 {NAV.find((n) => n.id === section)?.label ?? "Dashboard"}
               </h1>
-              <p className="text-xs text-muted-foreground">EazyXPro admin console</p>
+              <p className="text-xs text-muted-foreground">Eazy X Capital admin console</p>
             </div>
           </div>
           <div className="rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] text-primary">
@@ -797,12 +797,12 @@ function AdminPage() {
 
           {section === "about" && (
             <div className="glass rounded-xl p-6 max-w-3xl">
-              <h2 className="text-xl font-bold mb-2">About EazyXPro</h2>
+              <h2 className="text-xl font-bold mb-2">About Eazy X Capital</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                EazyXPro is a premium trading assistant that analyzes uploaded chart screenshots
+                Eazy X Capital is a premium trading assistant that analyzes uploaded chart screenshots
                 against the administrator's proprietary strategy library. It saves traders hours of
                 screen time by delivering a structured plan — entry, stop, targets, and the
-                confluences behind them — using only the rules in the EazyXPro vault.
+                confluences behind them — using only the rules in the Eazy X Capital vault.
               </p>
             </div>
           )}
@@ -810,7 +810,7 @@ function AdminPage() {
             <div className="glass rounded-xl p-6 max-w-3xl prose prose-invert prose-sm">
               <h2 className="text-xl font-bold mb-2">Terms & Conditions</h2>
               <p className="text-sm text-muted-foreground">
-                EazyXPro provides educational trading analysis. Signals are generated from the
+                Eazy X Capital provides educational trading analysis. Signals are generated from the
                 administrator's uploaded strategies and are not financial advice. Users trade at
                 their own risk. By using the platform you agree not to redistribute strategy content
                 or reverse-engineer the analysis engine.
@@ -911,7 +911,7 @@ const COMING_SOON = [
   },
   {
     title: "MT5 Auto Trading",
-    desc: "Push validated EazyXPro setups straight to MetaTrader 5 with managed risk.",
+    desc: "Push validated Eazy X Capital setups straight to MetaTrader 5 with managed risk.",
   },
   {
     title: "Broker Synchronization",
@@ -1616,7 +1616,7 @@ function AnnouncementManagementView({
     <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
       <section className="glass h-fit rounded-xl p-5">
         <div className="flex items-center gap-3">
-          <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-10 w-10 rounded-md object-contain" />
+          <img src="/eazyxpro-logo.png" alt="Eazy X Capital" className="h-10 w-10 rounded-md object-contain" />
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
               Public announcements
@@ -3002,7 +3002,7 @@ function StrategyIntakePanel({
         </p>
         <h2 className="mt-1 font-semibold">Upload strategy PDF</h2>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          EazyXPro AI extracts the complete document and its trading concepts. Nothing reaches the
+          Eazy X Capital AI extracts the complete document and its trading concepts. Nothing reaches the
           scanner until you approve it.
         </p>
       </div>

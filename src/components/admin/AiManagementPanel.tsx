@@ -409,18 +409,54 @@ export function AiManagementPanel({
                 : activeProvider?.fromEnv
                   ? "Using the key from your environment variables."
                   : activeProvider?.hasKey
-                    ? "Key stored in the database."
-                    : "No key stored yet."}
+                    ? "Key stored & locked. Unlock to change it, or Remove key to clear."
+                    : "No key stored yet — paste a key and Save."}
             </div>
 
             <div className="mt-3 space-y-2">
-              <input
-                type="password"
-                placeholder={activeProvider?.hasKey ? "•••••• (leave blank to keep)" : "API key"}
-                value={activeDraft.apiKey}
-                onChange={(event) => setDraft(activeEntry.id, { apiKey: event.target.value })}
-                className="w-full rounded-md border bg-background px-3 py-2 text-sm"
-              />
+              {(() => {
+                const pid = activeEntry.id;
+                const canEdit = !activeProvider?.hasKey || !!unlocked[pid] || activeProvider?.keyBroken;
+                if (!canEdit) {
+                  return (
+                    <div className="flex items-center gap-2">
+                      <div className="flex-1 rounded-md border bg-background/60 px-3 py-2 font-mono text-sm text-muted-foreground">
+                        •••••••• key stored · locked
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => setUnlocked((p) => ({ ...p, [pid]: true }))}
+                        className="shrink-0 rounded-md border border-primary/40 px-3 py-2 text-xs font-semibold text-primary hover:bg-primary/10"
+                      >
+                        Unlock to edit
+                      </button>
+                    </div>
+                  );
+                }
+                return (
+                  <div className="flex items-center gap-2">
+                    <input
+                      type="password"
+                      placeholder={activeProvider?.hasKey ? "Enter a new key to replace" : "Paste your API key here"}
+                      value={activeDraft.apiKey}
+                      onChange={(event) => setDraft(pid, { apiKey: event.target.value })}
+                      className="flex-1 rounded-md border bg-background px-3 py-2 text-sm"
+                    />
+                    {activeProvider?.hasKey && !activeProvider?.keyBroken && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setUnlocked((p) => ({ ...p, [pid]: false }));
+                          setDraft(pid, { apiKey: "" });
+                        }}
+                        className="shrink-0 rounded-md border px-3 py-2 text-xs font-semibold hover:bg-accent"
+                      >
+                        Lock
+                      </button>
+                    )}
+                  </div>
+                );
+              })()}
               {(() => {
                 const detected = models[activeEntry.id] ?? [];
                 const known = activeEntry.models ?? [];
@@ -498,6 +534,7 @@ export function AiManagementPanel({
                         setDraft(activeEntry.id, { model: data.recommendedModel });
                     }
                     setDraft(activeEntry.id, { apiKey: "" });
+                    setUnlocked((p) => ({ ...p, [activeEntry.id]: false }));
                     setStatus((prev) => ({
                       ...prev,
                       [activeEntry.id]: `OK · key saved securely${

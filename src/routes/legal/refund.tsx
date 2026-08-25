@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { LegalLayout } from "@/components/LegalLayout";
 
 export const Route = createFileRoute("/legal/refund")({
-  head: () => ({ meta: [{ title: "Refund Policy — EazyXPro" }] }),
+  head: () => ({ meta: [{ title: "Refund Policy — Eazy X Capital" }] }),
   component: RefundPage,
 });
 
@@ -10,7 +10,7 @@ function RefundPage() {
   return (
     <LegalLayout title="Refund Policy" updated="20 July 2026">
       <p>
-        This Refund Policy explains how EazyXPro handles scan packs, subscriptions, and billing
+        This Refund Policy explains how Eazy X Capital handles scan packs, subscriptions, and billing
         issues.
       </p>
       <h2>1. Scan Packs</h2>
@@ -31,12 +31,12 @@ function RefundPage() {
       </p>
       <h2>4. No Trading Outcome Refunds</h2>
       <p>
-        EazyXPro provides educational chart analysis only. Trading losses, missed trades, or market
+        Eazy X Capital provides educational chart analysis only. Trading losses, missed trades, or market
         outcomes are not grounds for a refund.
       </p>
       <h2>5. Support Path</h2>
       <p>
-        Refund requests are handled through EazyXPro support. We may ask for proof of payment and
+        Refund requests are handled through Eazy X Capital support. We may ask for proof of payment and
         account ownership before reviewing a request.
       </p>
     </LegalLayout>

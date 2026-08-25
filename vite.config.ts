@@ -25,6 +25,12 @@ const nitroPreset =
 
 
 export default defineConfig({
+  // Dev server must accept the Base44 preview's external hostname/origin.
+  server: {
+    host: true,
+    allowedHosts: true,
+    port: 3000,
+  },
   plugins: [
     tsConfigPaths(),
     tanstackStart({

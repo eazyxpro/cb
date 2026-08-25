@@ -73,7 +73,7 @@ export function SupportAssistant() {
           <div>
             <h2 className="font-semibold">Support</h2>
             <p className="mt-1 text-sm text-muted-foreground">
-              Ask AI support about using EazyXPro, your account, billing, or troubleshooting.
+              Ask AI support about using Eazy X Capital, your account, billing, or troubleshooting.
               Strategy details stay private.
             </p>
           </div>
@@ -157,7 +157,7 @@ export function SupportAssistant() {
               maxLength={2000}
               required
               rows={2}
-              placeholder="Ask about using EazyXPro..."
+              placeholder="Ask about using Eazy X Capital..."
               className="min-h-10 flex-1 resize-none rounded-md border bg-background px-3 py-2 text-sm"
             />
             <button
