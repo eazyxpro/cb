@@ -29,7 +29,7 @@ export function AuroraBackground() {
       ref={ref}
       aria-hidden
       className="pointer-events-none fixed inset-0 -z-10 overflow-hidden"
-      style={{ background: "#0B0F1A" }}
+      style={{ background: "#000000" }}
     >
       <div className="aurora-blob-wrap" style={{ transform: "translateY(calc(var(--scroll,0) * 0.10px))" }}>
         <div className="aurora-blob aurora-blob-1" />

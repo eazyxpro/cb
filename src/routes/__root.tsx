@@ -78,14 +78,14 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "EazyXPro — AI Trading Chart Analysis" },
+      { title: "Eazy X Capital — AI Trading Chart Analysis" },
       {
         name: "description",
         content:
-          "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis grounded strictly in the EazyXPro strategy library.",
+          "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis grounded strictly in the Eazy X Capital strategy library.",
       },
-      { name: "author", content: "EazyXPro" },
-      { property: "og:title", content: "EazyXPro" },
+      { name: "author", content: "Eazy X Capital" },
+      { property: "og:title", content: "Eazy X Capital" },
       {
         property: "og:description",
         content:
@@ -180,8 +180,8 @@ function TopBar() {
           to="/"
           className="flex items-center gap-2 font-display text-lg font-black tracking-tight"
         >
-          <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-7 w-auto" />
-          <span className="text-primary">EazyXPro</span>
+          <img src="/eazyxpro-logo.png" alt="Eazy X Capital" className="h-7 w-auto" />
+          <span className="text-primary">Eazy X Capital</span>
           <span className="hidden text-foreground sm:inline">Chart Scanner</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
@@ -429,32 +429,32 @@ function MobileBottomNav() {
 const FOOTER_SOCIALS = [
   {
     name: "Facebook",
-    url: "https://www.facebook.com/EazyXPro/",
+    url: "https://www.facebook.com/EazyXCapital/",
     path: "M14 9h3V6h-3c-2.2 0-4 1.8-4 4v2H8v3h2v7h3v-7h3l1-3h-4v-2c0-.6.4-1 1-1z",
   },
   {
     name: "TikTok",
-    url: "https://www.tiktok.com/@easyxpro",
+    url: "https://www.tiktok.com/@eazyxcapital",
     path: "M16 3c.4 2.3 1.9 3.9 4 4.2v3.1c-1.5.1-2.9-.3-4.2-1.1v5.9c0 3.4-2.7 6-6 5.9-3-.1-5.4-2.6-5.4-5.6 0-3.3 2.9-6 6.4-5.6v3.2c-.4-.1-.8-.2-1.2-.2-1.5 0-2.7 1.2-2.7 2.7S8.1 18 9.6 18s2.8-1.1 2.8-2.9V3H16z",
   },
   {
     name: "Instagram",
-    url: "https://instagram.com/eazyxpro",
+    url: "https://instagram.com/eazyxcapital",
     path: "M12 8.2A3.8 3.8 0 1 0 12 15.8 3.8 3.8 0 0 0 12 8.2zm0 2a1.8 1.8 0 1 1 0 3.6 1.8 1.8 0 0 1 0-3.6zM17.4 6a1 1 0 1 1 0 2 1 1 0 0 1 0-2zM7.5 3h9A4.5 4.5 0 0 1 21 7.5v9a4.5 4.5 0 0 1-4.5 4.5h-9A4.5 4.5 0 0 1 3 16.5v-9A4.5 4.5 0 0 1 7.5 3zm0 2A2.5 2.5 0 0 0 5 7.5v9A2.5 2.5 0 0 0 7.5 19h9a2.5 2.5 0 0 0 2.5-2.5v-9A2.5 2.5 0 0 0 16.5 5h-9z",
   },
   {
     name: "YouTube",
-    url: "https://youtube.com/@eazyxpro",
+    url: "https://www.youtube.com/@eazyxcapital",
     path: "M21.6 7.6a2.6 2.6 0 0 0-1.8-1.8C18.1 5.3 12 5.3 12 5.3s-6.1 0-7.8.5A2.6 2.6 0 0 0 2.4 7.6C2 9.3 2 12 2 12s0 2.7.4 4.4a2.6 2.6 0 0 0 1.8 1.8c1.7.5 7.8.5 7.8.5s6.1 0 7.8-.5a2.6 2.6 0 0 0 1.8-1.8c.4-1.7.4-4.4.4-4.4s0-2.7-.4-4.4zM10.2 15V9l5.2 3-5.2 3z",
   },
   {
     name: "X",
-    url: "https://x.com/eazyxpro",
+    url: "https://x.com/eazyxcapital",
     path: "M17.5 3h3.1l-6.8 7.8L21.8 21h-6l-4.7-6.1L5.7 21H2.6l7.2-8.3L2.4 3h6.2l4.2 5.6L17.5 3zm-1.1 16.1h1.7L7.7 4.8H5.9l10.5 14.3z",
   },
   {
     name: "Email",
-    url: "mailto:eazyxpro@support.com",
+    url: "mailto:eazyxcapital@gmail.com",
     path: "M4 5h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2zm8 7.2 8-4.7V7H4v.5l8 4.7zM4 9.9V17h16V9.9l-8 4.7-8-4.7z",
   },
 ];
@@ -466,7 +466,7 @@ const FOOTER_NAV: Array<{ label: string; href: string; external?: boolean }> = [
   { label: "Trading Signals", href: "/#trading-signals" },
   { label: "Pricing", href: "/subscribe" },
   { label: "Reviews", href: "/testimonials" },
-  { label: "Contact", href: "mailto:eazyxpro@support.com", external: true },
+  { label: "Contact", href: "mailto:eazyxcapital@gmail.com", external: true },
   { label: "Privacy Policy", href: "/legal/privacy" },
   { label: "Terms", href: "/legal/terms" },
   { label: "Refund Policy", href: "/legal/refund" },
@@ -485,7 +485,7 @@ function SiteFooter() {
         }}
       />
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-8 px-4 py-12">
-        <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-9 w-auto opacity-95" />
+        <img src="/eazyxpro-logo.png" alt="Eazy X Capital" className="h-9 w-auto opacity-95" />
 
         <div className="flex flex-wrap items-center justify-center gap-3">
           {FOOTER_SOCIALS.map((s) => (
@@ -528,7 +528,7 @@ function SiteFooter() {
         <div className="h-px w-full max-w-3xl bg-border/50" />
 
         <div className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground">
-          <span>© 2026 EazyXPro. All rights reserved.</span>
+          <span>© 2026 Eazy X Capital. All rights reserved.</span>
           <span>Trading Forex and Leveraged Financial Instruments involves significant risk.</span>
         </div>
       </div>
@@ -573,14 +573,14 @@ function AppStatusGate({ children }: { children: ReactNode }) {
     return (
       <StatusPage
         title="Maintenance Mode"
-        message="EazyXPro is temporarily offline for your access level while admins complete updates. Please check back shortly."
+        message="Eazy X Capital is temporarily offline for your access level while admins complete updates. Please check back shortly."
       />
     );
   if (!status.publish_mode && pathname !== "/auth")
     return (
       <StatusPage
         title="Launch Paused"
-        message="EazyXPro is not publicly available right now. Admins can re-enable Publish Mode from Control Settings."
+        message="Eazy X Capital is not publicly available right now. Admins can re-enable Publish Mode from Control Settings."
       />
     );
   return <>{children}</>;
@@ -594,7 +594,7 @@ function StatusPage({ title, message }: { title: string; message: string }) {
         <h1 className="text-3xl font-black tracking-tight">{title}</h1>
         <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{message}</p>
         <a
-          href="mailto:eazyxpro@support.com"
+          href="mailto:eazyxcapital@gmail.com"
           className="mt-6 inline-flex rounded-md border border-primary/40 px-4 py-2 text-sm font-semibold text-primary hover:bg-primary/10"
         >
           Email support
