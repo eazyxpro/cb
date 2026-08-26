@@ -174,15 +174,16 @@ function TopBar() {
   };
 
   return (
-    <header className="sticky top-0 z-40 border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+    <header className="sticky top-0 z-40 border-b border-cyan-400/15 bg-black/80 backdrop-blur-md supports-[backdrop-filter]:bg-black/60">
       <div className="mx-auto flex max-w-7xl items-center justify-between px-4 py-3 sm:px-6">
         <Link
           to="/"
           className="flex items-center gap-2 font-display text-lg font-black tracking-tight"
         >
-          <img src="/eazyxpro-logo.png" alt="Eazy X Capital" className="h-7 w-auto" />
-          <span className="text-primary">Eazy X Capital</span>
-          <span className="hidden text-foreground sm:inline">Chart Scanner</span>
+          <img src="/eazyxpro-logo.png" alt="Eazy X Capital" className="h-8 w-auto" />
+          <span className="hidden font-display text-base font-extrabold tracking-[-0.02em] sm:inline">
+            EAZYX <span className="text-cyan-400">CAPITAL</span>
+          </span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {email ? (
@@ -242,12 +243,26 @@ function TopBar() {
               </button>
             </>
           ) : (
-            <Link
-              to="/auth"
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-            >
-              Sign in
-            </Link>
+            <>
+              <span className="hidden items-center gap-5 text-xs font-medium text-neutral-300 md:flex">
+                <a href="#ai-scanner" className="transition hover:text-cyan-400">Platform</a>
+                <a href="#products" className="transition hover:text-cyan-400">Products</a>
+                <a href="/subscribe" className="transition hover:text-cyan-400">Pricing</a>
+                <a href="#faq" className="transition hover:text-cyan-400">Resources</a>
+              </span>
+              <Link
+                to="/auth"
+                className="hidden rounded-md px-3 py-1.5 text-xs font-semibold text-neutral-200 transition hover:text-white sm:inline-flex"
+              >
+                Login
+              </Link>
+              <Link
+                to="/auth"
+                className="rounded-full bg-cyan-400 px-4 py-1.5 text-xs font-bold uppercase tracking-wide text-black transition hover:bg-cyan-300"
+              >
+                Get Started
+              </Link>
+            </>
           )}
         </nav>
       </div>
@@ -618,6 +633,7 @@ function RootComponent() {
         </div>
         {isHome && <MobileBottomNav />}
       </AppStatusGate>
+      <SiteFooter />
     </QueryClientProvider>
   );
 }
