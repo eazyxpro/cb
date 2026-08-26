@@ -1,7 +1,7 @@
 {
-  "name": "Eazy X Capital — AI Chart Scanner",
-  "short_name": "Eazy X Capital",
-  "description": "AI chart analysis grounded in the Eazy X Capital strategy vault.",
+  "name": "EazyXPro — AI Chart Scanner",
+  "short_name": "EazyXPro",
+  "description": "AI chart analysis grounded in the EazyXPro strategy vault.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",

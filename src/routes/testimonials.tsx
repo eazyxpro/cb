@@ -4,7 +4,7 @@ import { authHeaders } from "@/components/AuthGate";
 import { Star, ThumbsUp, ShieldCheck, ImagePlus, X } from "lucide-react";
 
 export const Route = createFileRoute("/testimonials")({
-  head: () => ({ meta: [{ title: "Reviews — Eazy X Capital" }] }),
+  head: () => ({ meta: [{ title: "Reviews — EazyXPro" }] }),
   component: TestimonialsPage,
 });
 
@@ -58,7 +58,7 @@ function TestimonialsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-4xl font-bold tracking-tight sm:text-5xl">What traders are saying</h1>
-          <p className="mt-2 text-sm text-muted-foreground">Real feedback from Eazy X Capital users.</p>
+          <p className="mt-2 text-sm text-muted-foreground">Real feedback from EazyXPro users.</p>
         </div>
         <button
           onClick={() => setShowForm((v) => !v)}
@@ -86,7 +86,7 @@ function TestimonialsPage() {
           <div key={t.id} className="glass rounded-xl p-5">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
-                <span className="font-medium text-sm">{t.display_name || "Eazy X Capital user"}</span>
+                <span className="font-medium text-sm">{t.display_name || "EazyXPro user"}</span>
                 {t.verified && (
                   <span className="flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-medium text-primary">
                     <ShieldCheck className="h-3 w-3" /> Verified Customer

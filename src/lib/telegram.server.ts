@@ -81,13 +81,13 @@ export function testimonialCaption(t: {
   comment?: string | null;
 }) {
   return [
-    "<b>New Eazy X Capital Testimonial Pending Review</b>",
+    "<b>New EazyXPro Testimonial Pending Review</b>",
     `Name: ${escapeHtml(t.display_name || "Not provided")}`,
     `Plan: ${escapeHtml(t.plan_label || "Unknown")}`,
     `Email: ${escapeHtml(t.email || "Unknown")}`,
     t.comment ? `Comment: ${escapeHtml(t.comment)}` : null,
     "",
-    "Approve or reject this inside Eazy X Capital Control → Pending Testimonials.",
+    "Approve or reject this inside EazyXPro Control → Pending Testimonials.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -101,10 +101,10 @@ export function publicTestimonialCaption(t: {
   return [
     "<b>EAZYXPRO TESTIMONIAL</b>",
     t.display_name ? `From: ${escapeHtml(t.display_name)}` : null,
-    `Plan: ${escapeHtml(t.plan_label || "Eazy X Capital User")}`,
+    `Plan: ${escapeHtml(t.plan_label || "EazyXPro User")}`,
     t.comment ? `\n${escapeHtml(t.comment)}` : null,
     "",
-    "Powered by Eazy X Capital.",
+    "Powered by EazyXPro.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -127,7 +127,7 @@ export function signalText(s: Record<string, unknown>) {
     s.explanation ? `📝 AI Explanation: ${escapeHtml(String(s.explanation))}` : null,
     "",
     "⚠️ Manage your risk. This is AI-assisted market analysis and not financial advice.",
-    "Powered by Eazy X Capital.",
+    "Powered by EazyXPro.",
   ]
     .filter(Boolean)
     .join("\n");

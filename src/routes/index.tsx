@@ -11,16 +11,16 @@ import { getDeviceFingerprint } from "@/lib/device-fingerprint";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "Eazy X Capital — Scan Any Chart With the Eazy X Capital Strategy Vault" },
+      { title: "EazyXPro — Scan Any Chart With the EazyXPro Strategy Vault" },
       {
         name: "description",
         content:
-          "Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Auto-detects pair and timeframe, then scans it strictly through the Eazy X Capital strategy vault.",
+          "Drop any chart screenshot — Forex, Gold, Indices, Crypto, Stocks. Auto-detects pair and timeframe, then scans it strictly through the EazyXPro strategy vault.",
       },
-      { property: "og:title", content: "Eazy X Capital — AI Chart Scanner" },
+      { property: "og:title", content: "EazyXPro — AI Chart Scanner" },
       {
         property: "og:description",
-        content: "Scan trading charts with Eazy X Capital's private multi-strategy knowledge vault.",
+        content: "Scan trading charts with EazyXPro's private multi-strategy knowledge vault.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -357,12 +357,12 @@ function ScannerPage() {
           <br className="hidden sm:block" />
           <span className="bg-gradient-to-r from-primary via-emerald-300 to-primary/60 bg-clip-text text-transparent">
             {" "}
-            built for Eazy X Capital traders.
+            built for EazyXPro traders.
           </span>
         </h1>
         <p className="mx-auto mt-4 max-w-2xl text-sm text-muted-foreground sm:text-base">
           Upload your chart screenshot and let the scanner read structure, liquidity, timeframe,
-          entry zones, risk, and continuation context through the Eazy X Capital knowledge base.
+          entry zones, risk, and continuation context through the EazyXPro knowledge base.
         </p>
       </section>
 
@@ -372,7 +372,7 @@ function ScannerPage() {
           href="/testimonials"
           className="flex items-center justify-between rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm transition hover:bg-primary/10"
         >
-          <span>⭐ See what traders are saying about Eazy X Capital</span>
+          <span>⭐ See what traders are saying about EazyXPro</span>
           <span className="text-primary">Read reviews →</span>
         </a>
         {(analysisId || priorAnalysisId) && (
@@ -693,7 +693,7 @@ function ScannerPage() {
                 </p>
                 <p className="mt-1 text-sm text-muted-foreground">
                   Add what you notice if you want. The AI will still read the chart itself and run
-                  the full Eazy X Capital analysis.
+                  the full EazyXPro analysis.
                 </p>
                 <textarea
                   value={traderThesis}
