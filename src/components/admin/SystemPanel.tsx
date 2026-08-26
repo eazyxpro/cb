@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { AlertTriangle, Check, Copy } from "lucide-react";
 
-const ENV_TEMPLATE = `# ================= Eazy X Capital environment variables =================
+const ENV_TEMPLATE = `# ================= EazyXPro environment variables =================
 # Paste into Render -> Environment, then redeploy.
 # Lines starting with # are notes, they are ignored.
 

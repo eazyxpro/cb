@@ -7,15 +7,15 @@ import { Link } from "@tanstack/react-router";
 export const Route = createFileRoute("/subscribe")({
   head: () => ({
     meta: [
-      { title: "Eazy X Capital Pricing — Scanner & Signals" },
+      { title: "EazyXPro Pricing — Scanner & Signals" },
       {
         name: "description",
-        content: "Choose an Eazy X Capital AI chart scanner or trading signals plan, priced clearly in USD.",
+        content: "Choose an EazyXPro AI chart scanner or trading signals plan, priced clearly in USD.",
       },
-      { property: "og:title", content: "Eazy X Capital Pricing — Scanner & Signals" },
+      { property: "og:title", content: "EazyXPro Pricing — Scanner & Signals" },
       {
         property: "og:description",
-        content: "Compare Eazy X Capital scanner and signals plans with clear USD pricing.",
+        content: "Compare EazyXPro scanner and signals plans with clear USD pricing.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
@@ -204,7 +204,7 @@ function SubscribePage() {
         />
         <span>
           I understand that used purchased scan credits or tokens are not refundable. Unused
-          purchased credits or tokens may be considered for a refund under the Eazy X Capital refund
+          purchased credits or tokens may be considered for a refund under the EazyXPro refund
           policy. I agree to the{" "}
           <Link to="/legal/terms" className="font-medium text-primary underline underline-offset-2">
             Terms of Service

@@ -1,5 +1,5 @@
 /**
- * Eazy X Capital AI provider engine.
+ * EazyXPro AI provider engine.
  *
  * This keeps the new Admin UI, but restores the original reliable request path:
  * build the scanner prompt in /api/analyze, send multimodal AI SDK messages to an

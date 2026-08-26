@@ -6,7 +6,7 @@ import { getDeviceFingerprint } from "@/lib/device-fingerprint";
 export const Route = createFileRoute("/auth")({
   ssr: false,
   head: () => ({
-    meta: [{ title: "Sign in — Eazy X Capital" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Sign in — EazyXPro" }, { name: "robots", content: "noindex" }],
   }),
   component: AuthPage,
 });
@@ -128,7 +128,7 @@ function AuthPage() {
           to="/"
           className="mb-8 flex items-center justify-center font-display text-xl font-black"
         >
-          <span className="text-primary">Eazy X Capital</span>
+          <span className="text-primary">EazyXPro</span>
           <span className="ml-2">Chart Scanner</span>
         </Link>
 
