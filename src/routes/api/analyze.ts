@@ -4,7 +4,7 @@ import { AnalyzeChart, AiUnavailableError } from "@/lib/ai-providers.server";
 import { SYSTEM_PROMPT, buildStrategyCorpus } from "@/lib/analyzer-prompt.server";
 import { STRATEGY_LIBRARY } from "@/lib/strategy-library.server";
 import { authenticate } from "@/lib/server-auth.server";
-import { normalizeResult } from "@/lib/scan-engine.server";
+import { normalizeResult, runChartScan, ScanEngineError } from "@/lib/scan-engine.server";
 import {
   checkAndConsumeScanAllowance,
   commitBonusScanUsage,
@@ -59,6 +59,41 @@ export const Route = createFileRoute("/api/analyze")({
         return Response.json({ strategies: data ?? [] });
       },
       POST: async ({ request }) => {
+        // PIN-based access — no login, no scan limits, no DB writes.
+        // The homepage scanner sends x-rfg-pin after the user enters the PIN.
+        if (request.headers.get("x-rfg-pin") === "0401105261085") {
+          const body = (await request.json()) as AnalyzeBody;
+          if (!body?.images?.length) return new Response("images required", { status: 400 });
+          if (body.images.length > 10) return new Response("max 10 images", { status: 400 });
+
+          try {
+            const result = await runChartScan({
+              userId: "pin-guest",
+              images: body.images,
+              tradingMode: body.tradingMode ?? "auto",
+              extraInstruction: body.traderThesis || undefined,
+            });
+            return Response.json({ result, analysisId: null, reused: false });
+          } catch (e) {
+            if (e instanceof AiUnavailableError) {
+              console.error("[analyze] pin-guest AI failure", e.message, e.attempts);
+              return new Response(
+                "The scanner could not connect to the analysis engine. Check that an AI provider API key is set in the environment.",
+                { status: e.status >= 400 && e.status < 600 ? e.status : 503 },
+              );
+            }
+            if (e instanceof ScanEngineError) {
+              console.error("[analyze] pin-guest engine error", e.message);
+              return new Response(e.message, { status: e.status });
+            }
+            console.error("[analyze] pin-guest unexpected error", e);
+            return new Response(
+              "The scanner hit an unexpected error. Please try again.",
+              { status: 500 },
+            );
+          }
+        }
+
         let userId: string;
         try {
           const auth = await authenticate(request);

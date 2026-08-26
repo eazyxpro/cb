@@ -1,0 +1,14 @@
+{
+  "previewPort": 3000,
+  "healthPath": "/",
+  "startCommand": "docker compose -f docker-compose.base44.yml up -d",
+  "secrets": [
+    { "name": "SUPABASE_URL", "description": "Supabase project URL", "requiredAtBoot": false },
+    { "name": "VITE_SUPABASE_URL", "description": "Supabase project URL for browser", "requiredAtBoot": false },
+    { "name": "SUPABASE_PUBLISHABLE_KEY", "description": "Supabase anon/publishable key", "requiredAtBoot": false },
+    { "name": "VITE_SUPABASE_PUBLISHABLE_KEY", "description": "Supabase anon key for browser", "requiredAtBoot": false },
+    { "name": "SUPABASE_SERVICE_ROLE_KEY", "description": "Supabase service_role key (server-only)", "requiredAtBoot": false },
+    { "name": "GEMINI_API_KEY", "description": "Google AI Studio Gemini API key", "requiredAtBoot": false },
+    { "name": "PAYSTACK_SECRET_KEY", "description": "Paystack secret key", "requiredAtBoot": false }
+  ]
+}
