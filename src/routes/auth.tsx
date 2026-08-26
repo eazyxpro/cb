@@ -13,6 +13,12 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const googleOAuthEnabled = import.meta.env.VITE_ENABLE_GOOGLE_OAUTH === "true";
+  // Google OAuth only works on the official domain (its redirect URI is whitelisted there).
+  // In the Base44 preview the origin differs, so Google is hidden and email/password handles login.
+  const officialSite = import.meta.env.VITE_PUBLIC_APP_URL_OFFICIAL;
+  const isOfficialSite =
+    typeof window !== "undefined" && !!officialSite && window.location.origin === officialSite;
+  const googleEnabled = googleOAuthEnabled && isOfficialSite;
   const navigate = useNavigate();
   const [mode, setMode] = useState<"signin" | "signup">("signin");
   const [email, setEmail] = useState("");
