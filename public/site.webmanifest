@@ -1,14 +1,13 @@
 {
-  "name": "EazyXPro — AI Chart Scanner",
-  "short_name": "EazyXPro",
-  "description": "AI chart analysis grounded in the EazyXPro strategy vault.",
+  "name": "Coyn Booster — Trading Desk",
+  "short_name": "Coyn Booster",
+  "description": "Coyn Booster trading dashboard preview. MT5 execution is not connected.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#000000",
   "theme_color": "#000000",
   "icons": [
-    { "src": "/eazyxpro-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
-    { "src": "/eazyxpro-icon.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" },
-    { "src": "/apple-touch-icon.png", "sizes": "180x180", "type": "image/png" }
+    { "src": "/coyn-booster-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/coyn-booster-mark.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "maskable" }
   ]
 }

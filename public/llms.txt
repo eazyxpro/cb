@@ -1,2 +1,2 @@
-EazyXPro uses AI to analyze and summarize trading charts.
+Coyn Booster is a trading dashboard preview. MT5 execution is not connected.
 Contact: eazyxpro@support.com

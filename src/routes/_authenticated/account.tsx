@@ -4,7 +4,7 @@ import { KeyRound, MessageCircle, UserRound } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 
 export const Route = createFileRoute("/_authenticated/account")({
-  head: () => ({ meta: [{ title: "Account - EazyXPro" }] }),
+  head: () => ({ meta: [{ title: "Account - Coyn Booster" }] }),
   component: AccountPage,
 });
 
@@ -72,7 +72,7 @@ function AccountPage() {
       <p className="text-sm font-semibold text-primary">Account</p>
       <h1 className="mt-1 font-display text-3xl font-bold">Profile and security</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        Manage your EazyXPro account. Subscription controls and receipts are in Billing.
+        Manage your Coyn Booster account. Subscription controls and receipts are in Billing.
       </p>
       {error && (
         <div className="mt-6 rounded-md border border-destructive/40 bg-destructive/10 px-4 py-3 text-sm text-destructive">
@@ -145,7 +145,7 @@ function AccountPage() {
             <div>
               <h2 className="font-semibold">Support information</h2>
               <p className="mt-1 text-sm text-muted-foreground">
-                For account-specific help, contact EazyXPro support by email.
+                For account-specific help, contact Coyn Booster support by email.
               </p>
             </div>
           </div>

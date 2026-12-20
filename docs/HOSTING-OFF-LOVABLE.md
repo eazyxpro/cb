@@ -1,6 +1,6 @@
 # Production Hosting Checklist
 
-Current checklist for running EazyXPro AI Scanner independently on Render, Supabase, Gemini, and the custom domain.
+Current checklist for running Coyn Booster independently on Render, Supabase, Gemini, and a custom domain.
 
 ## 1. Supabase — own the database
 1. Sign up at https://supabase.com (or use existing org).

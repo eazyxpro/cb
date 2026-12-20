@@ -55,13 +55,14 @@ export const Route = createFileRoute("/api/ai-providers")({
         const { supabaseAdmin: raw } = await import("@/integrations/supabase/client.server");
 
         const supabaseAdmin = raw as any;
-        const { data: logs } = await supabaseAdmin
+        const { data: logs, error: logsError } = await supabaseAdmin
           .from("ai_logs")
           .select(
             "id, created_at, provider, model, success, failure_reason, response_ms, input_tokens, output_tokens, estimated_cost, purpose",
           )
           .order("created_at", { ascending: false })
           .limit(40);
+        if (logsError) return new Response(logsError.message, { status: 500 });
         return Response.json({
           config: redact(config),
           catalog: VISIBLE_PROVIDERS.map((entry) => ({

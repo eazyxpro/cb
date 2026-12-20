@@ -10,7 +10,7 @@ export class TradeExecutor {
       request,
       openedAt: new Date().toISOString(),
       status: "REJECTED",
-      reason: "Live trading is not enabled yet in EazyXPro.",
+      reason: "Live trading is not enabled yet in Coyn Booster.",
     };
   }
 

@@ -105,16 +105,20 @@ export async function checkAndConsumeScanAllowance(
     return { allowed: true, limit: null, used: 0, planCode: "admin", bonusEntitlementId: null };
   }
 
-  // 2. Load the profile for plan + manual unlimited-scans flag + trial window.
+  // 2. Load the profile for plan and any time-limited admin access grant.
   const { data: profile } = await supabaseAdmin
     .from("profiles")
     .select(
-      "plan_code, subscription_status, subscription_expires_at, has_unlimited_scans, trial_started_at, trial_ends_at",
+      "plan_code, subscription_status, subscription_expires_at, has_unlimited_scans, trial_started_at, trial_ends_at, manual_access_until",
     )
     .eq("id", userId)
     .maybeSingle();
 
   const planCode = (profile?.plan_code as string | undefined) ?? "free_trial";
+  const manualAccessUntil = profile?.manual_access_until
+    ? new Date(profile.manual_access_until as string).getTime()
+    : 0;
+  const manualAccessActive = manualAccessUntil > Date.now();
   const subscriptionExpiresAt = profile?.subscription_expires_at
     ? new Date(profile.subscription_expires_at).getTime()
     : 0;
@@ -147,7 +151,7 @@ export async function checkAndConsumeScanAllowance(
     .eq("id", "default")
     .maybeSingle();
 
-  if (settings && settings.trial_enabled === false) {
+  if (settings?.trial_enabled !== true && !manualAccessActive) {
     return {
       allowed: false,
       limit: 0,
@@ -164,7 +168,7 @@ export async function checkAndConsumeScanAllowance(
     ? new Date(profile.trial_started_at as string)
     : null;
 
-  if (trialEndsAt && Date.now() > trialEndsAt.getTime()) {
+  if (!manualAccessActive && trialEndsAt && Date.now() > trialEndsAt.getTime()) {
     const pack = await findUsableBonusPack(supabaseAdmin, userId);
     if (pack) {
       return {

@@ -1,28 +1,23 @@
-# EazyXPro Chart Scanner
+# Coyn Booster
 
-EazyXPro Chart Scanner is a premium AI trading chart scanner built with TanStack Start, React, Supabase, Google Gemini, Paystack, Telegram, and Firebase Web Push. It reads uploaded chart screenshots through the EazyXPro strategy vault and returns structured educational trade analysis, including entries, break-even guidance, targets, confidence, explanations, and re-entry workflow support.
+Coyn Booster is the rebranded continuation of the existing TanStack Start/React project. The home page is a **non-operational EA dashboard preview**. It does not connect to MT5, send orders, or run a background trading engine. Keep the existing strategy documents and scanner code; do not treat the dashboard preview as production trading software.
 
-This repository is migration-ready. The current migration branch is `vercel-agent/control-cleanup-fixes`.
+## Current state
 
-## Features
+- The UI uses a monochrome Coyn Booster brand and includes a recommended Exness signup link.
+- Account access still depends on the existing Supabase integration. Replit Auth and Replit-hosted AI are not configured.
+- The admin menu is focused on the overview, read-only scanner activity, strategy library, users/access, subscriptions/payments, and recorded AI usage.
+- The new migration disables public free trials and adds admin-granted temporary access; apply Supabase migrations to activate this behavior. Existing production accounts were not changed.
+- The strategy library and source PDFs are preserved. The current repository audit found 16 PDFs, 17 embedded entries, and 10 embedded texts clipped at 6,000 characters; these need source review before automation.
+- MT5 pairing, Exness server discovery, automated execution, risk enforcement, and continuous hosting remain unimplemented. Use an MT5-terminal EA architecture and demo testing before any live trading.
 
-- AI chart scanner for Forex, Gold, Indices, Crypto, Stocks, and any chart screenshot.
-- EazyXPro strategy vault and AI knowledge map.
-- Break-even and re-entry workflow.
-- Trial controls: enable/disable, trial days, scans per day, picture uploads per day.
-- Maintenance Mode and Publish Mode.
-- Maintenance access modes: everyone, paid members, trial users, or admins only.
-- Admin dashboard with members, approvals, strategies, AI knowledge, billing analytics, testimonials, signals, API integration checks, recommended brokers, and settings.
-- Admin member controls: promote/demote admin, ban/unban, delete, gift scans, deduct scans, upgrade/downgrade plans, unlimited scans.
-- Super Admin protection for original owner accounts.
-- Confirmation prompts for important admin actions.
-- Paystack checkout, callback, webhook, subscription activation, scan packs, Pro, and Elite.
-- Telegram bot integration for admin notifications, testimonials, and published AI signals.
-- Testimonials/reviews with username, country selector, flag, rating, date, message, and up to six compressed screenshots.
-- Recommended Broker popup and admin broker manager.
-- Firebase Web Push configuration checks.
-- Legal pages: Terms, Privacy, Risk Disclaimer, Refund Policy, About Us.
-- Purple/black EazyXPro visual theme and EazyXPro favicon.
+## Preserved project capabilities
+
+- Existing chart-analysis APIs and strategy retrieval remain in the codebase, but this dashboard preview does not expose a working chart-upload scanner.
+- Existing Supabase-backed accounts, strategy documents, and billing data integrations are preserved.
+- Admin role management, account suspension/reactivation, plan management, and subscription/payment visibility remain.
+- AI usage displays recent records, token totals, and estimated costs from the current AI request logs. It does not report Replit account credits.
+- Account deletion is disabled in the admin API to preserve records; admins can suspend a user's access while retaining their profile and history.
 
 ## Tech stack
 
@@ -197,8 +192,8 @@ That repair migration is idempotent and uses `CREATE TABLE IF NOT EXISTS` / `ADD
 3. Copy publishable/anon key to `SUPABASE_PUBLISHABLE_KEY` and `VITE_SUPABASE_PUBLISHABLE_KEY`.
 4. Copy service role key to `SUPABASE_SERVICE_ROLE_KEY`.
 5. Configure Auth redirect URLs for your production domain.
-6. Enable Email/Password auth.
-7. Enable Google provider if using Google login.
+6. Keep public signups disabled for the private dashboard preview.
+7. Enable Google provider for administrator sign-in (see Google OAuth setup below).
 8. Run SQL migrations.
 9. Create storage bucket `strategy-docs` if not created by migrations.
 
@@ -249,15 +244,18 @@ https://your-domain.com/api/paystack-webhook
 
 ## Google OAuth setup
 
-Google OAuth is handled by Supabase.
+Google OAuth is used only for the private admin sign-in screen. The server verifies
+the signed-in identity against the existing admin role/owner allowlist before granting
+access to the control portal. The app does not offer public registration.
 
 1. Create OAuth credentials in Google Cloud Console.
-2. Add redirect URL from Supabase Auth provider settings.
-3. Enable Google provider in Supabase Authentication → Providers.
-4. Add client ID and secret in Supabase.
-5. Set `VITE_ENABLE_GOOGLE_OAUTH=true` in your host.
-6. Redeploy.
-7. Test signup and login with Google.
+2. Enable Google in Supabase Authentication → Providers and add its client ID and secret.
+3. Add the Supabase callback URL from the provider settings to Google Cloud Console.
+4. Add your deployed app origin and `https://your-domain.com/auth` to Supabase Auth's allowed
+   redirect URLs.
+5. Set `VITE_ENABLE_GOOGLE_OAUTH=true` in the host and redeploy.
+6. Disable public signups in Supabase Auth so only pre-existing accounts can authenticate.
+7. Test with `karabojosephmaledu@gmail.com`, then verify a non-admin Google account is denied.
 
 ## Firebase Web Push setup
 

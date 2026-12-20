@@ -78,25 +78,24 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "EazyXPro — AI Trading Chart Analysis" },
+      { title: "Coyn Booster — Trading Desk Preview" },
       {
         name: "description",
         content:
-          "Upload Forex, Gold, Indices, or Crypto charts and get AI analysis grounded strictly in the EazyXPro strategy library.",
+          "Preview the Coyn Booster automated trading dashboard. MT5 execution is not connected.",
       },
-      { name: "author", content: "EazyXPro" },
-      { property: "og:title", content: "EazyXPro" },
+      { name: "author", content: "Coyn Booster" },
+      { property: "og:title", content: "Coyn Booster" },
       {
         property: "og:description",
-        content:
-          "Premium AI chart scanner. Multi-timeframe analysis, auto-detected pair, timeframe & trading style.",
+        content: "Coyn Booster trading dashboard preview. MT5 execution is not connected.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/eazyxpro-icon.png", type: "image/png" },
+      { rel: "icon", href: "/coyn-booster-mark.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "manifest", href: "/site.webmanifest" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
@@ -132,6 +131,8 @@ function TopBar() {
   const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
+    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
+      return;
     let cancelled = false;
     async function refresh() {
       const { supabase } = await import("@/integrations/supabase/client");
@@ -180,9 +181,9 @@ function TopBar() {
           to="/"
           className="flex items-center gap-2 font-display text-lg font-black tracking-tight"
         >
-          <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-7 w-auto" />
-          <span className="text-primary">EazyXPro</span>
-          <span className="hidden text-foreground sm:inline">Chart Scanner</span>
+          <img src="/coyn-booster-mark.svg" alt="" className="h-8 w-8" />
+          <span className="text-primary">Coyn Booster</span>
+          <span className="hidden text-foreground sm:inline">Trading Desk</span>
         </Link>
         <nav className="flex items-center gap-2 text-sm">
           {email ? (
@@ -190,7 +191,7 @@ function TopBar() {
               <Link
                 to="/"
                 className="inline-flex items-center gap-1 rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-primary hover:border-primary"
-                aria-label="Scanner"
+                aria-label="Dashboard"
               >
                 <svg
                   width="14"
@@ -205,32 +206,26 @@ function TopBar() {
                   <path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
                   <polyline points="9 22 9 12 15 12 15 22" />
                 </svg>
-                <span className="hidden sm:inline">Scanner</span>
-              </Link>
-              <Link
-                to="/history"
-                className="hidden sm:inline-flex rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent"
-              >
-                History
+                  <span className="hidden sm:inline">Dashboard</span>
               </Link>
               <a
-                href="/billing"
+                  href="/subscribe"
                 className="hidden sm:inline-flex rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent"
               >
-                Billing
+                  Plans
               </a>
               <a
                 href="/account"
                 className="hidden sm:inline-flex rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent"
               >
-                Account
+                Profile
               </a>
               {isAdmin && (
                 <Link
-                  to="/rfg-control-8k2m4x"
+                  to="/cb-control-no-acces"
                   className="inline-flex rounded-md border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary hover:bg-primary/20"
                 >
-                  Control
+                  CB Portal
                 </Link>
               )}
               <span className="hidden md:inline text-xs text-muted-foreground">{email}</span>
@@ -242,12 +237,17 @@ function TopBar() {
               </button>
             </>
           ) : (
-            <Link
-              to="/auth"
-              className="rounded-md bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground"
-            >
-              Sign in
-            </Link>
+            <>
+              <span className="rounded-full border border-primary/30 bg-primary/10 px-3 py-1.5 text-xs font-semibold text-primary">
+                Preview mode
+              </span>
+              <Link
+                to="/auth"
+                className="rounded-md border px-3 py-1.5 text-xs text-muted-foreground hover:text-foreground hover:bg-accent"
+              >
+                Admin sign-in
+              </Link>
+            </>
           )}
         </nav>
       </div>
@@ -258,6 +258,8 @@ function TopBar() {
 function MobileBottomNav() {
   const [isAuthed, setIsAuthed] = useState(false);
   useEffect(() => {
+    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY)
+      return;
     let cancelled = false;
     async function refresh() {
       const { supabase } = await import("@/integrations/supabase/client");
@@ -281,7 +283,7 @@ function MobileBottomNav() {
   return (
     <nav className="sm:hidden fixed bottom-3 left-3 right-3 z-40 glass rounded-2xl border shadow-lg">
       {isAuthed ? (
-        <div className="grid grid-cols-4 items-center px-2 py-2 text-[10px]">
+        <div className="grid grid-cols-3 items-center px-2 py-2 text-[10px]">
           <Link
             to="/"
             className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold"
@@ -299,30 +301,10 @@ function MobileBottomNav() {
               <path d="M4 4h16v16H4z" />
               <path d="M8 16l3-3 2 2 3-5" />
             </svg>
-            <span>Scanner</span>
-          </Link>
-          <Link
-            to="/history"
-            className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary"
-          >
-            <svg
-              width="20"
-              height="20"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M3 3v5h5" />
-              <path d="M3.05 13A9 9 0 1 0 6 5.3L3 8" />
-              <path d="M12 7v5l4 2" />
-            </svg>
-            <span>History</span>
+            <span>Dashboard</span>
           </Link>
           <a
-            href="/billing"
+            href="/subscribe"
             className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary"
           >
             <svg
@@ -338,7 +320,7 @@ function MobileBottomNav() {
               <rect width="20" height="14" x="2" y="5" rx="2" />
               <line x1="2" x2="22" y1="10" y2="10" />
             </svg>
-            <span>Billing</span>
+            <span>Plans</span>
           </a>
           <a
             href="/account"
@@ -357,7 +339,7 @@ function MobileBottomNav() {
               <circle cx="12" cy="8" r="4" />
               <path d="M20 21a8 8 0 0 0-16 0" />
             </svg>
-            <span>Settings</span>
+            <span>Profile</span>
           </a>
         </div>
       ) : (
@@ -381,8 +363,8 @@ function MobileBottomNav() {
             </svg>
             <span>Home</span>
           </Link>
-          <Link
-            to="/"
+          <a
+            href="/#bot"
             className="flex flex-col items-center gap-0.5 py-1 text-primary font-semibold"
           >
             <svg
@@ -399,9 +381,9 @@ function MobileBottomNav() {
               <path d="M8 16l3-3 2 2 3-5" />
             </svg>
             <span>Scan</span>
-          </Link>
-          <Link
-            to="/auth"
+          </a>
+          <a
+            href="/#strategies"
             className="flex flex-col items-center gap-0.5 py-1 text-muted-foreground hover:text-primary"
           >
             <svg
@@ -414,12 +396,11 @@ function MobileBottomNav() {
               strokeLinecap="round"
               strokeLinejoin="round"
             >
-              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
-              <polyline points="10 17 15 12 10 7" />
-              <line x1="15" x2="3" y1="12" y2="12" />
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2Z" />
             </svg>
-            <span>Sign in</span>
-          </Link>
+            <span>Strategies</span>
+          </a>
         </div>
       )}
     </nav>
@@ -462,10 +443,9 @@ const FOOTER_SOCIALS = [
 const FOOTER_NAV: Array<{ label: string; href: string; external?: boolean }> = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
-  { label: "AI Scanner", href: "/#ai-scanner" },
-  { label: "Trading Signals", href: "/#trading-signals" },
+  { label: "Bot dashboard", href: "/#bot" },
+  { label: "Strategies", href: "/#strategies" },
   { label: "Pricing", href: "/subscribe" },
-  { label: "Reviews", href: "/testimonials" },
   { label: "Contact", href: "mailto:eazyxpro@support.com", external: true },
   { label: "Privacy Policy", href: "/legal/privacy" },
   { label: "Terms", href: "/legal/terms" },
@@ -485,7 +465,10 @@ function SiteFooter() {
         }}
       />
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-8 px-4 py-12">
-        <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-9 w-auto opacity-95" />
+        <div className="flex items-center gap-2 font-display text-lg font-bold">
+          <img src="/coyn-booster-mark.svg" alt="" className="h-9 w-9" />
+          <span>Coyn Booster</span>
+        </div>
 
         <div className="flex flex-wrap items-center justify-center gap-3">
           {FOOTER_SOCIALS.map((s) => (
@@ -528,7 +511,7 @@ function SiteFooter() {
         <div className="h-px w-full max-w-3xl bg-border/50" />
 
         <div className="flex flex-col items-center gap-1 text-[11px] text-muted-foreground">
-          <span>© 2026 EazyXPro. All rights reserved.</span>
+          <span>© 2026 Coyn Booster. All rights reserved.</span>
           <span>Trading Forex and Leveraged Financial Instruments involves significant risk.</span>
         </div>
       </div>
@@ -546,6 +529,10 @@ function AppStatusGate({ children }: { children: ReactNode }) {
   } | null>(null);
 
   useEffect(() => {
+    if (!import.meta.env.VITE_SUPABASE_URL || !import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY) {
+      setStatus({ maintenance_mode: false, publish_mode: true });
+      return;
+    }
     let cancelled = false;
     void import("@/integrations/supabase/client")
       .then(async ({ supabase }) => {
@@ -568,19 +555,19 @@ function AppStatusGate({ children }: { children: ReactNode }) {
     };
   }, []);
 
-  if (!status || pathname.startsWith("/rfg-control-8k2m4x")) return <>{children}</>;
+  if (!status || pathname.startsWith("/cb-control-no-acces")) return <>{children}</>;
   if (status.maintenance_mode && status.allowed === false)
     return (
       <StatusPage
         title="Maintenance Mode"
-        message="EazyXPro is temporarily offline for your access level while admins complete updates. Please check back shortly."
+        message="Coyn Booster is temporarily offline for your access level while admins complete updates. Please check back shortly."
       />
     );
   if (!status.publish_mode && pathname !== "/auth")
     return (
       <StatusPage
         title="Launch Paused"
-        message="EazyXPro is not publicly available right now. Admins can re-enable Publish Mode from Control Settings."
+        message="Coyn Booster is not publicly available right now. Admins can re-enable Publish Mode from Control Settings."
       />
     );
   return <>{children}</>;

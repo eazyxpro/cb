@@ -26,17 +26,16 @@ import {
 } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { authHeaders } from "@/components/AuthGate";
-import { AiManagementPanel } from "@/components/admin/AiManagementPanel";
 import { SignalsPanel } from "@/components/admin/SignalsPanel";
 import { SystemPanel } from "@/components/admin/SystemPanel";
 
 
 import { BrandBackdrop } from "@/components/brand/BrandBackdrop";
 
-export const Route = createFileRoute("/_authenticated/rfg-control-8k2m4x")({
+export const Route = createFileRoute("/_authenticated/cb-control-no-acces")({
   head: () => ({
     meta: [
-      { title: "EazyXPro Control — EazyXPro" },
+      { title: "CB Control — Coyn Booster" },
       { name: "robots", content: "noindex, nofollow" },
     ],
   }),
@@ -183,11 +182,9 @@ interface AdminUser {
   status: "pending" | "approved" | "rejected" | "suspended";
   created_at: string;
   roles: string[];
-  scan_count: number;
-  has_unlimited_scans?: boolean;
+  manual_access_until?: string | null;
   plan_code?: string | null;
   subscription_status?: string | null;
-  bonus_scans_remaining?: number;
 }
 
 type BillingPayment = {
@@ -216,10 +213,20 @@ type BillingAnalytics = {
   payments: BillingPayment[];
 };
 
+interface AiUsageEntry {
+  id: string;
+  created_at: string;
+  provider: string;
+  model: string;
+  success: boolean;
+  input_tokens: number | null;
+  output_tokens: number | null;
+  estimated_cost: number | null;
+  purpose: string | null;
+}
+
 type Section =
-  | "aiManagement"
   | "comingSoon"
-  | "aiManagement"
   | "dashboard"
   | "scanner"
   | "strategies"
@@ -233,15 +240,14 @@ type Section =
   | "signals"
   | "journal"
   | "api"
-
   | "announcements"
   | "brokers"
   | "analytics"
   | "settings"
   | "system"
   | "about"
-  | "terms";
-
+  | "terms"
+  | "usage";
 
 function confirmContinue() {
   return window.confirm("Are you sure you want to continue?");
@@ -253,28 +259,17 @@ const NAV: Array<{
   icon: React.ComponentType<{ className?: string }>;
   group: string;
 }> = [
-  { id: "dashboard", label: "Dashboard", icon: LayoutDashboard, group: "Overview" },
-  { id: "scanner", label: "Scanner", icon: ScanLine, group: "Overview" },
-  { id: "strategies", label: "Strategy Library", icon: BookOpen, group: "AI" },
-  { id: "knowledge", label: "AI Knowledge", icon: Brain, group: "AI" },
-  { id: "signals", label: "Signals", icon: Radio, group: "AI" },
-  { id: "members", label: "Members", icon: Users, group: "Users" },
-  { id: "pending", label: "Pending Approvals", icon: UserPlus, group: "Users" },
-  { id: "active", label: "Active Users", icon: UserCheck, group: "Users" },
-  { id: "history", label: "Analysis History", icon: History, group: "Data" },
-  { id: "publishedTestimonials", label: "Reviews", icon: Trophy, group: "Users" },
-  { id: "journal", label: "Trading Journal", icon: NotebookPen, group: "Data" },
-  { id: "aiManagement", label: "AI Management", icon: SettingsIcon, group: "Platform" },
-  { id: "api", label: "API Integration", icon: SettingsIcon, group: "Platform" },
-  { id: "announcements", label: "Announcements", icon: Info, group: "Platform" },
-  { id: "brokers", label: "Recommended Brokers", icon: Trophy, group: "Platform" },
-  { id: "analytics", label: "Analytics", icon: BarChart3, group: "Platform" },
-  { id: "comingSoon", label: "Coming Soon", icon: Clock, group: "Platform" },
-  { id: "settings", label: "Settings", icon: SettingsIcon, group: "System" },
-  { id: "system", label: "System & Reset", icon: SettingsIcon, group: "System" },
-  { id: "about", label: "About", icon: Info, group: "System" },
-
-  { id: "terms", label: "Terms & Conditions", icon: FileText, group: "System" },
+  { id: "dashboard", label: "Overview", icon: LayoutDashboard, group: "Workspace" },
+  { id: "scanner", label: "Scanner activity", icon: ScanLine, group: "Workspace" },
+  { id: "strategies", label: "Strategy library", icon: BookOpen, group: "Workspace" },
+  { id: "members", label: "Users & access", icon: Users, group: "Management" },
+  {
+    id: "analytics",
+    label: "Subscriptions & payments",
+    icon: BarChart3,
+    group: "Management",
+  },
+  { id: "usage", label: "AI usage", icon: Brain, group: "Management" },
 ];
 
 function AdminPage() {
@@ -302,6 +297,8 @@ function AdminPage() {
     stopLosses: 0,
   });
   const [billingAnalytics, setBillingAnalytics] = useState<BillingAnalytics | null>(null);
+  const [aiUsage, setAiUsage] = useState<AiUsageEntry[]>([]);
+  const [aiUsageError, setAiUsageError] = useState("");
 
   const [brokers, setBrokers] = useState<Broker[]>([]);
   const [announcements, setAnnouncements] = useState<Announcement[]>([]);
@@ -310,21 +307,32 @@ function AdminPage() {
   const [userQuery, setUserQuery] = useState("");
 
   useEffect(() => {
-    (async () => {
-      const { data: userData } = await supabase.auth.getUser();
-      if (!userData.user) {
-        navigate({ to: "/auth" });
-        return;
+    let active = true;
+    async function verifyAdmin() {
+      try {
+        const response = await apiFetch("/api/admin-session");
+        if (response.status === 401) {
+          await navigate({ to: "/auth" });
+          return;
+        }
+        if (response.status === 403) {
+          await navigate({ to: "/" });
+          return;
+        }
+        if (!response.ok)
+          throw new Error(`Admin access could not be verified (HTTP ${response.status}).`);
+        if (active) setAllowed(true);
+      } catch (error) {
+        console.error("[admin-access]", error);
+        await navigate({ to: "/auth" });
+      } finally {
+        if (active) setChecked(true);
       }
-      const { data: roles } = await supabase
-        .from("user_roles")
-        .select("role")
-        .eq("user_id", userData.user.id);
-      const isAdmin = (roles ?? []).some((r) => r.role === "admin" || r.role === "super_admin");
-      setAllowed(isAdmin);
-      setChecked(true);
-      if (!isAdmin) navigate({ to: "/" });
-    })();
+    }
+    void verifyAdmin();
+    return () => {
+      active = false;
+    };
   }, [navigate]);
 
   const loadStrategies = useCallback(async () => {
@@ -386,6 +394,16 @@ function AdminPage() {
     const res = await apiFetch("/api/admin-billing");
     if (res.ok) setBillingAnalytics(await res.json());
   }, []);
+  const loadAiUsage = useCallback(async () => {
+    const res = await apiFetch("/api/ai-providers");
+    if (!res.ok) {
+      setAiUsageError(await res.text());
+      return;
+    }
+    const data = await res.json();
+    setAiUsage(data.logs ?? []);
+    setAiUsageError("");
+  }, []);
   const loadBuiltinStrategies = useCallback(async () => {
     const res = await apiFetch("/api/strategy-library");
     if (res.ok) {
@@ -413,23 +431,15 @@ function AdminPage() {
     loadStrategies();
     loadHistory();
     loadUsers();
-    loadTestimonials();
-    loadSignals();
     loadBillingAnalytics();
-    loadBuiltinStrategies();
-    loadBrokers();
-    loadAnnouncements();
+    loadAiUsage();
   }, [
     allowed,
     loadStrategies,
     loadHistory,
     loadUsers,
-    loadTestimonials,
-    loadSignals,
     loadBillingAnalytics,
-    loadBuiltinStrategies,
-    loadBrokers,
-    loadAnnouncements,
+    loadAiUsage,
   ]);
 
 
@@ -482,16 +492,13 @@ function AdminPage() {
       patch: {
         status?: AdminUser["status"];
         roleAction?: "grant_admin" | "revoke_admin";
-        unlimitedScans?: boolean;
-        giftScans?: number;
-        reduceScans?: number;
         convertToPlan?: "free_trial" | "pro" | "elite";
-        deleteUser?: boolean;
+        grantAccessHours?: number;
       },
     ) => {
       if (!confirmContinue()) return;
       const res = await apiFetch("/api/admin-users", {
-        method: patch.deleteUser ? "DELETE" : "PATCH",
+        method: "PATCH",
         headers: { "content-type": "application/json" },
         body: JSON.stringify({ id, ...patch }),
       });
@@ -509,13 +516,11 @@ function AdminPage() {
   const stats = useMemo(
     () => ({
       total: users.length,
-      pending: users.filter((u) => u.status === "pending").length,
       active: users.filter((u) => u.status === "approved").length,
       suspended: users.filter((u) => u.status === "suspended").length,
       strategies: strategies.length,
       enabledStrategies: strategies.filter((s) => s.enabled).length,
       scans: analyses.length,
-      trialUsers: users.filter((u) => (u.plan_code ?? "free_trial") === "free_trial").length,
       proSubscribers: users.filter(
         (u) => u.plan_code === "pro" && u.subscription_status === "active",
       ).length,
@@ -523,7 +528,7 @@ function AdminPage() {
         (u) => u.plan_code === "elite" && u.subscription_status === "active",
       ).length,
     }),
-    [users, strategies, analyses, builtinStrategyCount],
+    [users, strategies, analyses],
   );
 
   if (!checked)
@@ -547,7 +552,7 @@ function AdminPage() {
         <div className="flex items-center justify-between px-3 py-4 border-b">
           {!collapsed && (
             <span className="text-xs font-bold uppercase tracking-widest text-primary">
-              EazyXPro Control
+              CB Control
             </span>
           )}
           <button
@@ -621,7 +626,7 @@ function AdminPage() {
               className="fixed inset-y-0 left-0 z-50 w-64 border-r bg-surface md:hidden overflow-y-auto"
             >
               <div className="px-3 py-4 border-b text-xs font-bold uppercase tracking-widest text-primary">
-                EazyXPro Control
+                CB Control
               </div>
               <nav className="p-2 space-y-4">
                 {Object.entries(groups).map(([group, items]) => (
@@ -669,7 +674,7 @@ function AdminPage() {
               <h1 className="text-lg font-bold">
                 {NAV.find((n) => n.id === section)?.label ?? "Dashboard"}
               </h1>
-              <p className="text-xs text-muted-foreground">EazyXPro admin console</p>
+              <p className="text-xs text-muted-foreground">CB owner console</p>
             </div>
           </div>
           <div className="rounded-md border border-primary/40 bg-primary/10 px-3 py-1 text-[11px] text-primary">
@@ -777,7 +782,6 @@ function AdminPage() {
             />
           )}
           {section === "journal" && <JournalRollupView analyses={analyses} />}
-          {section === "aiManagement" && <AiManagementPanel authHeaders={authHeaders} />}
           {section === "api" && <IntegrationVerificationView />}
           {section === "comingSoon" && <ComingSoonView />}
           {section === "announcements" && (
@@ -790,19 +794,21 @@ function AdminPage() {
             <BrokerManagementView brokers={brokers} onChange={loadBrokers} />
           )}
           {section === "analytics" && (
-            <BillingAnalyticsView data={billingAnalytics} trialUsers={stats.trialUsers} />
+            <BillingAnalyticsView data={billingAnalytics} />
+          )}
+          {section === "usage" && (
+            <AiUsageView logs={aiUsage} error={aiUsageError} onRefresh={loadAiUsage} />
           )}
           {section === "settings" && <TrialSettingsView />}
           {section === "system" && <SystemPanel authHeaders={authHeaders} />}
 
           {section === "about" && (
             <div className="glass rounded-xl p-6 max-w-3xl">
-              <h2 className="text-xl font-bold mb-2">About EazyXPro</h2>
+              <h2 className="text-xl font-bold mb-2">About Coyn Booster</h2>
               <p className="text-sm text-muted-foreground leading-relaxed">
-                EazyXPro is a premium trading assistant that analyzes uploaded chart screenshots
-                against the administrator's proprietary strategy library. It saves traders hours of
-                screen time by delivering a structured plan — entry, stop, targets, and the
-                confluences behind them — using only the rules in the EazyXPro vault.
+                Coyn Booster is a trading dashboard preview. MT5 integration and automated
+                execution are not connected. Existing strategy documents and chart-analysis
+                services remain preserved for later integration.
               </p>
             </div>
           )}
@@ -810,7 +816,7 @@ function AdminPage() {
             <div className="glass rounded-xl p-6 max-w-3xl prose prose-invert prose-sm">
               <h2 className="text-xl font-bold mb-2">Terms & Conditions</h2>
               <p className="text-sm text-muted-foreground">
-                EazyXPro provides educational trading analysis. Signals are generated from the
+                Coyn Booster provides educational trading analysis. Signals are generated from the
                 administrator's uploaded strategies and are not financial advice. Users trade at
                 their own risk. By using the platform you agree not to redistribute strategy content
                 or reverse-engineer the analysis engine.
@@ -831,49 +837,38 @@ function DashboardView({
 }: {
   stats: {
     total: number;
-    pending: number;
     active: number;
     suspended: number;
     strategies: number;
     enabledStrategies: number;
     scans: number;
-    trialUsers: number;
     proSubscribers: number;
     eliteSubscribers: number;
   };
   onGo: (s: Section) => void;
 }) {
   const cards = [
-    { label: "Total Members", value: stats.total, icon: Users, go: "members" as const },
+    { label: "Users", value: stats.total, icon: Users, go: "members" as const },
+    { label: "Active users", value: stats.active, icon: UserCheck, go: "members" as const },
+    { label: "Suspended users", value: stats.suspended, icon: Users, go: "members" as const },
     {
-      label: "Pending Approvals",
-      value: stats.pending,
-      icon: UserPlus,
-      go: "pending" as const,
-      accent: stats.pending > 0,
-    },
-    { label: "Active Users", value: stats.active, icon: UserCheck, go: "active" as const },
-    { label: "Suspended", value: stats.suspended, icon: Users, go: "members" as const },
-    {
-      label: "Strategies",
+      label: "Enabled strategies",
       value: `${stats.enabledStrategies}/${stats.strategies}`,
       icon: BookOpen,
       go: "strategies" as const,
     },
-    { label: "Total Scans", value: stats.scans, icon: History, go: "history" as const },
-    { label: "Trial Users", value: stats.trialUsers, icon: Clock, go: "members" as const },
-    { label: "Pro Subscribers", value: stats.proSubscribers, icon: Trophy, go: "members" as const },
+    { label: "Chart scans", value: stats.scans, icon: History, go: "scanner" as const },
     {
-      label: "Elite Subscribers",
-      value: stats.eliteSubscribers,
+      label: "Active subscriptions",
+      value: stats.proSubscribers + stats.eliteSubscribers,
       icon: Trophy,
-      go: "members" as const,
+      go: "analytics" as const,
     },
   ];
   return (
     <div className="relative isolate">
       <BrandBackdrop intensity={0.8} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {cards.map((c, i) => {
           const Icon = c.icon;
           return (
@@ -881,7 +876,7 @@ function DashboardView({
               key={c.label}
               onClick={() => onGo(c.go)}
               style={{ animationDelay: `${i * 45}ms` }}
-              className={`glass-card hover-lift sheen rise-in rounded-2xl p-5 text-left ${c.accent ? "border-primary/50 ring-1 ring-primary/30" : ""}`}
+              className="glass-card hover-lift sheen rise-in rounded-2xl p-5 text-left"
             >
               <div className="flex items-center justify-between">
                 <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-muted-foreground">
@@ -911,7 +906,7 @@ const COMING_SOON = [
   },
   {
     title: "MT5 Auto Trading",
-    desc: "Push validated EazyXPro setups straight to MetaTrader 5 with managed risk.",
+    desc: "Push validated Coyn Booster setups straight to MetaTrader 5 with managed risk.",
   },
   {
     title: "Broker Synchronization",
@@ -980,9 +975,10 @@ function LiveScannerView({
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="text-xl font-bold">Live scanner monitor</h2>
+          <h2 className="text-xl font-bold">Scanner activity</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            Read-only view of the latest saved AI scans across the platform.
+            Read-only view of recent saved analysis results. The scanner is not launched from this
+            preview.
           </p>
         </div>
         <div className="flex gap-2">
@@ -996,7 +992,7 @@ function LiveScannerView({
             onClick={onOpenScanner}
             className="rounded-md bg-primary px-3 py-2 text-xs font-semibold text-primary-foreground"
           >
-            Open scanner
+            Open dashboard preview
           </button>
         </div>
       </div>
@@ -1616,7 +1612,7 @@ function AnnouncementManagementView({
     <div className="grid gap-6 xl:grid-cols-[380px_1fr]">
       <section className="glass h-fit rounded-xl p-5">
         <div className="flex items-center gap-3">
-          <img src="/eazyxpro-logo.png" alt="EazyXPro" className="h-10 w-10 rounded-md object-contain" />
+          <img src="/coyn-booster-mark.svg" alt="Coyn Booster" className="h-10 w-10 rounded-md object-contain" />
           <div>
             <p className="text-[10px] font-semibold uppercase tracking-widest text-primary">
               Public announcements
@@ -1700,7 +1696,7 @@ function AnnouncementManagementView({
             <article key={announcement.id} className="glass rounded-xl p-5">
               <div className="flex flex-wrap items-start justify-between gap-3">
                 <div className="flex min-w-0 items-start gap-3">
-                  <img src="/eazyxpro-logo.png" alt="" className="h-9 w-9 shrink-0 rounded-md object-contain" />
+                  <img src="/coyn-booster-mark.svg" alt="" className="h-9 w-9 shrink-0 rounded-md object-contain" />
                   <div className="min-w-0">
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-semibold">{announcement.title}</h3>
@@ -1986,13 +1982,7 @@ function IntegrationVerificationView() {
   );
 }
 
-function BillingAnalyticsView({
-  data,
-  trialUsers,
-}: {
-  data: BillingAnalytics | null;
-  trialUsers: number;
-}) {
+function BillingAnalyticsView({ data }: { data: BillingAnalytics | null }) {
   if (!data)
     return (
       <div className="glass rounded-xl p-6 text-sm text-muted-foreground">
@@ -2002,7 +1992,6 @@ function BillingAnalyticsView({
   const { summary, payments } = data;
   const cards = [
     { label: "Active subscribers", value: summary.activeSubscribers },
-    { label: "Trial users", value: trialUsers },
     { label: "Cancellation queue", value: summary.cancelledAtPeriodEnd },
     {
       label: "Monthly recurring revenue",
@@ -2077,6 +2066,111 @@ function BillingAnalyticsView({
   );
 }
 
+function AiUsageView({
+  logs,
+  error,
+  onRefresh,
+}: {
+  logs: AiUsageEntry[];
+  error: string;
+  onRefresh: () => void;
+}) {
+  const totals = logs.reduce(
+    (result, log) => ({
+      requests: result.requests + 1,
+      tokens: result.tokens + Number(log.input_tokens ?? 0) + Number(log.output_tokens ?? 0),
+      cost: result.cost + Number(log.estimated_cost ?? 0),
+    }),
+    { requests: 0, tokens: 0, cost: 0 },
+  );
+
+  return (
+    <div className="space-y-5">
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="text-xl font-bold">AI usage</h2>
+          <p className="mt-1 text-sm text-muted-foreground">
+            Latest recorded model requests and their token/cost estimates.
+          </p>
+        </div>
+        <button type="button" onClick={onRefresh} className="rounded-md border px-3 py-2 text-xs">
+          Refresh
+        </button>
+      </div>
+      <div className="rounded-xl border border-border/70 bg-muted/40 p-4 text-sm text-muted-foreground">
+        This panel reports requests recorded by Coyn Booster. It does not show Replit account
+        credits or billing balances; those require a separate supported Replit usage integration.
+      </div>
+      {error && (
+        <div
+          role="alert"
+          className="rounded-xl border border-destructive/50 p-4 text-sm text-destructive"
+        >
+          Usage data could not be loaded: {error}
+        </div>
+      )}
+      <div className="grid gap-3 sm:grid-cols-3">
+        <UsageMetric label="Requests shown" value={totals.requests} />
+        <UsageMetric label="Tokens shown" value={totals.tokens.toLocaleString()} />
+        <UsageMetric label="Estimated cost shown" value={`$${totals.cost.toFixed(4)}`} />
+      </div>
+      <div className="overflow-hidden rounded-xl border border-border/70">
+        <div className="border-b px-4 py-3 font-semibold">Recent requests (up to 40)</div>
+        {logs.length === 0 ? (
+          <p className="p-5 text-sm text-muted-foreground">No AI request records are available.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="bg-muted/50 text-[10px] uppercase tracking-wider text-muted-foreground">
+                <tr>
+                  <th className="p-3">Time</th>
+                  <th className="p-3">Provider / model</th>
+                  <th className="p-3">Purpose</th>
+                  <th className="p-3">Tokens</th>
+                  <th className="p-3">Est. cost</th>
+                  <th className="p-3">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {logs.map((log) => (
+                  <tr key={log.id} className="border-t">
+                    <td className="whitespace-nowrap p-3 text-xs text-muted-foreground">
+                      {new Date(log.created_at).toLocaleString()}
+                    </td>
+                    <td className="p-3">
+                      <div>{log.provider}</div>
+                      <div className="text-xs text-muted-foreground">{log.model}</div>
+                    </td>
+                    <td className="p-3">{log.purpose ?? "—"}</td>
+                    <td className="p-3">
+                      {(
+                        Number(log.input_tokens ?? 0) + Number(log.output_tokens ?? 0)
+                      ).toLocaleString()}
+                    </td>
+                    <td className="p-3">${Number(log.estimated_cost ?? 0).toFixed(4)}</td>
+                    <td className="p-3">{log.success ? "Success" : "Failed"}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function UsageMetric({ label, value }: { label: string; value: string | number }) {
+  return (
+    <div className="rounded-xl border border-border/70 bg-card p-4">
+      <p className="text-[10px] font-semibold uppercase tracking-wider text-muted-foreground">
+        {label}
+      </p>
+      <p className="mt-2 text-2xl font-bold">{value}</p>
+    </div>
+  );
+}
+
 function UsersView({
   users,
   userQuery,
@@ -2094,11 +2188,8 @@ function UsersView({
     id: string,
     patch: {
       roleAction?: "grant_admin" | "revoke_admin";
-      unlimitedScans?: boolean;
-      giftScans?: number;
-      reduceScans?: number;
       convertToPlan?: "free_trial" | "pro" | "elite";
-      deleteUser?: boolean;
+      grantAccessHours?: number;
     },
   ) => void;
   title: string;
@@ -2107,9 +2198,15 @@ function UsersView({
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="text-base font-semibold">
-          {title} <span className="text-muted-foreground font-normal">· {users.length}</span>
-        </h2>
+        <div>
+          <h2 className="text-base font-semibold">
+            {title} <span className="text-muted-foreground font-normal">· {users.length}</span>
+          </h2>
+          <p className="mt-1 text-xs text-muted-foreground">
+            Suspend access to preserve accounts and history. Public free trials are paused; admins
+            can grant temporary access.
+          </p>
+        </div>
         <div className="relative">
           <Search className="absolute left-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted-foreground" />
           <input
@@ -2131,7 +2228,7 @@ function UsersView({
                   <th className="p-3">User</th>
                   <th className="p-3">Status</th>
                   <th className="p-3">Role</th>
-                  <th className="p-3">Scans</th>
+                  <th className="p-3">Plan</th>
                   <th className="p-3">Joined</th>
                   <th className="p-3 text-right">Actions</th>
                 </tr>
@@ -2142,11 +2239,6 @@ function UsersView({
                     <td className="p-3">
                       <div className="font-medium">{u.full_name || "—"}</div>
                       <div className="text-xs text-muted-foreground">{u.email}</div>
-                      <div className="mt-1 text-[10px] text-muted-foreground">
-                        {u.plan_code ?? "free_trial"} · {u.subscription_status ?? "none"}
-                        {u.has_unlimited_scans ? " · unlimited scans" : ""}
-                        {u.bonus_scans_remaining ? ` · +${u.bonus_scans_remaining} gifted` : ""}
-                      </div>
                     </td>
                     <td className="p-3">
                       <StatusBadge status={u.status} />
@@ -2165,7 +2257,18 @@ function UsersView({
                         <span className="text-muted-foreground">user</span>
                       )}
                     </td>
-                    <td className="p-3 mono text-xs">{u.scan_count}</td>
+                    <td className="p-3 text-xs capitalize">
+                      {u.plan_code && u.plan_code !== "free_trial" ? u.plan_code : "Free access"} ·{" "}
+                      {u.subscription_status ?? "none"}
+                      {u.manual_access_until && (
+                        <div className="mt-1 text-[10px] text-muted-foreground">
+                          {new Date(u.manual_access_until).getTime() > Date.now()
+                            ? "Temporary access until"
+                            : "Temporary access expired"}{" "}
+                          {new Date(u.manual_access_until).toLocaleString()}
+                        </div>
+                      )}
+                    </td>
                     <td className="p-3 text-xs text-muted-foreground">
                       {new Date(u.created_at).toLocaleDateString()}
                     </td>
@@ -2192,7 +2295,7 @@ function UsersView({
                             onClick={() => onStatus(u.id, "suspended")}
                             className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent"
                           >
-                            Ban
+                            Suspend
                           </button>
                         )}
                         {u.status === "suspended" && (
@@ -2200,7 +2303,7 @@ function UsersView({
                             onClick={() => onStatus(u.id, "approved")}
                             className="rounded-md border border-primary/50 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10"
                           >
-                            Unban
+                            Reactivate
                           </button>
                         )}
                         {u.roles.includes("admin") ? (
@@ -2216,22 +2319,6 @@ function UsersView({
                             className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10"
                           >
                             Make admin
-                          </button>
-                        )}
-                        <button
-                          onClick={() =>
-                            onUserPatch(u.id, { unlimitedScans: !u.has_unlimited_scans })
-                          }
-                          className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent"
-                        >
-                          {u.has_unlimited_scans ? "Limit scans" : "Unlimited scans"}
-                        </button>
-                        {u.plan_code !== "free_trial" && (
-                          <button
-                            onClick={() => onUserPatch(u.id, { convertToPlan: "free_trial" })}
-                            className="rounded-md border px-2.5 py-1 text-[11px] hover:bg-accent"
-                          >
-                            Downgrade to Trial
                           </button>
                         )}
                         {u.plan_code !== "pro" && (
@@ -2250,22 +2337,10 @@ function UsersView({
                             Upgrade to Elite
                           </button>
                         )}
-                        <GiftScansControl
-                          userId={u.id}
-                          onGift={(amount) => onUserPatch(u.id, { giftScans: amount })}
+                        <GrantAccessControl
+                          disabled={u.status !== "approved"}
+                          onGrant={(hours) => onUserPatch(u.id, { grantAccessHours: hours })}
                         />
-                        <ReduceScansControl
-                          userId={u.id}
-                          onReduce={(amount) => onUserPatch(u.id, { reduceScans: amount })}
-                        />
-                        <button
-                          onClick={() => {
-                            onUserPatch(u.id, { deleteUser: true });
-                          }}
-                          className="rounded-md border border-destructive/40 px-2.5 py-1 text-[11px] text-destructive hover:bg-destructive/10"
-                        >
-                          Delete
-                        </button>
                       </div>
                     </td>
                   </tr>
@@ -2275,6 +2350,40 @@ function UsersView({
           </div>
         )}
       </div>
+    </div>
+  );
+}
+
+function GrantAccessControl({
+  disabled,
+  onGrant,
+}: {
+  disabled: boolean;
+  onGrant: (hours: number) => void;
+}) {
+  const [hours, setHours] = useState(24);
+  return (
+    <div className="flex items-center gap-1">
+      <select
+        aria-label="Temporary access duration"
+        value={hours}
+        onChange={(event) => setHours(Number(event.target.value))}
+        disabled={disabled}
+        className="rounded-md border bg-background px-2 py-1 text-[11px] disabled:opacity-50"
+      >
+        <option value={1}>1 hour</option>
+        <option value={24}>1 day</option>
+        <option value={168}>7 days</option>
+        <option value={720}>30 days</option>
+      </select>
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onGrant(hours)}
+        className="rounded-md border border-primary/40 px-2.5 py-1 text-[11px] text-primary hover:bg-primary/10 disabled:opacity-50"
+      >
+        Grant access
+      </button>
     </div>
   );
 }
@@ -3002,7 +3111,7 @@ function StrategyIntakePanel({
         </p>
         <h2 className="mt-1 font-semibold">Upload strategy PDF</h2>
         <p className="mt-1 text-xs leading-relaxed text-muted-foreground">
-          EazyXPro AI extracts the complete document and its trading concepts. Nothing reaches the
+          Coyn Booster AI extracts the complete document and its trading concepts. Nothing reaches the
           scanner until you approve it.
         </p>
       </div>

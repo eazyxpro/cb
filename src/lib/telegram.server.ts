@@ -81,13 +81,13 @@ export function testimonialCaption(t: {
   comment?: string | null;
 }) {
   return [
-    "<b>New EazyXPro Testimonial Pending Review</b>",
+    "<b>New Coyn Booster Testimonial Pending Review</b>",
     `Name: ${escapeHtml(t.display_name || "Not provided")}`,
     `Plan: ${escapeHtml(t.plan_label || "Unknown")}`,
     `Email: ${escapeHtml(t.email || "Unknown")}`,
     t.comment ? `Comment: ${escapeHtml(t.comment)}` : null,
     "",
-    "Approve or reject this inside EazyXPro Control → Pending Testimonials.",
+    "Approve or reject this inside Coyn Booster Control.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -101,10 +101,10 @@ export function publicTestimonialCaption(t: {
   return [
     "<b>EAZYXPRO TESTIMONIAL</b>",
     t.display_name ? `From: ${escapeHtml(t.display_name)}` : null,
-    `Plan: ${escapeHtml(t.plan_label || "EazyXPro User")}`,
+    `Plan: ${escapeHtml(t.plan_label || "Coyn Booster User")}`,
     t.comment ? `\n${escapeHtml(t.comment)}` : null,
     "",
-    "Powered by EazyXPro.",
+    "Powered by Coyn Booster.",
   ]
     .filter(Boolean)
     .join("\n");
@@ -112,7 +112,7 @@ export function publicTestimonialCaption(t: {
 
 export function signalText(s: Record<string, unknown>) {
   return [
-    "🚨 EAZYXPRO AI",
+    "🚨 COYN BOOSTER AI",
     `📈 Pair: ${escapeHtml(String(s.pair || "Unknown"))}`,
     `🕒 Timeframe: ${escapeHtml(String(s.timeframe || "Auto"))}`,
     `📊 Direction: ${escapeHtml(String(s.direction || "WAIT"))}`,
@@ -127,7 +127,7 @@ export function signalText(s: Record<string, unknown>) {
     s.explanation ? `📝 AI Explanation: ${escapeHtml(String(s.explanation))}` : null,
     "",
     "⚠️ Manage your risk. This is AI-assisted market analysis and not financial advice.",
-    "Powered by EazyXPro.",
+    "Powered by Coyn Booster.",
   ]
     .filter(Boolean)
     .join("\n");

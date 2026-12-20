@@ -4,7 +4,7 @@ import { authHeaders } from "@/components/AuthGate";
 
 export const Route = createFileRoute("/_authenticated/history")({
   head: () => ({
-    meta: [{ title: "Trading Journal — EazyXPro" }, { name: "robots", content: "noindex" }],
+    meta: [{ title: "Trading Journal — Coyn Booster" }, { name: "robots", content: "noindex" }],
   }),
   component: HistoryPage,
 });

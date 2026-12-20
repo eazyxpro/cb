@@ -192,10 +192,10 @@ export const Route = createFileRoute("/api/admin-settings")({
             .eq("id", "default")
             .maybeSingle();
           if (error && isMissingSchema(error))
-            return Response.json({ trial_enabled: true, trial_days: 3 });
+            return Response.json({ trial_enabled: false, trial_days: 3 });
           if (error) return new Response(error.message, { status: 500 });
           return Response.json({
-            trial_enabled: data?.trial_enabled ?? true,
+            trial_enabled: data?.trial_enabled ?? false,
             trial_days: data?.trial_days ?? 3,
           });
         }
@@ -343,7 +343,7 @@ export const Route = createFileRoute("/api/admin-settings")({
               maintenance_mode: false,
               publish_mode: true,
               maintenance_access_mode: "admins",
-              trial_enabled: true,
+              trial_enabled: false,
               trial_days: 3,
               trial_scan_limit_daily: 5,
               trial_scan_limit_total: null,

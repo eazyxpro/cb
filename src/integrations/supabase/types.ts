@@ -343,6 +343,7 @@ export type Database = {
           full_name: string | null
           has_unlimited_scans: boolean
           id: string
+          manual_access_until: string | null
           plan: Database["public"]["Enums"]["member_plan"]
           plan_code: string
           retention_delete_after: string | null
@@ -362,6 +363,7 @@ export type Database = {
           full_name?: string | null
           has_unlimited_scans?: boolean
           id: string
+          manual_access_until?: string | null
           plan?: Database["public"]["Enums"]["member_plan"]
           plan_code?: string
           retention_delete_after?: string | null
@@ -381,6 +383,7 @@ export type Database = {
           full_name?: string | null
           has_unlimited_scans?: boolean
           id?: string
+          manual_access_until?: string | null
           plan?: Database["public"]["Enums"]["member_plan"]
           plan_code?: string
           retention_delete_after?: string | null

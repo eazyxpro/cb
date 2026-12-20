@@ -1,7 +1,7 @@
 import { motion } from "framer-motion";
 
 /**
- * Subtle animated EazyXPro watermark + soft orange lighting + drifting particles.
+ * Subtle animated Coyn Booster watermark + monochrome lighting + drifting particles.
  * Purely decorative, pointer-events none, very low opacity.
  */
 export function BrandBackdrop({ intensity = 1 }: { intensity?: number }) {
@@ -23,7 +23,7 @@ export function BrandBackdrop({ intensity = 1 }: { intensity?: number }) {
       <div className="absolute inset-0 opacity-[0.035] [background-image:linear-gradient(rgba(255,255,255,0.6)_1px,transparent_1px),linear-gradient(90deg,rgba(255,255,255,0.6)_1px,transparent_1px)] [background-size:48px_48px]" />
       {/* floating watermark */}
       <img
-        src="/eazyxpro-icon.png"
+        src="/coyn-booster-mark.svg"
         alt=""
         className="float-slow absolute right-[-4%] top-1/2 w-[52%] max-w-[520px] -translate-y-1/2 select-none opacity-[0.035] mix-blend-screen"
       />
@@ -59,8 +59,8 @@ export function BrandLoader({ label = "Loading" }: { label?: string }) {
         />
         <span className="absolute inset-2 rounded-full border-2 border-primary/25 border-t-primary spin-slow" />
         <motion.img
-          src="/eazyxpro-icon.png"
-          alt="EazyXPro"
+          src="/coyn-booster-mark.svg"
+          alt="Coyn Booster"
           className="h-11 w-11 object-contain"
           animate={{ scale: [1, 1.07, 1], opacity: [0.85, 1, 0.85] }}
           transition={{ duration: 2.2, repeat: Infinity, ease: "easeInOut" }}

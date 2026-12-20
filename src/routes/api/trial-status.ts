@@ -41,7 +41,7 @@ export const Route = createFileRoute("/api/trial-status")({
         const { data: profile } = await supabaseAdmin
           .from("profiles")
           .select(
-            "plan_code, subscription_status, has_unlimited_scans, trial_started_at, trial_ends_at",
+            "plan_code, subscription_status, has_unlimited_scans, trial_started_at, trial_ends_at, manual_access_until",
           )
           .eq("id", userId)
           .maybeSingle();
@@ -69,6 +69,11 @@ export const Route = createFileRoute("/api/trial-status")({
         const trialEndsAt = profile?.trial_ends_at
           ? new Date(profile.trial_ends_at as string)
           : null;
+        const manualAccessUntil = profile?.manual_access_until
+          ? new Date(profile.manual_access_until as string)
+          : null;
+        const manualAccessActive =
+          manualAccessUntil !== null && manualAccessUntil.getTime() > Date.now();
         const trialDays = settings?.trial_days ?? 3;
         const trialDay = trialStartedAt
           ? Math.min(
@@ -98,12 +103,15 @@ export const Route = createFileRoute("/api/trial-status")({
           planCode,
           subscriptionStatus: profile?.subscription_status ?? "none",
           hasUnlimitedScans: !!profile?.has_unlimited_scans,
-          trialEnabled: settings?.trial_enabled ?? true,
+          trialEnabled: settings?.trial_enabled === true,
           trialDay,
           trialDays,
           trialEndsAt: profile?.trial_ends_at ?? null,
+          manualAccessUntil: profile?.manual_access_until ?? null,
+          manualAccessActive,
           trialExpired:
             !isAdmin &&
+            !manualAccessActive &&
             !!trialEndsAt &&
             Date.now() > trialEndsAt.getTime() &&
             (profile?.plan_code ?? "free_trial") === "free_trial",

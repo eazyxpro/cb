@@ -1,1 +1,1 @@
-This folder stores the master strategy PDFs for the EazyXPro.
+This folder stores the preserved master strategy PDFs for Coyn Booster.

@@ -5,16 +5,16 @@ import { supabase } from "@/integrations/supabase/client";
 export const Route = createFileRoute("/_authenticated/signals")({
   head: () => ({
     meta: [
-      { title: "Live Trading Signals — EazyXPro" },
+      { title: "Live Trading Signals — Coyn Booster" },
       {
         name: "description",
         content:
-          "Your EazyXPro trading signals: pair, order type, entry, stop loss and take profit levels with live trade updates.",
+          "Your Coyn Booster trading signals: pair, order type, entry, stop loss and take profit levels with live trade updates.",
       },
-      { property: "og:title", content: "Live Trading Signals — EazyXPro" },
+      { property: "og:title", content: "Live Trading Signals — Coyn Booster" },
       {
         property: "og:description",
-        content: "Entry, stop loss, take profits and live updates for every EazyXPro signal.",
+        content: "Entry, stop loss, take profits and live updates for every Coyn Booster signal.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },

@@ -1,5 +1,5 @@
 -- ============================================================
--- EazyXPro — full production database script
+-- Coyn Booster — full production database script
 -- Run top to bottom in the Supabase SQL editor.
 -- Safe to re-run: everything is IF NOT EXISTS / OR REPLACE.
 -- After running, sign in with Google once and your email is
@@ -529,7 +529,7 @@ ALTER TABLE public.broker_events ENABLE ROW LEVEL SECURITY;
 DROP POLICY IF EXISTS "broker_events_no_client_access" ON public.broker_events;
 CREATE POLICY "broker_events_no_client_access" ON public.broker_events FOR ALL TO authenticated USING (false) WITH CHECK (false);
 
--- ---------- 20. Seed the 18 EazyXPro strategies ----------
+-- ---------- 20. Seed the 18 Coyn Booster strategies ----------
 INSERT INTO public.strategies (name, short_code, category, description, weight, enabled) VALUES
   ('Pulse Entry Strategy', 'PULSE', 'confluence', 'Disciplined return-to-zone entry framework. Waits for a confirmed push away from a Pulse Zone, a pullback back into it, and confirmation before triggering. Works as an additional confluence layer alongside all other enabled strategies.', 1, true),
   ('Smart Money Concepts', 'SMC', 'structure', 'BOS/CHoCH market structure with premium/discount pricing.', 3, true),

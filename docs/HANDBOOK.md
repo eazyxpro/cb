@@ -1,4 +1,9 @@
-# EazyXPro AI Scanner — Developer Handbook
+# Coyn Booster — Developer Handbook
+
+The current homepage is a non-operational trading dashboard preview. The legacy
+chart-analysis and strategy-retrieval code remains in the repository, but MT5
+account pairing, automated execution, and a persistent trading worker are not
+implemented.
 
 Assume you (or another AI) have never seen this project. This document is the
 map.
@@ -27,7 +32,7 @@ File-based under `src/routes/`. Never edit `routeTree.gen.ts`.
 - `/auth`, `/forgot-password`, `/reset-password` — public auth
 - `/_authenticated/*` — protected subtree (client-side gate, `ssr:false`)
   - `history.tsx` — user analysis history
-  - `rfg-control-8k2m4x.tsx` — **admin dashboard** (obfuscated slug, admin-only)
+  - `cb-control-no-acces.tsx` — **admin dashboard** (admin-only)
 - `/api/*` — TanStack server routes = HTTP endpoints
   - `analyze.ts` — the scan endpoint
   - `documents.ts` — admin: upload / re-extract / delete strategy PDFs
@@ -97,7 +102,9 @@ Set `GEMINI_API_KEY` in the Render web service Environment Variables. Optionally
 
 - Design tokens in `src/styles.css` under `@theme` — never hardcode colors in components.
 - shadcn components in `src/components/ui/` (do not restyle; extend via variants).
-- Admin dashboard route slug is intentionally obfuscated (`rfg-control-8k2m4x`).
+- Admin dashboard route is `/cb-control-no-acces`. The route name is not a
+  security control; server-side authentication and admin-role checks remain
+  required.
 
 ## 8. Where to continue
 

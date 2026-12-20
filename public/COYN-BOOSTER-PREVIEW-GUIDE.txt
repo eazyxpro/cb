@@ -1,0 +1,30 @@
+COYN BOOSTER — PROJECT PREVIEW GUIDE
+Updated: 2 August 2026
+
+CURRENT STATUS
+Coyn Booster currently includes a non-operational trading dashboard preview.
+It does not connect to MT5, send trades, or run a background trading engine.
+Do not use it to manage a live or demo trading account.
+
+STRATEGIES
+The existing strategy library and source documents are preserved. Some embedded
+strategy text may be truncated and must be checked against its original PDF
+before any strategy is converted into executable rules. Educational material
+must not be treated as an automated trading rule without review and formalization.
+
+ACCOUNT AND INFRASTRUCTURE
+The existing account, database, and strategy integrations use Supabase. Admin
+Google sign-in is implemented but requires configuration in Supabase Auth and the
+hosting environment. Replit-hosted AI and Exness/MT5 integration are not configured.
+No trading credentials should be entered into this preview.
+
+ADMIN PORTAL
+The admin portal is at /cb-control-no-acces and remains subject to authentication
+and server-side admin-role checks. A hidden URL is not a security control.
+
+NEXT IMPLEMENTATION STEPS
+1. Decide and configure the production authentication and hosting provider.
+2. Verify extracted strategies against each original PDF.
+3. Implement an MT5 terminal connector and persistent execution service.
+4. Test account pairing, risk limits, and emergency stops on a demo account.
+5. Enable live trading only after independent verification and explicit approval.

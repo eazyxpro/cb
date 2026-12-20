@@ -4,7 +4,7 @@ import { CreditCard, ReceiptText, ShieldCheck } from "lucide-react";
 import { authHeaders } from "@/components/AuthGate";
 
 export const Route = createFileRoute("/_authenticated/billing")({
-  head: () => ({ meta: [{ title: "Billing - EazyXPro" }] }),
+  head: () => ({ meta: [{ title: "Billing - Coyn Booster" }] }),
   component: BillingPage,
 });
 
@@ -100,7 +100,7 @@ function BillingPage() {
           <p className="text-sm font-semibold text-primary">Account</p>
           <h1 className="mt-1 font-display text-3xl font-bold">Billing and subscription</h1>
           <p className="mt-2 text-sm text-muted-foreground">
-            Manage your EazyXPro access and review every Paystack payment.
+            Manage your Coyn Booster access and review every Paystack payment.
           </p>
         </div>
         <a
@@ -150,7 +150,7 @@ function BillingPage() {
                 <ShieldCheck className="h-5 w-5 text-primary" /> Paystack secured
               </div>
               <p className="mt-1 text-sm text-muted-foreground">
-                Payments are processed by Paystack. EazyXPro does not store card details.
+                Payments are processed by Paystack. Coyn Booster does not store card details.
               </p>
             </div>
           </section>
@@ -223,7 +223,7 @@ function BillingPage() {
             <h2 className="font-semibold">Refund policy</h2>
             <p className="mt-2 text-sm text-muted-foreground">
               Used purchased scan credits or tokens are not refundable. Unused purchased credits or
-              tokens may be considered for a refund according to the EazyXPro business rules.
+              tokens may be considered for a refund according to the Coyn Booster business rules.
               Refund-policy acceptance is required before payment.
             </p>
             <a
