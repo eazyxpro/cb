@@ -2,10 +2,95 @@
 
 Coyn Booster is the rebranded continuation of the existing TanStack Start/React project. The home page is a **non-operational EA dashboard preview**. It does not connect to MT5, send orders, or run a background trading engine. Keep the existing strategy documents and scanner code; do not treat the dashboard preview as production trading software.
 
+## Replit AI handoff: read first
+
+This repository is an existing application, not a finished trading bot. Continue from
+the current branch rather than rebuilding from scratch. Review this section and the
+existing code before changing infrastructure or removing features. Keep the app
+private and do not connect trading accounts or enable real trading during setup.
+
+**Current work:** a black-and-white Coyn Booster dashboard preview, renamed control
+portal at `/cb-control-no-acces`, focused admin navigation, and a Google sign-in
+entry point using the existing Supabase integration. The current Supabase migration
+pauses public trials and adds admin-granted access windows; it has not been applied
+to the production database as part of this work. Existing production users were not
+modified. No Replit deployment or external provider configuration has been done.
+
+**Security blocker:** the existing authorization and database policies must be
+reviewed and hardened before exposing admin access. In particular, legacy owner
+role-grant logic relies on profile email, while existing migrations allow users to
+update their own profiles. Do not treat the new portal URL, Google sign-in button,
+or this draft implementation as sufficient protection. Review existing role grants
+and database triggers as well as application checks; restrict privileges using a
+trusted provider-verified identity and server-controlled roles, without locking
+out the owner. Verify the deployed database's actual policies rather than assuming
+that all migrations have been applied. Do not expose secrets or user data in logs.
+
+**Integration decisions for Replit AI:**
+
+1. Establish private hosting, authentication, and persistent database/storage.
+   The current app uses Supabase throughout. Replit's services may be used instead,
+   but first inventory and migrate accounts, roles, strategies, document records,
+   private files, billing, and access grants with backups and verification. Do not
+   delete the existing database or files as a shortcut. Ask the owner before
+   switching providers or changing production data. Store secrets only in the
+   chosen provider's secret manager, never in the frontend or repository.
+2. Provide Google-based owner sign-in for `karabojosephmaledu@gmail.com`, using
+   verified provider identity and a server-controlled role. Preserve other
+   authorized administrators until the owner decides otherwise. Google
+   configuration, allowed callbacks, and the necessary existing identity have not
+   been verified. Add reversible, escalating account/IP throttling and alerts with
+   an owner recovery procedure; do not permanently ban shared or changing IPs or
+   shut down the whole site. A three-device limit was requested but needs a
+   secure device-enrollment and recovery design. Enable provider-side MFA where
+   available; email ownership alone does not guarantee account security.
+3. Preserve the strategy material. Source PDFs are under
+   `public/public/strategies/`, embedded text is in
+   `src/lib/strategy-library.server.ts`, and Supabase may hold additional
+   `strategies`, `strategy_documents`, and storage records. The `public` directory
+   can be served to visitors: do not assume these PDFs are private. Decide with
+   the owner whether to move them to access-controlled storage, preserving originals
+   and references. Compare every extraction against its source; identify missing or
+   truncated documents and get approval for precise executable rules rather than
+   inventing them.
+4. Implement an MT5-terminal EA/bridge for the owner's Exness demo account and a
+   persistent worker independent of the browser. Confirm broker support and
+   deployment requirements before choosing a service. The current
+   `src/lib/mt5/` connector, executor, and monitor are placeholders; the executor
+   rejects orders. Exness API keys and MT5 account credentials are not configured;
+   never request or paste them into chat or frontend code. If credentials are
+   required, guide the owner to the appropriate secure service or terminal.
+5. Before any order, validate current market data, connection, broker volume and
+   margin constraints, position limits, duplicate signals, and configured risk
+   limits. Blank profit/loss limits mean disabled, not zero. Stop opening orders
+   on unreliable data or connection loss and provide an emergency stop. Design
+   safe shutdown and recovery behavior explicitly with the owner.
+6. The owner wants optional automatic position protection: for example, once a
+   position reaches an agreed profit threshold, try to move its stop to target
+   a small positive amount, and optionally close on a defined reversal. Confirm
+   whether thresholds apply per position or to all positions, account currency,
+   costs, and exact reversal rules before implementation. Stop orders can slip,
+   be rejected, or execute at a loss; they cannot guarantee profit. Automatic
+   sizing must respect broker constraints and reject unsafe orders rather than
+   promise an optimal or profitable setting. Never promise a specific return.
+7. Test on a demo account first: authorization and non-admin denial, safe secret
+   handling, complete strategy retrieval, connection loss, duplicate prevention,
+   limits, restarts, stop modification failures, and emergency shutdown. Keep live
+   trading disabled until independently verified and explicitly approved.
+
+**Starting points:** `src/routes/index.tsx` (dashboard preview),
+`src/routes/auth.tsx` and `src/routes/api/admin-session.ts` (current sign-in flow),
+`src/lib/server-auth.server.ts` (server authorization),
+`src/routes/_authenticated/cb-control-no-acces.tsx` (admin UI),
+`src/routes/api/documents.ts` and `src/lib/strategy-library.server.ts` (strategies),
+`src/lib/mt5/` (non-operational trading contracts), and `supabase/migrations/`
+(database history). The admin AI usage view reads application request logs; it does
+not show Replit billing or credits.
+
 ## Current state
 
 - The UI uses a monochrome Coyn Booster brand and includes a recommended Exness signup link.
-- Account access still depends on the existing Supabase integration. Replit Auth and Replit-hosted AI are not configured.
+- Account access still depends on the existing Supabase integration. Google sign-in requires external setup and the authorization security review above; Replit Auth and Replit-hosted AI are not configured.
 - The admin menu is focused on the overview, read-only scanner activity, strategy library, users/access, subscriptions/payments, and recorded AI usage.
 - The new migration disables public free trials and adds admin-granted temporary access; apply Supabase migrations to activate this behavior. Existing production accounts were not changed.
 - The strategy library and source PDFs are preserved. The current repository audit found 16 PDFs, 17 embedded entries, and 10 embedded texts clipped at 6,000 characters; these need source review before automation.
@@ -46,7 +131,7 @@ Coyn Booster is the rebranded continuation of the existing TanStack Start/React 
 ```txt
 src/
   components/              Shared UI and scanner cards
-  components/AuthGate.tsx  Landing page, broker popup, review submission
+  components/AuthGate.tsx  Access notice and authenticated request headers
   integrations/supabase/   Supabase clients and generated types
   lib/                     AI, Paystack, Telegram, scan limits, auth helpers
   routes/                  TanStack Start routes and API routes
@@ -64,8 +149,7 @@ MIGRATION.md               Platform migration guide
 
 ```bash
 git clone <your-repo-url>
-cd strategy-mentor-ai
-git checkout vercel-agent/control-cleanup-fixes
+cd eazyxpro
 npm install
 cp .env.example .env.local
 npm run dev
@@ -73,22 +157,22 @@ npm run dev
 
 ## Production build and start
 
-For Render or any Node server host:
+For a Node server host, build using the Node deployment target:
 
 ```bash
 npm install
-npm run build
+npm run build:render
 npm run start
 ```
 
 Render settings:
 
 ```txt
-Build Command: npm install && npm run build
+Build Command: npm install && npm run build:render
 Start Command: npm run start
 ```
 
-`npm run build` creates Nitro's Node server output at `.output/server/index.mjs`; `npm run start` runs that server.
+`npm run build:render` creates Nitro's Node server output at `.output/server/index.mjs`; `npm run start` runs that server.
 
 Fill `.env.local` with real values before running features that depend on external services.
 
@@ -244,9 +328,9 @@ https://your-domain.com/api/paystack-webhook
 
 ## Google OAuth setup
 
-Google OAuth is used only for the private admin sign-in screen. The server verifies
-the signed-in identity against the existing admin role/owner allowlist before granting
-access to the control portal. The app does not offer public registration.
+Google OAuth is used for the admin sign-in screen, but the existing role/owner
+checks need the security review described above before deployment. The app has no
+public registration screen; provider-side signups must be disabled separately.
 
 1. Create OAuth credentials in Google Cloud Console.
 2. Enable Google in Supabase Authentication → Providers and add its client ID and secret.
@@ -287,15 +371,9 @@ Generic Firebase approach:
 
 ## GitHub deployment instructions
 
-Recommended migration source:
-
-```bash
-git checkout vercel-agent/control-cleanup-fixes
-```
-
-Current final branch head is documented in `MIGRATION.md` and the PR.
-
-If you want `main` to be the migration source, resolve PR #4 conflicts and merge it first.
+Import the branch containing the Coyn Booster changes into Replit, or merge its
+pull request before importing the default branch. Do not follow older branch names
+in historical migration documents without checking their current status.
 
 ## Production checklist
 
