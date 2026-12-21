@@ -1,0 +1,333 @@
+openapi: 3.1.0
+info:
+  # Do not change the title, if the title changes, the import paths will be broken
+  title: Api
+  version: 0.1.0
+  description: API specification
+servers:
+  - url: /api
+    description: Base API path
+tags:
+  - name: health
+    description: Health operations
+  - name: cb
+    description: CB member and account operations
+paths:
+  /healthz:
+    get:
+      operationId: healthCheck
+      tags: [health]
+      summary: Health check
+      description: Returns server health status
+      responses:
+        "200":
+          description: Healthy
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/HealthStatus"
+  /cb/exness/account:
+    get:
+      operationId: getCBExnessAccount
+      tags: [cb]
+      summary: Read the signed-in member's Exness account
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Account summary, with nulls for data Exness does not provide
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CBExnessAccount"
+        "401":
+          description: Sign-in required
+  /cb/exness/connect:
+    post:
+      operationId: connectCBExnessAccount
+      tags: [cb]
+      summary: Verify and save a member's Exness API connection
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CBExnessConnectRequest"
+      responses:
+        "200":
+          description: Verified account summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CBExnessAccount"
+        "400":
+          description: Invalid account configuration
+        "401":
+          description: Sign-in required
+        "422":
+          description: Exness did not accept the connection
+  /cb/mt5/connect:
+    post:
+      operationId: connectCBMT5Account
+      tags: [cb]
+      summary: Connect a member's MetaTrader 5 account via MetaApi bridge
+      security:
+        - ClerkSession: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CBMT5ConnectRequest"
+      responses:
+        "200":
+          description: Verified MT5 account summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CBExnessAccount"
+        "400":
+          description: Invalid MT5 account details
+        "401":
+          description: Sign-in required
+        "422":
+          description: Broker server rejected the login or password
+        "503":
+          description: MetaApi bridge token is not configured
+  /cb/exness/disconnect:
+    delete:
+      operationId: disconnectCBExnessAccount
+      tags: [cb]
+      summary: Remove the signed-in member's stored Exness connection
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Connection removed
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CBDisconnected"
+        "401":
+          description: Sign-in required
+  /cb/insight:
+    post:
+      operationId: generateCBAccountInsight
+      tags: [cb]
+      summary: Generate a plain-language summary of the member's account data
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: AI-generated account summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CBInsight"
+        "401":
+          description: Sign-in required
+        "409":
+          description: Exness account not connected
+  /cb/admin:
+    get:
+      operationId: getCBAdminSummary
+      tags: [cb]
+      summary: Read administrative summaries
+      security:
+        - ClerkSession: []
+      responses:
+        "200":
+          description: Admin-only summary
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CBAdminSummary"
+        "401":
+          description: Sign-in required
+        "403":
+          description: Admin access required
+components:
+  securitySchemes:
+    ClerkSession:
+      type: apiKey
+      in: cookie
+      name: __session
+  schemas:
+    HealthStatus:
+      type: object
+      properties:
+        status:
+          type: string
+      required:
+        - status
+    CBExnessConnectRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        apiKeyId:
+          type: string
+          minLength: 1
+          maxLength: 256
+        privateKey:
+          type: string
+          minLength: 1
+          maxLength: 512
+        accountId:
+          type: string
+          pattern: "^[0-9]{1,20}$"
+        gatewayHost:
+          type: string
+          format: uri
+          maxLength: 512
+      required: [apiKeyId, privateKey, accountId, gatewayHost]
+    CBMT5ConnectRequest:
+      type: object
+      additionalProperties: false
+      properties:
+        accountId:
+          type: string
+          pattern: "^[0-9]{1,20}$"
+        password:
+          type: string
+          minLength: 1
+          maxLength: 128
+        server:
+          type: string
+          minLength: 2
+          maxLength: 128
+      required: [accountId, password, server]
+    CBExnessAccount:
+      type: object
+      properties:
+        connected:
+          type: boolean
+        provider:
+          type: string
+          nullable: true
+        server:
+          type: string
+          nullable: true
+        isDemo:
+          type: boolean
+          nullable: true
+        accountType:
+          type: string
+          nullable: true
+        accountName:
+          type: string
+          nullable: true
+        accountIdLastFour:
+          type: string
+          nullable: true
+        currency:
+          type: string
+          nullable: true
+        balance:
+          type: number
+          nullable: true
+        equity:
+          type: number
+          nullable: true
+        freeMargin:
+          type: number
+          nullable: true
+        usedMargin:
+          type: number
+          nullable: true
+        todayRealizedPL:
+          type: number
+          nullable: true
+        todayUnrealizedPL:
+          type: number
+          nullable: true
+        openPositionCount:
+          type: integer
+          nullable: true
+        snapshotAvailable:
+          type: boolean
+      required:
+        - connected
+        - isDemo
+        - accountType
+        - accountName
+        - accountIdLastFour
+        - currency
+        - balance
+        - equity
+        - freeMargin
+        - usedMargin
+        - todayRealizedPL
+        - todayUnrealizedPL
+        - openPositionCount
+        - snapshotAvailable
+    CBDisconnected:
+      type: object
+      properties:
+        connected:
+          type: boolean
+          const: false
+      required: [connected]
+    CBInsight:
+      type: object
+      properties:
+        summary:
+          type: string
+      required: [summary]
+    CBAdminMember:
+      type: object
+      properties:
+        id:
+          type: string
+        displayName:
+          type: string
+        email:
+          type: string
+        accountStatus:
+          type: string
+          enum: [disconnected, connected, error]
+        eaStatus:
+          type: string
+          enum: [stopped, running, setup-required]
+      required: [id, displayName, email, accountStatus, eaStatus]
+    CBAdminStrategy:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        status:
+          type: string
+        updatedAt:
+          type: string
+          nullable: true
+      required: [id, name, status]
+    CBAdminSummary:
+      type: object
+      properties:
+        members:
+          type: array
+          items:
+            $ref: "#/components/schemas/CBAdminMember"
+        strategies:
+          type: array
+          items:
+            $ref: "#/components/schemas/CBAdminStrategy"
+        memberCount:
+          type: integer
+          nullable: true
+        connectedAccountCount:
+          type: integer
+          nullable: true
+        strategyCount:
+          type: integer
+          nullable: true
+      required:
+        - members
+        - strategies
+        - memberCount
+        - connectedAccountCount
+        - strategyCount
+
