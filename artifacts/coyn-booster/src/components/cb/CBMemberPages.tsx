@@ -1611,12 +1611,8 @@ function ClientBotDashboard({
             <div className="mt-3 space-y-2 rounded-lg border border-emerald-500/20 bg-emerald-500/[0.06] px-3.5 py-3">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="font-bold text-emerald-200">Digits Matches · {state.activeSymbol}</span>
-                <span className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
-                  state.digitAnalysis.signalReady
-                    ? "bg-emerald-500/20 text-emerald-300"
-                    : "bg-amber-500/15 text-amber-300"
-                }`}>
-                  {state.digitAnalysis.signalReady ? "Entry filter ready" : "Waiting"}
+                <span className="rounded-full bg-amber-500/15 px-2.5 py-1 text-[10px] font-bold text-amber-300">
+                  {state.digitAnalysis.signalReady ? "Demo heuristic passed" : "Waiting for history"}
                 </span>
               </div>
               <p className="text-[11px] text-zinc-300">
