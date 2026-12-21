@@ -1,0 +1,37 @@
+kind = "web"
+previewPath = "/"
+title = "Coyn Booster"
+description = "A trading analysis and strategy dashboard with public marketing pages, account sign-in, subscription flows, saved analysis, trading signals, and admin tools."
+version = "1.0.0"
+id = "artifacts/coyn-booster"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 25625
+
+[services.development]
+run = "pnpm --filter @workspace/coyn-booster run dev"
+
+[services.production]
+[services.production.build]
+args = ["pnpm", "--filter", "@workspace/coyn-booster", "run", "build"]
+
+[services.production.build.env]
+NODE_ENV = "production"
+PORT = "25625"
+BASE_PATH = "/"
+DEPLOY_TARGET = "node"
+
+[services.production.run]
+args = ["node", "--enable-source-maps", "artifacts/coyn-booster/.output/server/index.mjs"]
+
+[services.production.run.env]
+PORT = "25625"
+NODE_ENV = "production"
+BASE_PATH = "/"
+
+[services.env]
+PORT = "25625"
+BASE_PATH = "/"
